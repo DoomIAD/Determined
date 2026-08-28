@@ -1,27 +1,278 @@
-// Import the basic React Native components needed for this temporary screen.
-import { StyleSheet, Text, View } from "react-native";
+import { useState } from "react";
+import { router } from "expo-router";
 
-// Temporary registration screen.
+// Basic React Native components used to build and style the screen.
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+
+// Reusable components created for the fitness application.
+// Using shared components keeps our forms visually consistent.
+import PrimaryButton from "../components/buttons/PrimaryButton";
+import FormInput from "../components/forms/FormInput";
+
+// Shared design constants keep spacing and colors consistent
+// throughout the application.
+import { Colors } from "../constants/Colors";
+import { Layout } from "../constants/Layout";
+
 export default function RegisterScreen() {
+  // Store each field entered by the user.
+  // These values are local only for now.
+  // Later, this information will be sent to the Spring Boot backend.
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+
+  // Temporary validation message displayed when something
+  // prevents the user from continuing.
+  const [errorMessage, setErrorMessage] = useState("");
+
+  // This function runs when the user presses the Sign Up button.
+  // Validating the form locally.
+  // Actual account creation will be added when the backend is implemented.
+  const handleSignUp = () => {
+    // Make sure the required fields contain something before continuing.
+    if (
+      !firstName.trim() ||
+      !lastName.trim() ||
+      !email.trim() ||
+      !username.trim() ||
+      !password ||
+      !confirmPassword
+    ) {
+      setErrorMessage("Please complete all fields.");
+      return;
+    }
+
+    // Make sure both password fields contain the same value.
+    if (password !== confirmPassword) {
+      setErrorMessage("Passwords do not match.");
+      return;
+    }
+
+    // Clear any previous error message after validation succeeds.
+    setErrorMessage("");
+
+    // Navigate to the assessment screen.
+    // This will eventually happen after the backend successfully
+    // creates the user's account.
+    router.push("/assessment");
+  };
+
+  // Allows the user to return to the login page.
+  const handleBackToLogin = () => {
+    router.back();
+  };
+
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Create Account</Text>
-    </View>
+    // KeyboardAvoidingView helps prevent the keyboard from covering
+    // text fields on mobile devices.
+    <KeyboardAvoidingView
+      style={styles.keyboardView}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+    >
+      {/* ScrollView ensures the form remains usable on smaller screens. */}
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View style={styles.content}>
+          {/* Application branding */}
+          <Text style={styles.brand}>FitFitness</Text>
+
+          {/* Registration heading */}
+          <Text style={styles.welcomeText}>Welcome to FitFitness</Text>
+          <Text style={styles.title}>Sign Up</Text>
+
+          {/* First and last name fields */}
+          <View style={styles.nameRow}>
+            <View style={styles.nameField}>
+              <FormInput
+                label="First Name"
+                placeholder="First name"
+                value={firstName}
+                onChangeText={setFirstName}
+                autoCapitalize="words"
+              />
+            </View>
+
+            <View style={styles.nameSpacer} />
+
+            <View style={styles.nameField}>
+              <FormInput
+                label="Last Name"
+                placeholder="Last name"
+                value={lastName}
+                onChangeText={setLastName}
+                autoCapitalize="words"
+              />
+            </View>
+          </View>
+
+          {/* Email address */}
+          <FormInput
+            label="Email"
+            placeholder="Enter your email"
+            value={email}
+            onChangeText={setEmail}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoCorrect={false}
+          />
+
+          {/* Username */}
+          <FormInput
+            label="Username"
+            placeholder="Create a username"
+            value={username}
+            onChangeText={setUsername}
+            autoCapitalize="none"
+            autoCorrect={false}
+          />
+
+          {/* Password */}
+          <FormInput
+            label="Password"
+            placeholder="Create a password"
+            value={password}
+            onChangeText={setPassword}
+            secureTextEntry
+          />
+
+          {/* Password confirmation */}
+          <FormInput
+            label="Confirm Password"
+            placeholder="Re-enter your password"
+            value={confirmPassword}
+            onChangeText={setConfirmPassword}
+            secureTextEntry
+          />
+
+          {/* Only display the error message when validation fails. */}
+          {errorMessage ? (
+            <Text style={styles.errorText}>{errorMessage}</Text>
+          ) : null}
+
+          {/* Primary action */}
+          <PrimaryButton
+            title="Sign Up"
+            onPress={handleSignUp}
+            style={styles.signUpButton}
+          />
+
+          {/* Navigation back to the Login screen */}
+          <View style={styles.loginRow}>
+            <Text style={styles.loginPrompt}>
+              Already have an account?{" "}
+            </Text>
+
+            <Text style={styles.loginLink} onPress={handleBackToLogin}>
+              Log In
+            </Text>
+          </View>
+        </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
-// Styles for the temporary registration screen.
-// We will replace this with the full Figma design once routing is verified.
 const styles = StyleSheet.create({
-  container: {
+  // Fills the available device screen.
+  keyboardView: {
     flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: Colors.background,
   },
 
-  title: {
-    fontSize: 28,
+  // Keeps content vertically centered when space allows,
+  // while still allowing the screen to scroll when needed.
+  scrollContent: {
+    flexGrow: 1,
+    justifyContent: "center",
+    paddingVertical: Layout.spacingXl,
+  },
+
+  // Main content container used throughout the form.
+  content: {
+    paddingHorizontal: Layout.screenPadding,
+  },
+
+  // Application name displayed above the form.
+  brand: {
+    textAlign: "center",
+    color: Colors.primary,
+    fontSize: 18,
     fontWeight: "700",
+    marginBottom: Layout.spacingLg,
+  },
+
+  // Smaller introductory text above the main heading.
+  welcomeText: {
+    textAlign: "center",
+    color: Colors.textSecondary,
+    fontSize: 14,
+    marginBottom: Layout.spacingSm,
+  },
+
+  // Main registration heading.
+  title: {
+    textAlign: "center",
+    color: Colors.textPrimary,
+    fontSize: 30,
+    fontWeight: "700",
+    marginBottom: Layout.spacingXl,
+  },
+
+  // Places first name and last name next to each other.
+  nameRow: {
+    flexDirection: "row",
+  },
+
+  // Allows both name fields to share the available width equally.
+  nameField: {
+    flex: 1,
+  },
+
+  // Creates space between the two name fields.
+  nameSpacer: {
+    width: Layout.spacingMd,
+  },
+
+  // Validation message shown when the form cannot continue.
+  errorText: {
+    color: Colors.error,
+    fontSize: 14,
+    marginBottom: Layout.spacingMd,
+  },
+
+  // Adds some separation between the form and the main button.
+  signUpButton: {
+    marginTop: Layout.spacingSm,
+  },
+
+  // Aligns the login prompt and link on the same row.
+  loginRow: {
+    flexDirection: "row",
+    justifyContent: "center",
+    marginTop: Layout.spacingLg,
+  },
+
+  // Standard text for the existing-account prompt.
+  loginPrompt: {
+    color: Colors.textSecondary,
+  },
+
+  // Clickable text that returns the user to Login.
+  loginLink: {
+    color: Colors.primary,
+    fontWeight: "600",
   },
 });
