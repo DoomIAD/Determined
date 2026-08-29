@@ -8,11 +8,12 @@ import { Layout } from "../constants/Layout";
 
 export default function LoginScreen() {
   const handleLogin = () => {
-    router.push("/home");
+    //router.push("/home");
+    router.push("/assessment"); // Changed for testing
   };
 
   const handleSignUp = () => {
-    router.push("/register");
+    router.push("/home");
   };
 
   return (
