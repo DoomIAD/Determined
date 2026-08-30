@@ -24,7 +24,15 @@ import { Layout } from "../constants/Layout";
 
 // Removed the values and form validation just moves to home screen
 export default function AssessmentScreen() {
-    const [firstName, setFirstName] = useState(""); // Used as default value TEMPORARY PLEASE CHANGE THIS
+    const [birthdate, setBirthdate] = useState <Date | null>(null);
+    const [weight, setWeight] = useState("");
+    const [height, setHeight] = useState("");
+    const [gender, setGender] = useState <"male" | "female" | "other">("other");
+    const [weightUnit, setWeightUnit] = useState <"metric" | "imperial">("imperial");
+    const [heightUnit, setHeightUnit] = useState <"metric" | "imperial">("imperial");
+    const [goal,setGoal] = useState("");
+
+
     const handleSignUp = () => {
         router.push("/home");
     };
@@ -51,7 +59,12 @@ export default function AssessmentScreen() {
 
                     {/* Birthdate DatePicker */}
                     <Text style={styles.label}>When is Your Birthdate?</Text>
-                    <DatePicker />
+                    <DatePicker
+                        onDateChange={(date) => {
+                            setBirthdate(date);
+                            console.log("Birthdate:", date);
+                        }}
+                    />
 
                     {/* Gender Dropdown */}
                     <Text style={styles.label}>
@@ -64,7 +77,8 @@ export default function AssessmentScreen() {
                             "Other",
                         ]}
                         onSelect={(item) => {
-                            console.log("Selected:", item);
+                            setGender(item.toLowerCase())
+                            console.log("Selected:", item)
                         }}
                     />
 
@@ -77,22 +91,40 @@ export default function AssessmentScreen() {
                             <FormInput
                                 label=""
                                 placeholder="Weight"
-                                value={firstName}
-                                onChangeText={setFirstName}
+                                value={weight}
+                                onChangeText={setWeight}
                             />
                         </View>
-
+                        {/* Lb weight button */}
                         <View style={styles.nameField}>
                             <PrimaryButton
                                 title="Lb"
-                                onPress={() => console.log("Lb")}
+                                onPress={() => {
+                                    console.log("Lb")
+                                    setWeightUnit("imperial")
+                                }}
+                                // If imperial, primary color, else secondary color
+                                style = {
+                                    weightUnit === "imperial"
+                                    ? styles.primaryButton
+                                    : styles.secondaryButton
+                                }
                             />
                         </View>
-
+                        {/* Kg weight button */}
                         <View style={styles.nameField}>
                             <PrimaryButton
                                 title="Kg"
-                                onPress={() => console.log("Kg")}
+                                onPress={() => {
+                                    console.log("Kg")
+                                    setWeightUnit("metric")
+                                }}
+                                // If metric, primary color, else secondary color
+                                style = {
+                                    weightUnit === "metric"
+                                        ? styles.primaryButton
+                                        : styles.secondaryButton
+                                }
                             />
                         </View>
                     </View>
@@ -106,23 +138,38 @@ export default function AssessmentScreen() {
                             <FormInput
                                 label=""
                                 placeholder="Height"
-                                value={firstName}
-                                onChangeText={setFirstName}
-                                autoCapitalize="words"
+                                value={height}
+                                onChangeText={setHeight}
                             />
                         </View>
-
+                        {/* Ft Height button */}
                         <View style={styles.nameField}>
                             <PrimaryButton
                                 title="Ft"
-                                onPress={() => console.log("Ft")}
+                                onPress={() => {
+                                    console.log("Ft")
+                                    setHeightUnit("imperial")
+                                }}
+                                style = {
+                                    heightUnit === "imperial"
+                                        ? styles.primaryButton
+                                        : styles.secondaryButton
+                                }
                             />
                         </View>
-
+                        {/* Meters height button */}
                         <View style={styles.nameField}>
                             <PrimaryButton
                                 title="M"
-                                onPress={() => console.log("M")}
+                                onPress={() => {
+                                    console.log("Meters")
+                                    setHeightUnit("metric")
+                                }}
+                                style = {
+                                    heightUnit === "metric"
+                                        ? styles.primaryButton
+                                        : styles.secondaryButton
+                                }
                             />
                         </View>
                     </View>
@@ -139,6 +186,7 @@ export default function AssessmentScreen() {
                         ]}
                         onSelect={(item) => {
                             console.log("Selected:", item);
+                            setGoal(item.toLowerCase().trim())
                         }}
                     />
 
@@ -220,5 +268,12 @@ const styles = StyleSheet.create({
     nameField: {
         flex: 1,
         minWidth: 0,
+    },
+    primaryButton: {
+        backgroundColor: Colors.primary,
+    },
+
+    secondaryButton: {
+        backgroundColor: Colors.secondary,
     },
 });

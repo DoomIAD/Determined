@@ -8,14 +8,17 @@ import {
     View,
 } from "react-native";
 import DateTimePicker from "@react-native-community/datetimepicker";
-
-export default function DatePicker() {
+interface DatePickerProps {
+    onDateChange: (date: Date) => void;
+}
+export default function DatePicker({ onDateChange }: DatePickerProps) {
     const [date, setDate] = useState(new Date());
     const [showPicker, setShowPicker] = useState(false);
 
     const handleDateChange = (event, selectedDate) => {
         if (selectedDate) {
             setDate(selectedDate);
+            onDateChange(selectedDate);
         }
 
         setShowPicker(false);

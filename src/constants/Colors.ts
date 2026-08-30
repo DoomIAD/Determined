@@ -3,6 +3,7 @@ export const Colors = {
   surface: "#F7F7F7",
 
   primary: "#7C5CE7",
+  secondary: "#c0bfbc",
   primaryLight: "#EEE9FF",
 
   textPrimary: "#1A1A1A",
