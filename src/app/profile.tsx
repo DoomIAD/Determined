@@ -15,7 +15,7 @@ export default function ProfileScreen() {
       <Text style={styles.title}>Profile</Text>
 
       <Text style={styles.description}>
-        User profile information and settings
+        User profile information and settings Yay
       </Text>
 
       <Pressable
