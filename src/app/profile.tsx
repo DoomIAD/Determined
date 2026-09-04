@@ -1,8 +1,6 @@
-// Expo Router handles navigation between application screens.
+// The import basics
 import { router } from "expo-router";
-
 import { Pressable, StyleSheet, Text, View } from "react-native";
-
 import { Colors } from "../constants/Colors";
 import { Layout } from "../constants/Layout";
 
@@ -10,65 +8,91 @@ import { Layout } from "../constants/Layout";
 export default function ProfileScreen() {
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Profile</Text>
-
-      <Text style={styles.description}>
-        User profile information and settings Yay
-      </Text>
+      <Text style={styles.title}>Settings</Text>
 
       {/* Leads to screen to modify user's attributes (eg. height, birthdate, neck circumferance, waist circumferance) */}
-      <Pressable
-        style={styles.backButton}
-        onPress={() => router.push("/home")}
-      >
-        <Text style={styles.backButtonText}>Edit Attributes</Text>
-      </Pressable>
+      <View>
 
-      {/* Choose between metric and imperial units */}
-      <Pressable
-        style={styles.backButton}
-        onPress={() => router.push("/home")}
-      >
-        <Text style={styles.backButtonText}>Measurement Unites</Text>
-      </Pressable>
+        <Pressable
+          style={styles.backButton}
+          onPress={() => router.push("/home")}
+        >
+          <Text style={styles.backButtonText}>Back</Text>
+        </Pressable>
 
-      {/* Update Visible features (eg. workout screen, weight screen, AI, steps) */}
-      <Pressable
-        style={styles.backButton}
-        onPress={() => router.push("/home")}
-      >
-        <Text style={styles.backButtonText}>Widget Preferences</Text>
-      </Pressable>
+        <Text>PROFILE</Text>
+        <Pressable
+          style={styles.backButton}
+          onPress={() => router.push("/home")}
+        >
+          <Text style={styles.backButtonText}>Edit Attributes</Text>
+        </Pressable>
+      </View>
 
-      {/* Choose between dark, light, and default theme */}
-      <Pressable
-        style={styles.backButton}
-        onPress={() => router.push("/home")}
-      >
-        <Text style={styles.backButtonText}>App Theme</Text>
-      </Pressable>
+      {/* App Apearance category */}
+      <View>
+        <Text>APPEARANCE</Text>
+        {/* Update Visible features (eg. workout screen, weight screen, AI, steps) */}
+        <Pressable
+          style={styles.backButton}
+          onPress={() => router.push("/home")}
+        >
+          <Text style={styles.backButtonText}>Widget Preferences</Text>
+        </Pressable>
 
-      {/* Leads to a screen to modify the things accesible by the app (eg. watch data, notifications ( would like additional notifcation options), internet backup) */}
-      <Pressable
-        style={styles.backButton}
-        onPress={() => router.push("/home")}
-      >
-        <Text style={styles.backButtonText}>App Access</Text>
-      </Pressable>
+        {/* Choose between metric and imperial units */}
+        <Text>UNITS</Text>
+        <Pressable
+          style={styles.backButton}
+          onPress={() => router.push("/home")}
+        >
+          <Text style={styles.backButtonText}>Measurement Unites</Text>
+        </Pressable>
 
-      {/* Logs out user and deletes their account from the cloud */}
+        {/* Choose between dark, light, and default theme */}
+        <Pressable
+          style={styles.backButton}
+          onPress={() => router.push("/home")}
+        >
+          <Text style={styles.backButtonText}>App Theme</Text>
+        </Pressable>
+      </View>
+
+      {/* Permissions category */}
+      <View>
+        <Text>PERMISSIONS</Text>
+
+        {/* Leads to a screen to choose notification settings */}
+        <Pressable
+          style={styles.backButton}
+          onPress={() => router.push("/home")}
+        >
+          <Text style={styles.backButtonText}>Notifications</Text>
+        </Pressable>
+
+        {/* Brings up on/off dialog for health data perms*/}
+        <Pressable
+          style={styles.backButton}
+          onPress={() => router.push("/home")}
+        >
+          <Text style={styles.backButtonText}>Watch Health Data</Text>
+        </Pressable>
+
+        {/* Brings up on/off dialog for cloud backup of health data (weight, measurements, excercises) */}
+        <Pressable
+          style={styles.backButton}
+          onPress={() => router.push("/home")}
+        >
+          <Text style={styles.backButtonText}>Cloud Backup</Text>
+        </Pressable>
+      </View>
+
+      {/* Logs out user and deletes their account from the cloud (with confirmation dialog) */}
       <Pressable
         style={styles.backButton}
         onPress={() => router.push("/home")}
       >
         <Text style={styles.backButtonText}>Delete Account</Text>
-      </Pressable>
-
-      <Pressable
-        style={styles.backButton}
-        onPress={() => router.push("/home")}
-      >
-        <Text style={styles.backButtonText}>Back to Home</Text>
       </Pressable>
     </View>
   );
