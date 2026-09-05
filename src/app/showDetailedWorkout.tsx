@@ -1,25 +1,186 @@
-import { View, Text, StyleSheet, FlatList } from "react-native";
+import { View, Text, StyleSheet, FlatList, Pressable } from "react-native";
 import { useLocalSearchParams } from "expo-router";
+import { Layout } from "../constants/Layout";
+import { Colors } from "@/constants/Colors";
+import { router } from "expo-router";
+import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
+import { faCircleArrowLeft } from "@fortawesome/free-solid-svg-icons";
+import { LineChart, yAxisSides } from "react-native-gifted-charts";
 
 export default function ShowDetailedWorkoutScreen() {
-    // get workoutId from the query params
+  // get workoutId from the query params
   const { workoutId } = useLocalSearchParams<{
     workoutId?: string;
   }>();
 
-//   future implementation to get exercises from the workoutId
+  //   sample data for now, will be replaced with api call in the future
+  const sampleExercises = [
+    {
+      id: "1",
+      name: "Bench Press",
+      sets: [
+        { repId: "1", reps: 10, weight: 100 },
+        { repId: "2", reps: 8, weight: 110 },
+        { repId: "3", reps: 6, weight: 120 },
+      ],
+    },
+  ];
+
+  //   sample data for the line chart, will be replaced with api call in the future
+  const progressionData = [
+    {
+      value: 65,
+      date: "1 May 2026",
+    },
+    { value: 75, date: "20 May 2026" },
+    {
+      value: 95,
+      date: "10 Jun 2026",
+    },
+    { value: 110, date: "1 Jul 2026" },
+    {
+      value: 115,
+      date: "20 Jul 2026",
+    },
+    { value: 120, date: "12 Aug 2026" },
+    {
+      value: 125,
+      date: "1 Sep 2026",
+    },
+    { value: 127.5, date: "22 Sep 2026" },
+    {
+      value: 130,
+      date: "15 Oct 2026",
+    },
+  ];
+
+  //   future implementation to get exercises from the workoutId
   const getExercisesFromWorkoutId = (workoutId: string) => {
     // make an api call in the future to get list of exercises from the workoutId
-  }
+  };
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Workout Details</Text>
-      <Text>Workout ID: {workoutId}</Text>
+      <View style={styles.backButtonContainer}>
+        <Pressable onPress={() => router.back()}>
+          <FontAwesomeIcon
+            icon={faCircleArrowLeft}
+            style={styles.backIcon}
+            size={30}
+          />
+          <Text style={styles.backText}> Go Back</Text>
+        </Pressable>
+      </View>
+      <View style={styles.header}>
+        <View>
+          <Text style={styles.greeting}>Featured Routine</Text>
+          <Text style={styles.title}>Upper Body Hypertrophy</Text>
+        </View>
+      </View>
+
+      <View style={styles.exerciseList}>
+        <View style={styles.exerciseContainer}>
+          <View style={styles.exerciseTextContainer}>
+            <Text style={styles.exerciseText}>{sampleExercises[0].name}</Text>
+            {/* Map through sets array */}
+            {sampleExercises[0].sets.map((set, index) => (
+              <View key={set.repId}>
+                <Text>
+                  {index + 1}: {set.weight} lb for {set.reps} reps
+                </Text>
+              </View>
+            ))}
+          </View>
+          <View style={styles.exerciseGraph}>
+            <LineChart
+              data={progressionData}
+              adjustToWidth
+              // set increment val
+              stepValue={20}
+              // set num of section
+              width={120}
+              height={120}
+              yAxisOffset={50}
+              hideYAxisText
+              noOfSections={5}
+              color={Colors.primary}
+              dataPointsColor={Colors.primary}
+              dataPointsRadius={2}
+            />
+          </View>
+        </View>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, padding: 20, backgroundColor: "#FFF", marginTop: 50 },
-  title: { fontSize: 22, fontWeight: "700", color: "#1F2937" },
+  header: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: Layout.spacingXl,
+  },
+
+  greeting: {
+    color: Colors.textSecondary,
+    fontSize: 14,
+  },
+
+  title: {
+    color: Colors.textPrimary,
+    fontSize: 32,
+    fontWeight: "700",
+  },
+  subtitle: {
+    color: Colors.textSecondary,
+    fontSize: 16,
+  },
+  //   back btn styles
+  backButtonContainer: {
+    flexDirection: "row",
+    marginBottom: 20,
+  },
+
+  backIcon: {
+    color: Colors.primary,
+    marginRight: 8,
+    alignSelf: "center",
+  },
+  backText: {
+    fontSize: 16,
+    color: Colors.primary,
+    alignSelf: "center",
+  },
+  exerciseList: {
+    flexDirection: "column",
+  },
+  exerciseContainer: {
+    flexDirection: "row",
+    height: 170,
+    borderWidth: 1,
+    borderColor: "#e5e7eb",
+    borderRadius: 10,
+  },
+  exerciseTextContainer: {
+    // height: 100,
+    flex: 5,
+    // backgroundColor: Colors.primary,
+    // marginBottom: 20,
+    margin: 20,
+    marginRight: 5,
+  },
+  exerciseGraph: {
+    flex: 5,
+    // backgroundColor: Colors.secondary,
+    justifyContent: "center",
+    alignItems: "center",
+    marginTop: 20,
+  },
+
+  exerciseText: {
+    color: Colors.textPrimary,
+    fontSize: 20,
+    fontWeight: "700",
+  },
 });

@@ -21,10 +21,6 @@ export default function HistoryScreen() {
     router.push("/workouts");
   };
 
-  // Navigate to workout history and progress.
-  const handleHistory = () => {
-    router.push("/history");
-  };
 
   // Navigate to the AI coaching section.
   const handleCoach = () => {
@@ -187,8 +183,8 @@ export default function HistoryScreen() {
               stepValue={20}
               // set num of section
               noOfSections={5}
-              color={"#10B981"}
-              dataPointsColor="#10B981"
+              color={Colors.primary}
+              dataPointsColor={Colors.primary}  
               dataPointsRadius={2}
               customDataPoint={() => (
                 <View
@@ -196,7 +192,7 @@ export default function HistoryScreen() {
                     width: 8,
                     height: 8,
                     borderRadius: 4,
-                    backgroundColor: "#10B981",
+                    backgroundColor: Colors.primary,
                     borderWidth: 2,
                     borderColor: "white",
                   }}
@@ -224,8 +220,7 @@ export default function HistoryScreen() {
             <View style={styles.dataCard}>
               <View>
                 <Text style={styles.dataCardTitle}>
-                  <FontAwesomeIcon icon={faCalendar} />
-                  Workouts
+                  <FontAwesomeIcon icon={faCalendar} /> Active Days
                 </Text>
               </View>
               <Text style={styles.dataCardSubtitle}>5/7</Text>
@@ -239,9 +234,8 @@ export default function HistoryScreen() {
 
           {/* make a view for each item in list */}
           {recentWorkouts.map((workout) => (
-            <View>
+            <View key={workout.id}>
               <Pressable
-                key={workout.id}
                 style={styles.activityRow}
                 onPress={() => handleDetailedWorkouts(workout)}
               >
@@ -273,8 +267,8 @@ export default function HistoryScreen() {
           <Text style={styles.listTitle}>Past Exercises</Text>
 
           {pastExercises.map((exercise) => (
-            <View>
-              <Pressable key={exercise.id} style={styles.activityRow}>
+            <View key={exercise.id}>
+              <Pressable style={styles.activityRow}>
                 <View>
                   <Text style={styles.activityWorkout}>{exercise.name}</Text>
                   <Text style={styles.activityDate}>{exercise.date}</Text>
@@ -307,7 +301,7 @@ export default function HistoryScreen() {
         </Pressable>
 
         {/* History is the currently active screen. */}
-        <Pressable style={styles.navItem} onPress={handleHistory}>
+        <Pressable style={styles.navItem}>
           <Text style={styles.activeNavIcon}>📊</Text>
           <Text style={styles.activeNavText}>History</Text>
         </Pressable>
@@ -566,7 +560,7 @@ const styles = StyleSheet.create({
   goalWidgetValue: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#10b981",
+    color: Colors.primary,
   },
   cardContainer: {
     flexDirection: "row",
