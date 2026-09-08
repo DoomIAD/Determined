@@ -1,4 +1,5 @@
 // The import basics
+import { Button } from "@rneui/themed";
 import { router } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Colors } from "../constants/Colors";
@@ -24,41 +25,118 @@ export default function ProfileScreen() {
       <View  style={styles.category}>
 
 
-        <Text>PROFILE</Text>
-        <Pressable
-          style={styles.profileButton}
+      <Text>PROFILE</Text>
+        <Button
+          title="Edit Attributes"
+          icon={{
+            name: "person-outline",
+            type: "ionicon",
+            color: Colors.textPrimary,
+          }}
+          iconPosition="left"
+          iconContainerStyle={{
+            position: "absolute",
+            left: 7,
+          }}
+          titleStyle={{
+            textAlign: "left",
+            flex: 1,
+            marginLeft: 35,
+            color: Colors.textPrimary,
+          }}
+          buttonStyle={{
+            backgroundColor: Colors.primary,
+            borderRadius: 8,
+            height: 50,
+          }}
           onPress={() => router.push("/home")}
-        >
-          <Text style={styles.buttonText}>Edit Attributes</Text>
-        </Pressable>
+        />
       </View>
 
       {/* App Apearance category */}
       <View  style={styles.category}>
         <Text>APPEARANCE</Text>
         {/* Update Visible features (eg. workout screen, weight screen, AI, steps) */}
-        <Pressable
-          style={styles.profileButton}
+        <Button
+          title="Widget Preferences"
+          icon={{
+            name: "settings-outline",
+            type: "ionicon",
+            color: Colors.textPrimary,
+          }}
+          iconPosition="left"
+          iconContainerStyle={{
+            position: "absolute",
+            left: 7,
+          }}
+          titleStyle={{
+            textAlign: "left",
+            flex: 1,
+            marginLeft: 35,
+            color: Colors.textPrimary,
+          }}
+          buttonStyle={{
+            backgroundColor: Colors.primary,
+            borderTopLeftRadius: 12,
+            borderTopRightRadius: 12,
+            height: 50,
+          }}
           onPress={() => router.push("/home")}
-        >
-          <Text style={styles.buttonText}>Widget Preferences</Text>
-        </Pressable>
+        />
 
         {/* Choose between metric and imperial units */}
-        <Pressable
-          style={styles.profileButton}
+        <Button
+          title="Measurement Units"
+          icon={{
+            name: "swap-horizontal-outline",
+            type: "ionicon",
+            color: Colors.textPrimary,
+          }}
+          iconPosition="left"
+          iconContainerStyle={{
+            position: "absolute",
+            left: 7,
+          }}
+          titleStyle={{
+            textAlign: "left",
+            flex: 1,
+            marginLeft: 35,
+            color: Colors.textPrimary,
+          }}
+          buttonStyle={{
+            backgroundColor: Colors.primary,
+            height: 50,
+          }}
           onPress={() => router.push("/home")}
-        >
-          <Text style={styles.buttonText}>Measurement Unites</Text>
-        </Pressable>
+        />
 
         {/* Choose between dark, light, and default theme */}
-        <Pressable
-          style={styles.profileButton}
+        <Button
+          title="App Theme"
+          icon={{
+            name: "contrast-outline",
+            type: "ionicon",
+            color: Colors.textPrimary,
+          }}
+          iconPosition="left"
+          iconContainerStyle={{
+            position: "absolute",
+            left: 7,
+          }}
+          titleStyle={{
+            textAlign: "left",
+            flex: 1,
+            marginLeft: 35,
+            color: Colors.textPrimary,
+          }}
+          buttonStyle={{
+            backgroundColor: Colors.primary,
+            borderBottomLeftRadius: 12,
+            borderBottomRightRadius: 12,
+            height: 50,
+          }}
           onPress={() => router.push("/home")}
-        >
-          <Text style={styles.buttonText}>App Theme</Text>
-        </Pressable>
+        />
       </View>
 
       {/* Permissions category */}
@@ -66,37 +144,116 @@ export default function ProfileScreen() {
         <Text>PERMISSIONS</Text>
 
         {/* Leads to a screen to choose notification settings */}
-        <Pressable
-          style={styles.profileButton}
+        <Button
+          title="Notifications"
+          icon={{
+            name: "notifications-outline",
+            type: "ionicon",
+            color: Colors.textPrimary,
+          }}
+          iconPosition="left"
+          iconContainerStyle={{
+            position: "absolute",
+            left: 7,
+          }}
+          titleStyle={{
+            textAlign: "left",
+            flex: 1,
+            marginLeft: 35,
+            color: Colors.textPrimary,
+          }}
+          buttonStyle={{
+            backgroundColor: Colors.primary,
+            borderTopLeftRadius: 12,
+            borderTopRightRadius: 12,
+            height: 50,
+          }}
           onPress={() => router.push("/home")}
-        >
-          <Text style={styles.buttonText}>Notifications</Text>
-        </Pressable>
+        />
 
         {/* Brings up on/off dialog for health data perms*/}
-        <Pressable
-          style={styles.profileButton}
+        <Button
+          title="Watch Health Data"
+          icon={{
+            name: "footsteps-outline",
+            type: "ionicon",
+            color: Colors.textPrimary,
+          }}
+          iconPosition="left"
+          iconContainerStyle={{
+            position: "absolute",
+            left: 7,
+          }}
+          titleStyle={{
+            textAlign: "left",
+            flex: 1,
+            marginLeft: 35,
+            color: Colors.textPrimary,
+          }}
+          buttonStyle={{
+            backgroundColor: Colors.primary,
+            //borderRadius: 8,
+            height: 50,
+          }}
           onPress={() => router.push("/home")}
-        >
-          <Text style={styles.buttonText}>Watch Health Data</Text>
-        </Pressable>
+        />
 
         {/* Brings up on/off dialog for cloud backup of health data (weight, measurements, excercises) */}
-        <Pressable
-          style={styles.profileButton}
+        <Button
+          title="Cloud Backup"
+          icon={{
+            name: "cloud-outline",
+            type: "ionicon",
+            color: Colors.textPrimary,
+          }}
+          iconPosition="left"
+          iconContainerStyle={{
+            position: "absolute",
+            left: 7,
+          }}
+          titleStyle={{
+            textAlign: "left",
+            flex: 1,
+            marginLeft: 35,
+            color: Colors.textPrimary,
+          }}
+          buttonStyle={{
+            backgroundColor: Colors.primary,
+              borderBottomLeftRadius: 12,
+  borderBottomRightRadius: 12,
+            height: 50,
+          }}
           onPress={() => router.push("/home")}
-        >
-          <Text style={styles.buttonText}>Cloud Backup</Text>
-        </Pressable>
+        />
+
       </View>
 
       {/* Logs out user and deletes their account from the cloud (with confirmation dialog) */}
-      <Pressable
-        style={styles.profileButton}
-        onPress={() => router.push("/home")}
-      >
-        <Text style={styles.buttonText}>Delete Account</Text>
-      </Pressable>
+      <Button
+          title="Delete Account"
+          icon={{
+            name: "trash-outline",
+            type: "ionicon",
+            color: Colors.textPrimary,
+          }}
+          iconPosition="left"
+          iconContainerStyle={{
+            position: "absolute",
+            left: 7,
+          }}
+          titleStyle={{
+            textAlign: "left",
+            flex: 1,
+            marginLeft: 35,
+            color: Colors.textPrimary,
+          }}
+          buttonStyle={{
+            backgroundColor: Colors.primary,
+            borderRadius: 8,
+            height: 50,
+          }}
+          onPress={() => router.push("/home")}
+        />
     </View>
   );
 }
