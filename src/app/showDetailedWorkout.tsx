@@ -1,5 +1,12 @@
-import { View, Text, StyleSheet, FlatList, Pressable } from "react-native";
-import { useLocalSearchParams } from "expo-router";
+import {
+  View,
+  Text,
+  StyleSheet,
+  FlatList,
+  Pressable,
+  ScrollView,
+} from "react-native";
+import { Color, useLocalSearchParams } from "expo-router";
 import { Layout } from "../constants/Layout";
 import { Colors } from "@/constants/Colors";
 import { router } from "expo-router";
@@ -60,55 +67,143 @@ export default function ShowDetailedWorkoutScreen() {
   };
   return (
     <View style={styles.container}>
-      <View style={styles.backButtonContainer}>
-        <Pressable onPress={() => router.back()}>
-          <FontAwesomeIcon
-            icon={faCircleArrowLeft}
-            style={styles.backIcon}
-            size={30}
-          />
-          <Text style={styles.backText}> Go Back</Text>
-        </Pressable>
-      </View>
-      <View style={styles.header}>
-        <View>
-          <Text style={styles.greeting}>Featured Routine</Text>
-          <Text style={styles.title}>Upper Body Hypertrophy</Text>
-        </View>
-      </View>
-
-      <View style={styles.exerciseList}>
-        <View style={styles.exerciseContainer}>
-          <View style={styles.exerciseTextContainer}>
-            <Text style={styles.exerciseText}>{sampleExercises[0].name}</Text>
-            {/* Map through sets array */}
-            {sampleExercises[0].sets.map((set, index) => (
-              <View key={set.repId}>
-                <Text>
-                  {index + 1}: {set.weight} lb for {set.reps} reps
-                </Text>
-              </View>
-            ))}
-          </View>
-          <View style={styles.exerciseGraph}>
-            <LineChart
-              data={progressionData}
-              adjustToWidth
-              // set increment val
-              stepValue={20}
-              // set num of section
-              width={120}
-              height={120}
-              yAxisOffset={50}
-              hideYAxisText
-              noOfSections={5}
-              color={Colors.primary}
-              dataPointsColor={Colors.primary}
-              dataPointsRadius={2}
+      <ScrollView>
+        <View style={styles.backButtonContainer}>
+          <Pressable onPress={() => router.back()}>
+            <FontAwesomeIcon
+              icon={faCircleArrowLeft}
+              style={styles.backIcon}
+              size={30}
             />
+            <Text style={styles.backText}> Go Back</Text>
+          </Pressable>
+        </View>
+        <View style={styles.header}>
+          <View>
+            <Text style={styles.greeting}>Featured Routine</Text>
+            <Text style={styles.title}>Upper Body Hypertrophy</Text>
           </View>
         </View>
-      </View>
+
+        <View style={styles.exerciseList}>
+          <View style={styles.exerciseContainer}>
+            <View style={styles.exerciseTextContainer}>
+              <Text style={styles.exerciseText}>{sampleExercises[0].name}</Text>
+              {/* Map through sets array */}
+              {sampleExercises[0].sets.map((set, index) => (
+                <View key={set.repId}>
+                  <Text>
+                    {index + 1}: {set.weight} lb for {set.reps} reps
+                  </Text>
+                </View>
+              ))}
+            </View>
+
+            <View style={styles.exerciseGraph}>
+              <View style={styles.goalWidget}>
+                <Text style={styles.goalWidgetValue}>150 lbs</Text>
+              </View>
+              <View style={styles.chartWrapper}>
+                <LineChart
+                  data={progressionData}
+                  adjustToWidth
+                  // set increment val
+                  stepValue={20}
+                  // set num of section
+                  width={100}
+                  height={100}
+                  yAxisOffset={50}
+                  yAxisColor={Colors.textSecondary}
+                  xAxisColor={Colors.textSecondary}
+                  //   hideYAxisText
+                  noOfSections={5}
+                  color={Colors.primary}
+                  dataPointsColor={Colors.primary}
+                  dataPointsRadius={2}
+                />
+              </View>
+            </View>
+          </View>
+
+          <View style={styles.exerciseContainer}>
+            <View style={styles.exerciseTextContainer}>
+              <Text style={styles.exerciseText}>{sampleExercises[0].name}</Text>
+              {/* Map through sets array */}
+              {sampleExercises[0].sets.map((set, index) => (
+                <View key={set.repId}>
+                  <Text>
+                    {index + 1}: {set.weight} lb for {set.reps} reps
+                  </Text>
+                </View>
+              ))}
+            </View>
+
+            <View style={styles.exerciseGraph}>
+              <View style={styles.goalWidget}>
+                <Text style={styles.goalWidgetValue}>150 lbs</Text>
+              </View>
+              <View style={styles.chartWrapper}>
+                <LineChart
+                  data={progressionData}
+                  adjustToWidth
+                  // set increment val
+                  stepValue={20}
+                  // set num of section
+                  width={100}
+                  height={100}
+                  yAxisOffset={50}
+                  yAxisColor={Colors.textSecondary}
+                  xAxisColor={Colors.textSecondary}
+                  //   hideYAxisText
+                  noOfSections={5}
+                  color={Colors.primary}
+                  dataPointsColor={Colors.primary}
+                  dataPointsRadius={2}
+                />
+              </View>
+            </View>
+          </View>
+
+          <View style={styles.exerciseContainer}>
+            <View style={styles.exerciseTextContainer}>
+              <Text style={styles.exerciseText}>{sampleExercises[0].name}</Text>
+              {/* Map through sets array */}
+              {sampleExercises[0].sets.map((set, index) => (
+                <View key={set.repId}>
+                  <Text>
+                    {index + 1}: {set.weight} lb for {set.reps} reps
+                  </Text>
+                </View>
+              ))}
+            </View>
+
+            <View style={styles.exerciseGraph}>
+              <View style={styles.goalWidget}>
+                <Text style={styles.goalWidgetValue}>150 lbs</Text>
+              </View>
+              <View style={styles.chartWrapper}>
+                <LineChart
+                  data={progressionData}
+                  adjustToWidth
+                  // set increment val
+                  stepValue={20}
+                  // set num of section
+                  width={100}
+                  height={100}
+                  yAxisOffset={50}
+                  yAxisColor={Colors.textSecondary}
+                  xAxisColor={Colors.textSecondary}
+                  //   hideYAxisText
+                  noOfSections={5}
+                  color={Colors.primary}
+                  dataPointsColor={Colors.primary}
+                  dataPointsRadius={2}
+                />
+              </View>
+            </View>
+          </View>
+        </View>
+      </ScrollView>
     </View>
   );
 }
@@ -136,6 +231,13 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
     fontSize: 16,
   },
+  // Main scrolling content.
+  // Bottom padding keeps the final section above the navigation bar.
+  scrollContent: {
+    paddingHorizontal: Layout.screenPadding,
+    paddingTop: Layout.spacingXl,
+    paddingBottom: 110,
+  },
   //   back btn styles
   backButtonContainer: {
     flexDirection: "row",
@@ -161,6 +263,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#e5e7eb",
     borderRadius: 10,
+    marginBottom: 20,
   },
   exerciseTextContainer: {
     // height: 100,
@@ -175,12 +278,34 @@ const styles = StyleSheet.create({
     // backgroundColor: Colors.secondary,
     justifyContent: "center",
     alignItems: "center",
-    marginTop: 20,
+    // marginTop: 20,
   },
-
+  chartWrapper: {
+    marginRight: 30,
+    marginTop: 40,
+  },
   exerciseText: {
     color: Colors.textPrimary,
     fontSize: 20,
     fontWeight: "700",
+  },
+  goalWidget: {
+    position: "absolute",
+    top: 0,
+    right: 15,
+    zIndex: 10,
+    backgroundColor: "#f3e7ff",
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderWidth: 1,
+    borderColor: "#e5e7eb",
+    alignItems: "center",
+    marginTop: 10,
+  },
+  goalWidgetValue: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: Colors.primary,
   },
 });

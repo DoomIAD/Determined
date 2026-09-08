@@ -1,10 +1,19 @@
 // Expo Router handles navigation between application screens.
-import { router } from "expo-router";
+import { Color, router } from "expo-router";
 
-import { Pressable, StyleSheet, Text, View, ScrollView } from "react-native";
-
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  ScrollView,
+  Modal,
+  Alert,
+} from "react-native";
+import { useState } from "react";
 import { Colors } from "../constants/Colors";
 import { Layout } from "../constants/Layout";
+import FormInput from "../components/forms/FormInput";
 
 import { LineChart, yAxisSides } from "react-native-gifted-charts";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
@@ -20,8 +29,6 @@ export default function HistoryScreen() {
   const handleWorkouts = () => {
     router.push("/workouts");
   };
-
-
   // Navigate to the AI coaching section.
   const handleCoach = () => {
     router.push("/coach");
@@ -32,40 +39,16 @@ export default function HistoryScreen() {
     router.push("/profile");
   };
 
-  const recentWorkouts = [
-    {
-      id: "1",
-      name: "Upper Body Hypertrophy",
-      date: "Sep 15, 2026 • 45 mins",
-      list: [
-        { name: "Bench Press", weight: "135 lbs", reps: "10" },
-        { name: "Incline Dumbbell Press", weight: "40 lbs", reps: "12" },
-        { name: "Dumbbell Flyes", weight: "25 lbs", reps: "15" },
-      ],
-    },
-    {
-      id: "2",
-      name: "Leg Day Focus",
-      date: "Sep 12, 2026 • 60 mins",
-      list: [
-        { name: "Squats", weight: "185 lbs", reps: "8" },
-        { name: "Leg Press", weight: "200 lbs", reps: "10" },
-        { name: "Lunges", weight: "30 lbs", reps: "12" },
-      ],
-    },
-    {
-      id: "3",
-      name: "Back and Biceps ",
-      date: "Sep 10, 2026 • 30 mins",
-      list: [
-        { name: "Pull-Ups", weight: "Bodyweight", reps: "10" },
-        { name: "Barbell Rows", weight: "95 lbs", reps: "12" },
-        { name: "Bicep Curls", weight: "25 lbs", reps: "15" },
-      ],
-    },
-  ];
+  // set up var for data population
+  const [pastExerciseModalVisible, setPastExerciseModalVisible] =
+    useState(false);
+  const [logWeightModalVisible, setLogWeightModalVisible] = useState(false);
+  const [currentWeight, setCurrentWeight] = useState<number>(154);
+  const weightGoal = 150;
+  const workoutCount = 12;
+  const daysActiveInWeek = 5;
 
-  // open details page for a specific workout and pass the workout id as a parameter
+  // WIP pass workout id to next screen for future development
   const handleDetailedWorkouts = (item: (typeof recentWorkouts)[0]) => {
     router.push({
       pathname: "/showDetailedWorkout",
@@ -75,23 +58,39 @@ export default function HistoryScreen() {
     });
   };
 
-  const pastExercises = [
+  // error msg function for log weight modal
+  const [weightError, setWeightError] = useState<string>("");
+
+  const handleConfirmWeight = () => {
+    if (currentWeight <= 0) {
+      setWeightError("Weight must be greater than 0.");
+      return;
+    }
+
+    setWeightError("");
+    setLogWeightModalVisible(false);
+  };
+
+  const handleCloseModal = () => {
+    setWeightError("");
+    setLogWeightModalVisible(false);
+  };
+
+  // temp data to populate screen
+
+  // for modal text
+  const sampleExercises = [
     {
       id: "1",
       name: "Bench Press",
-      date: "Sep 15, 2026 ",
-    },
-    {
-      id: "2",
-      name: "Squats",
-      date: "Sep 12, 2026 ",
-    },
-    {
-      id: "3",
-      name: "Pull-Ups",
-      date: "Sep 10, 2026 ",
+      sets: [
+        { repId: "1", reps: 10, weight: 100 },
+        { repId: "2", reps: 8, weight: 110 },
+        { repId: "3", reps: 6, weight: 120 },
+      ],
     },
   ];
+
   // fake weight data for the chart
   const weightData = [
     {
@@ -129,6 +128,88 @@ export default function HistoryScreen() {
       labelTextStyle: { color: "lightgray", width: 60 },
     },
   ];
+
+  // for recent workouts
+  const recentWorkouts = [
+    {
+      id: "1",
+      name: "Upper Body Hypertrophy",
+      date: "Sep 15, 2026 • 45 mins",
+      list: [
+        { name: "Bench Press", weight: "135 lbs", reps: "10" },
+        { name: "Incline Dumbbell Press", weight: "40 lbs", reps: "12" },
+        { name: "Dumbbell Flyes", weight: "25 lbs", reps: "15" },
+      ],
+    },
+    {
+      id: "2",
+      name: "Leg Day Focus",
+      date: "Sep 12, 2026 • 60 mins",
+      list: [
+        { name: "Squats", weight: "185 lbs", reps: "8" },
+        { name: "Leg Press", weight: "200 lbs", reps: "10" },
+        { name: "Lunges", weight: "30 lbs", reps: "12" },
+      ],
+    },
+    {
+      id: "3",
+      name: "Back and Biceps ",
+      date: "Sep 10, 2026 • 30 mins",
+      list: [
+        { name: "Pull-Ups", weight: "Bodyweight", reps: "10" },
+        { name: "Barbell Rows", weight: "95 lbs", reps: "12" },
+        { name: "Bicep Curls", weight: "25 lbs", reps: "15" },
+      ],
+    },
+  ];
+
+  // for past exercise
+  const pastExercises = [
+    {
+      id: "1",
+      name: "Bench Press",
+      date: "Sep 15, 2026 ",
+    },
+    {
+      id: "2",
+      name: "Squats",
+      date: "Sep 12, 2026 ",
+    },
+    {
+      id: "3",
+      name: "Pull-Ups",
+      date: "Sep 10, 2026 ",
+    },
+  ];
+
+  //   sample data for the line chart, will be replaced with api call in the future for modal
+  const progressionData = [
+    {
+      value: 65,
+      date: "1 May 2026",
+    },
+    { value: 75, date: "20 May 2026" },
+    {
+      value: 95,
+      date: "10 Jun 2026",
+    },
+    { value: 110, date: "1 Jul 2026" },
+    {
+      value: 115,
+      date: "20 Jul 2026",
+    },
+    { value: 120, date: "12 Aug 2026" },
+    {
+      value: 125,
+      date: "1 Sep 2026",
+    },
+    { value: 127.5, date: "22 Sep 2026" },
+    {
+      value: 130,
+      date: "15 Oct 2026",
+    },
+  ];
+
   return (
     <View style={styles.screen}>
       {/* Main page content.
@@ -138,6 +219,116 @@ export default function HistoryScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
+        {/* modal for past exercise*/}
+        <Modal
+          animationType="slide"
+          transparent={true}
+          visible={pastExerciseModalVisible}
+          onRequestClose={() => {
+            Alert.alert("Modal has been closed.");
+            setPastExerciseModalVisible(!pastExerciseModalVisible);
+          }}
+        >
+          <View style={styles.centeredView}>
+            <View style={styles.modalView}>
+              <View style={styles.exerciseContainer}>
+                <View style={styles.exerciseTextContainer}>
+                  <Text style={styles.exerciseText}>
+                    {sampleExercises[0].name}
+                  </Text>
+                  {/* Map through sets array */}
+                  {sampleExercises[0].sets.map((set, index) => (
+                    <View key={set.repId}>
+                      <Text>
+                        {index + 1}: {set.weight} lb for {set.reps} reps
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+
+                <View style={styles.exerciseGraph}>
+                  <View style={styles.goalWidget}>
+                    <Text style={styles.goalWidgetValue}>150 lbs</Text>
+                  </View>
+                  <View style={styles.chartWrapper}>
+                    <LineChart
+                      data={progressionData}
+                      adjustToWidth
+                      // set increment val
+                      stepValue={20}
+                      // set num of section
+                      width={100}
+                      height={100}
+                      yAxisOffset={50}
+                      yAxisColor={Colors.textSecondary}
+                      xAxisColor={Colors.textSecondary}
+                      //   hideYAxisText
+                      noOfSections={5}
+                      color={Colors.primary}
+                      dataPointsColor={Colors.primary}
+                      dataPointsRadius={2}
+                    />
+                  </View>
+                </View>
+              </View>
+
+              <View style={styles.modalButtonContainer}>
+                <Pressable
+                  style={[styles.modalButton]}
+                  onPress={() =>
+                    setPastExerciseModalVisible(!pastExerciseModalVisible)
+                  }
+                >
+                  <Text style={styles.textStyle}>Close</Text>
+                </Pressable>
+              </View>
+            </View>
+          </View>
+        </Modal>
+
+        {/* modal for logging weight */}
+        <Modal
+          animationType="slide"
+          transparent={true}
+          visible={logWeightModalVisible}
+          onRequestClose={() => {
+            Alert.alert("Modal has been closed.");
+            setLogWeightModalVisible(!logWeightModalVisible);
+          }}
+        >
+          <View style={styles.centeredView}>
+            <View style={styles.modalView}>
+              <Text style={styles.modalTitle}>Log Today's Weight</Text>
+
+              <View style={styles.inputContainer}>
+                <FormInput
+                  label="Current Weight"
+                  placeholder="Enter weight"
+                  value={currentWeight === 0 ? "" : String(currentWeight)}
+                  onChangeText={(text) => {
+                    const num = parseFloat(text);
+                    setCurrentWeight(isNaN(num) ? 0 : num);
+                    if (weightError) setWeightError(""); // Clear error on typing
+                  }}
+                  keyboardType="numeric"
+                />
+                {weightError ? (
+                  <Text style={styles.errorText}>{weightError}</Text>
+                ) : null}
+              </View>
+
+              <View style={styles.modalButtonContainer}>
+                <Pressable
+                  style={[styles.modalButton]}
+                  onPress={handleConfirmWeight}
+                >
+                  <Text style={styles.textStyle}>Confirm</Text>
+                </Pressable>
+              </View>
+            </View>
+          </View>
+        </Modal>
+
         {/* -------------------------------------------------------------- */}
         {/* Header */}
 
@@ -160,7 +351,7 @@ export default function HistoryScreen() {
           {/* Title & Subtitle */}
           <View style={styles.headerContainer}>
             <Text style={styles.graphSubtitle}>Weight Progress</Text>
-            <Text style={styles.graphTitle}>154 lbs</Text>
+            <Text style={styles.graphTitle}>{currentWeight} lbs</Text>
           </View>
 
           {/* Chart Container with goal overlayed on top*/}
@@ -168,7 +359,7 @@ export default function HistoryScreen() {
             {/* Goal Weight Overlay Badge */}
             <View style={styles.goalWidget}>
               <Text style={styles.goalWidgetLabel}>Target</Text>
-              <Text style={styles.goalWidgetValue}>150 lbs</Text>
+              <Text style={styles.goalWidgetValue}>{weightGoal} lbs</Text>
             </View>
 
             <LineChart
@@ -184,7 +375,7 @@ export default function HistoryScreen() {
               // set num of section
               noOfSections={5}
               color={Colors.primary}
-              dataPointsColor={Colors.primary}  
+              dataPointsColor={Colors.primary}
               dataPointsRadius={2}
               customDataPoint={() => (
                 <View
@@ -201,7 +392,10 @@ export default function HistoryScreen() {
             />
 
             {/* log weight btn */}
-            <Pressable style={styles.primaryAction}>
+            <Pressable
+              style={styles.primaryAction}
+              onPress={() => setLogWeightModalVisible(true)}
+            >
               <Text style={styles.primaryActionText}>Log Today's Weight</Text>
             </Pressable>
           </View>
@@ -214,7 +408,7 @@ export default function HistoryScreen() {
                   <FontAwesomeIcon icon={faDumbbell} /> Workouts
                 </Text>
               </View>
-              <Text style={styles.dataCardSubtitle}>12</Text>
+              <Text style={styles.dataCardSubtitle}>{workoutCount}</Text>
             </View>
 
             <View style={styles.dataCard}>
@@ -223,7 +417,7 @@ export default function HistoryScreen() {
                   <FontAwesomeIcon icon={faCalendar} /> Active Days
                 </Text>
               </View>
-              <Text style={styles.dataCardSubtitle}>5/7</Text>
+              <Text style={styles.dataCardSubtitle}>{daysActiveInWeek}/7</Text>
             </View>
           </View>
         </View>
@@ -268,7 +462,10 @@ export default function HistoryScreen() {
 
           {pastExercises.map((exercise) => (
             <View key={exercise.id}>
-              <Pressable style={styles.activityRow}>
+              <Pressable
+                style={styles.activityRow}
+                onPress={() => setPastExerciseModalVisible(true)}
+              >
                 <View>
                   <Text style={styles.activityWorkout}>{exercise.name}</Text>
                   <Text style={styles.activityDate}>{exercise.date}</Text>
@@ -592,5 +789,71 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: "700",
     color: "#1f2937",
+  },
+  // modal
+  centeredView: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "rgba(0, 0, 0, 0.5)",
+  },
+  modalView: {
+    margin: 20,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 16,
+    padding: 24,
+    alignItems: "center",
+    width: "85%",
+  },
+  modalButtonContainer:{
+        width: "100%",
+  },
+  modalButton: {
+    borderRadius: 20,
+    padding: 10,
+    backgroundColor: Colors.primary,
+  },
+  textStyle: {
+    color: "white",
+    fontWeight: "bold",
+    textAlign: "center",
+  },
+  modalText: {
+    marginBottom: 15,
+    textAlign: "center",
+  },
+  // log weight modal
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: "600",
+    marginBottom: 16,
+    color: "#111827",
+  },
+  inputContainer: {
+    width: "100%",
+    marginBottom: 16,
+  },
+  errorText: {
+    color: "#DC2626",
+    fontSize: 12,
+    marginTop: 4,
+    marginLeft: 4,
+  },
+
+  // exercise container within modal
+  exerciseContainer: {
+    flexDirection: "row",
+    height: 180,
+    marginBottom: 5,
+  },
+  exerciseTextContainer: {
+    flex: 5,
+    margin: 20,
+    marginRight: 5,
+  },
+  exerciseGraph: {
+    flex: 5,
+    justifyContent: "center",
+    alignItems: "center",
   },
 });
