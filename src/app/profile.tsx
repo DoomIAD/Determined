@@ -6,6 +6,15 @@ import { Colors } from "../constants/Colors";
 import { Layout } from "../constants/Layout";
 
 // --------------------------------------------------------------------------
+
+let description = {
+  unit: "feet",
+  theme: "light",
+  notifications: "on - all",
+  watch: "on",
+  cloud: "on",
+}
+
 export default function ProfileScreen() {
   return (
     <View style={styles.container}>
@@ -27,7 +36,15 @@ export default function ProfileScreen() {
 
       <Text>PROFILE</Text>
         <Button
-          title="Edit Attributes"
+          title=
+            <View style={{ flex: 1, marginLeft: 40 }}>
+              <Text style={styles.buttonText}>
+                Physical Attributes
+              </Text>
+              <Text>
+                height, age, neck circumference, etc
+              </Text>
+            </View>
           icon={{
             name: "person-outline",
             type: "ionicon",
@@ -58,7 +75,15 @@ export default function ProfileScreen() {
         <Text>APPEARANCE</Text>
         {/* Update Visible features (eg. workout screen, weight screen, AI, steps) */}
         <Button
-          title="Widget Preferences"
+          title=
+            <View style={{ flex: 1, marginLeft: 40 }}>
+              <Text style={styles.buttonText}>
+                Widget Preferences
+              </Text>
+              <Text>
+                show/hide screens
+              </Text>
+            </View>
           icon={{
             name: "settings-outline",
             type: "ionicon",
@@ -86,7 +111,15 @@ export default function ProfileScreen() {
 
         {/* Choose between metric and imperial units */}
         <Button
-          title="Measurement Units"
+          title=
+            <View style={{ flex: 1, marginLeft: 40 }}>
+              <Text style={styles.buttonText}>
+                Measurement Units
+              </Text>
+              <Text>
+                imperial or metric
+              </Text>
+            </View>
           icon={{
             name: "swap-horizontal-outline",
             type: "ionicon",
@@ -112,7 +145,15 @@ export default function ProfileScreen() {
 
         {/* Choose between dark, light, and default theme */}
         <Button
-          title="App Theme"
+          title=
+            <View style={{ flex: 1, marginLeft: 40 }}>
+              <Text style={styles.buttonText}>
+                App Theme
+              </Text>
+              <Text>
+                styling of the app
+              </Text>
+            </View>
           icon={{
             name: "contrast-outline",
             type: "ionicon",
@@ -145,7 +186,15 @@ export default function ProfileScreen() {
 
         {/* Leads to a screen to choose notification settings */}
         <Button
-          title="Notifications"
+          title=
+            <View style={{ flex: 1, marginLeft: 40 }}>
+              <Text style={styles.buttonText}>
+                Notifications
+              </Text>
+              <Text>
+                recieve reminders
+              </Text>
+            </View>
           icon={{
             name: "notifications-outline",
             type: "ionicon",
@@ -173,7 +222,15 @@ export default function ProfileScreen() {
 
         {/* Brings up on/off dialog for health data perms*/}
         <Button
-          title="Watch Health Data"
+          title=
+            <View style={{ flex: 1, marginLeft: 40 }}>
+              <Text style={styles.buttonText}>
+                Watch Health Data
+              </Text>
+              <Text>
+                get steps and excercise data
+              </Text>
+            </View>
           icon={{
             name: "footsteps-outline",
             type: "ionicon",
@@ -200,7 +257,15 @@ export default function ProfileScreen() {
 
         {/* Brings up on/off dialog for cloud backup of health data (weight, measurements, excercises) */}
         <Button
-          title="Cloud Backup"
+          title=
+          <View style={{ flex: 1, marginLeft: 40 }}>
+              <Text style={styles.buttonText}>
+                Cloud Backup
+              </Text>
+              <Text>
+                save workouts and user data to the cloud
+              </Text>
+            </View>
           icon={{
             name: "cloud-outline",
             type: "ionicon",
@@ -230,7 +295,15 @@ export default function ProfileScreen() {
 
       {/* Logs out user and deletes their account from the cloud (with confirmation dialog) */}
       <Button
-          title="Delete Account"
+          title=
+            <View style={{ flex: 1, marginLeft: 40 }}>
+              <Text style={styles.buttonText}>
+                Delete Account
+              </Text>
+              <Text>
+                permanently deletes your account and data
+              </Text>
+            </View>
           icon={{
             name: "trash-outline",
             type: "ionicon",
