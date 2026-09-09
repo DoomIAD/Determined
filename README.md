@@ -1,8 +1,11 @@
-# Sprint 1
+# Sprint 2
 - Created Screens
    - Login
    - Registration
    - Home Mockup
+   - Workout
+   - Analytics
+   - Profile (settings)
 
 Doesn't any logic to save responses to a DB or verify user information. It is only UI
 
