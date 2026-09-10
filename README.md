@@ -1,4 +1,4 @@
-# Sprint 2
+# Sprint 3
 - Created Screens
    - Login
    - Registration
@@ -6,6 +6,11 @@
    - Workout
    - Analytics
    - Profile (settings)
+
+## Goals
+- David
+   - Update setting's dialog
+   - Add additional screens for profile, notification, and widget buttons
 
 Doesn't any logic to save responses to a DB or verify user information. It is only UI
 
