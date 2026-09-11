@@ -121,4 +121,10 @@ const styles = StyleSheet.create({
     color: Colors.primary,
     fontWeight: "600",
   },
+// Validation message shown when the form cannot continue.
+  errorText: {
+    color: Colors.error,
+    fontSize: 14,
+    marginBottom: Layout.spacingMd,
+  },
 });

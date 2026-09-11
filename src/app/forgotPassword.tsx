@@ -1,15 +1,33 @@
 import { router } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
 
+import { useState } from "react";
 import PrimaryButton from "../components/buttons/PrimaryButton";
 import FormInput from "../components/forms/FormInput";
 import { Colors } from "../constants/Colors";
 import { Layout } from "../constants/Layout";
 
 export default function forgotPasswordScreen() {
-  const handleReset = () => {
-    router.push("/recoveryCode");
-  };
+    const [email, setEmail] = useState("");
+    const [errorMessage, setErrorMessage] = useState("");
+    const validEmail = /\S+@\S+\.\S+/.test(email);
+    
+    const handleReset = () => {
+        // Make sure the required fields contain something before continuing.
+        if (!email) {
+            setErrorMessage("Please complete all fields.");
+            return;
+        }
+        // Checks if email is formatted xxxx@xxxx.xxx
+        if (!validEmail) {
+            setErrorMessage("invalid email address");
+            return;
+        }
+        // Clear any previous error message after validation succeeds.
+        setErrorMessage("");
+
+        router.push("/recoveryCode");
+    };
 
   return (
     <View style={styles.container}>
@@ -18,12 +36,19 @@ export default function forgotPasswordScreen() {
         <Text style={styles.title}>Forgot Password</Text>
 
         <FormInput
-          label="Email"
-          placeholder="Enter your email"
-          keyboardType="email-address"
-          autoCapitalize="none"
+            label="Email"
+            placeholder="Enter your email"
+            keyboardType="email-address"
+            autoCapitalize="none"
+            value={email}
+            onChangeText={setEmail}
         />
         <Text style={styles.welcome}>Please enter the email associated to the account to reset your password</Text>
+
+        {/* Only display the error message when validation fails. */}
+        {errorMessage ? (
+            <Text style={styles.errorText}>{errorMessage}</Text>
+        ) : null}
 
         <PrimaryButton
           title="Send Code"
@@ -91,5 +116,11 @@ const styles = StyleSheet.create({
   signUpText: {
     color: Colors.primary,
     fontWeight: "600",
+  },
+  // Validation message shown when the form cannot continue.
+  errorText: {
+    color: Colors.error,
+    fontSize: 14,
+    marginBottom: Layout.spacingMd,
   },
 });
