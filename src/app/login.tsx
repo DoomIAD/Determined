@@ -37,7 +37,10 @@ export default function LoginScreen() {
           secureTextEntry
         />
 
-        <Text style={styles.forgotPassword}>
+        <Text
+          style={styles.forgotPassword}
+          onPress={() => router.push("/forgotPassword")}
+        >
           Forgot username or password?
         </Text>
 

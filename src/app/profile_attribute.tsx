@@ -21,7 +21,7 @@ import { Layout } from "../constants/Layout";
 
 // NEED TO REPLACE!!!
 // Right now it creates new variables, but it should pull from local SQL once implemented
-export default function AssessmentScreen() {
+export default function AttributeScreen() {
     const [birthdate, setBirthdate] = useState <Date | null>(null);
     const [weight, setWeight] = useState("");
     const [height, setHeight] = useState("");
