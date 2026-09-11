@@ -2,7 +2,8 @@
 import { Button, Icon } from "@rneui/themed"; // New button lets Icons be used
 import { router } from "expo-router";
 import { useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import ModalDropdown from "../components/forms/ModalDropdown2"; // uses a modified dropdown
 import { Colors } from "../constants/Colors";
 import { Layout } from "../constants/Layout";
 
@@ -18,169 +19,42 @@ export default function ProfileScreen() {
     cloud: "on",
     delete: "no"
   });
+
+  const [themeModalVisible, setThemeModalVisible] = useState(false);
+  const [unitModalVisible, setUnitModalVisible] = useState(false);
+  const [watchModalVisible, setWatchModalVisible] = useState(false);
+  const [cloudModalVisible, setCloudModalVisible] = useState(false);
+  const [deleteModalVisible, setDeleteModalVisible] = useState(false);
+
 /*================================================================================================*/
 // Functions bring up selection screens and update description variables using alert.
 
-// Choose between Metric and imperial units
-  const showUnitsMenu = () => {
-    Alert.alert(
-      "Unit System",
-      "Select your preferred units",
-      [
-        {
-          text: "Metric",
-          onPress: () => {
-            setDescription((prev) => ({
-              ...prev,
-              unit: "metric",
-            }));
-          },
-        },
-        {
-          text: "Imperial",
-          onPress: () => {
-            setDescription((prev) => ({
-              ...prev,
-              unit: "imperial",
-            }));
-          },
-        },
-        {
-          text: "Cancel",
-          style: "cancel",
-        },
-      ]
-    );
-  };
+// Choose between Metric and Imperial units
+const showUnitsMenu = () => {
+  setUnitModalVisible(true);
+};
 
-  // Choose app color theme from light, dark, and system default. (needs color themes to match)
-  const showThemesMenu = () => {
-    Alert.alert(
-      "App Theme",
-      "Select your preferred theme",
-      [
-        {
-          text: "Dark",
-          onPress: () => {
-            setDescription((prev) => ({
-              ...prev,
-              theme: "dark",
-            }));
-          },
-        },
-        {
-          text: "Light",
-          onPress: () => {
-            setDescription((prev) => ({
-              ...prev,
-              theme: "light",
-            }));
-          },
-        },
-        {
-          text: "System Default",
-          onPress: () => {
-            setDescription((prev) => ({
-              ...prev,
-              theme: "default",
-            }));
-          },
-        },
-        {
-          text: "Cancel",
-          style: "cancel",
-        },
-      ]
-    );
-  };
+// Choose app color theme
+const showThemesMenu = () => {
+  setThemeModalVisible(true);
+};
 
-  // Turn cloud backups on and off
-  const showCloudMenu = () => {
-    Alert.alert(
-      "Cloud Backup",
-      "Would you like basic data to be saved to the cloud? Items include: previous month's weights, workout plans, height, birthdate, neck/waist circumference, and name",
-      [
-        {
-          text: "On",
-          onPress: () => {
-            setDescription((prev) => ({
-              ...prev,
-              cloud: "on",
-            }));
-          },
-        },
-        {
-          text: "Off",
-          onPress: () => {
-            setDescription((prev) => ({
-              ...prev,
-              cloud: "off",
-            }));
-          },
-        },
-        {
-          text: "Cancel",
-          style: "cancel",
-        },
-      ]
-    );
-  };
+// Turn cloud backups on and off
+const showCloudMenu = () => {
+  setCloudModalVisible(true);
+};
 
-  // Turn watch data collection on and off
-  const showWatchMenu = () => {
-    Alert.alert(
-      "Watch Health Data",
-      "control whether watch data is used within the app to track steps and exercise time. (all data remains local)",
-      [
-        {
-          text: "On",
-          onPress: () => {
-            setDescription((prev) => ({
-              ...prev,
-              watch: "on",
-            }));
-          },
-        },
-        {
-          text: "Off",
-          onPress: () => {
-            setDescription((prev) => ({
-              ...prev,
-              watch: "off",
-            }));
-          },
-        },
-        {
-          text: "Cancel",
-          style: "cancel",
-        },
-      ]
-    );
-  };
+// Turn watch data collection on and off
+const showWatchMenu = () => {
+  setWatchModalVisible(true);
+};
 
-  // Delete your account (does nothing rn)
-  const showDeleteMenu = () => {
-    Alert.alert(
-      "Delete Account",
-      "Account and all associated data will be deleted. Are you sure you'd like to continue?",
-      [
-        {
-          text: "Delete Account",
-          onPress: () => {
-            setDescription((prev) => ({
-              ...prev,
-              delete: "yes",
-            }));
-          },
-        },
-        {
-          text: "Cancel",
-          style: "cancel",
-        },
-      ]
-    );
-  };
-  
+// Delete your account
+const showDeleteMenu = () => {
+  setDeleteModalVisible(true);
+};
+
+
   /*=======================================================================================================
   A set of buttons split into categories. Each has an icon, title, description, and descriptor to show current choice. 
   
@@ -512,6 +386,132 @@ export default function ProfileScreen() {
           buttonStyle={styles.buttonStyleStd}
           onPress={showDeleteMenu}
         />
+
+      {/* =============== Modal Dropdowns ================================*/}
+
+      {/* unit dropdown */}
+      <ModalDropdown
+      // options
+        data={[
+          "Metric",
+          "Imperial"
+        ]}
+        visible={unitModalVisible}
+        onClose={() => setUnitModalVisible(false)}
+        onSelect={(unit) => {
+          let selectedUnit = "imperial";
+
+          if (unit === "Metric") {
+            selectedUnit = "metric";
+          } else if (unit === "Imperial") {
+            selectedUnit = "imperial";
+          }
+
+          // change description to match choice
+          setDescription((prev) => ({
+            ...prev,
+            unit: selectedUnit,
+          }));
+        }}
+      />
+
+      {/* Theme dropdown */}
+      <ModalDropdown
+        data={[
+          "Dark",
+          "Light",
+          "System Default"
+        ]}
+        visible={themeModalVisible}
+        onClose={() => setThemeModalVisible(false)}
+        onSelect={(theme) => {
+          let selectedTheme = "default";
+
+          if (theme === "Dark") {
+            selectedTheme = "dark";
+          } else if (theme === "Light") {
+            selectedTheme = "light";
+          }
+
+          setDescription((prev) => ({
+            ...prev,
+            theme: selectedTheme,
+          }));
+        }}
+      />
+
+      {/* watch dropdown */}
+      <ModalDropdown
+        data={[
+          "On",
+          "Off"
+        ]}
+        visible={watchModalVisible}
+        onClose={() => setWatchModalVisible(false)}
+        onSelect={(watch) => {
+          let selectedWatch = "off";
+
+          if (watch === "On") {
+            selectedWatch = "on";
+          } else if (watch === "Off") {
+            selectedWatch = "off";
+          }
+
+          setDescription((prev) => ({
+            ...prev,
+            watch: selectedWatch,
+          }));
+        }}
+      />
+
+      {/* cloud dropdown */}
+      <ModalDropdown
+        data={[
+          "On",
+          "Off"
+        ]}
+        visible={cloudModalVisible}
+        onClose={() => setCloudModalVisible(false)}
+        onSelect={(cloud) => {
+          let selectedCloud = "off";
+
+          if (cloud === "On") {
+            selectedCloud = "on";
+          } else if (cloud === "Off") {
+            selectedCloud = "off";
+          }
+
+          setDescription((prev) => ({
+            ...prev,
+            cloud: selectedCloud,
+          }));
+        }}
+      />
+
+      {/* delete account menu */}
+      <ModalDropdown
+        data={[
+          "Delete Account",
+          "Cancel"
+        ]}
+        visible={deleteModalVisible}
+        onClose={() => setDeleteModalVisible(false)}
+        onSelect={(choice) => {
+          let selectedDelete = "no";
+
+          if (choice === "Delete Account") {
+            selectedDelete = "yes";
+          } else if (choice === "Cancel") {
+            selectedDelete = "no";
+          }
+
+          setDescription((prev) => ({
+            ...prev,
+            delete: selectedDelete,
+          }));
+        }}
+      />
+
     </View>
   );
 }
