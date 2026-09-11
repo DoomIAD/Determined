@@ -114,7 +114,7 @@ const showDeleteMenu = () => {
           iconContainerStyle={styles.buttonIconContainer}
           titleStyle={styles.buttonTitleStyle}
           buttonStyle={styles.buttonStyleStd}
-          onPress={() => router.push("/home")}
+          onPress={() => router.push("/profile_attribute")}
         />
       </View>
 
@@ -154,7 +154,7 @@ const showDeleteMenu = () => {
           iconContainerStyle={styles.buttonIconContainer}
           titleStyle={styles.buttonTitleStyle}
           buttonStyle={styles.buttonStyleTop}
-          onPress={() => router.push("/home")}
+          onPress={() => router.push("/profile_widget")}
         />
 
         {/* Choose between metric and imperial units via alert menu and updates description.unit */}
@@ -275,7 +275,7 @@ const showDeleteMenu = () => {
           iconContainerStyle={styles.buttonIconContainer}
           titleStyle={styles.buttonTitleStyle}
           buttonStyle={styles.buttonStyleTop}
-          onPress={() => router.push("/home")}
+          onPress={() => router.push("/profile_notification")}
         />
 
         {/* Brings up on/off dialog for health data perms via alert menu and update description.watch*/}
