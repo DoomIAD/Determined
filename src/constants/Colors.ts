@@ -5,6 +5,8 @@ export const Colors = {
   primary: "#7C5CE7",
   secondary: "#c0bfbc",
   primaryLight: "#EEE9FF",
+  primaryLight2: "#ad97f5",
+  primaryLight3: "#b5a4e9",
 
   textPrimary: "#1A1A1A",
   textSecondary: "#6B6B6B",

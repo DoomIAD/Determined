@@ -23,6 +23,8 @@ export default function AssessmentScreen() {
     const [workoutScreen, setWorkoutScreen] = useState(true);
     const [weightScreen, setWeightScreen] = useState(true);
     const [aiScreen, setAiScreen] = useState(true);
+    const [stepsWidget, setStepsWidget] = useState(true);
+    const [adviceWidget, setAdviceWidget] = useState(true);
 
     // Sends user back to settings page, but needs to save when SQL implemented
     const handleSave = () => {
@@ -44,46 +46,92 @@ export default function AssessmentScreen() {
             >
 
                 <View style={styles.content}>
+
                     {/* Attributes heading */}
                     <Text style={styles.title}>
-                        Disable Screens & Widgets
+                        Visible Screens & Widgets
                     </Text>
 
-                    {/* Workout Screen */}
-                    <Text style={styles.label}>
-                        Workout Screen
+                    {/* ----------- SCREENS --------------------*/}
+                    <Text style={styles.categoryText}>
+                        Screens
                     </Text>
-                    <Switch
-                        value={workoutScreen}
-                        onValueChange={setWorkoutScreen}
-                        trackColor={{ false: '#767577', true: '#81b0ff' }}
-                        thumbColor={workoutScreen ? '#007AFF' : '#f4f3f4'}
-                        ios_backgroundColor="#3e3e3e"
-                    />
+
+                    <View style={styles.row}>
+                        {/* Workout Screen */}
+                        <Text style={styles.label}>
+                            Workout Screen
+                        </Text>
+                        <Switch
+                            value={workoutScreen}
+                            onValueChange={setWorkoutScreen}
+                            trackColor={{ false: Colors.primaryLight, true: Colors.primaryLight2 }}
+                            thumbColor={workoutScreen ? Colors.primary : Colors.primaryLight3}
+                            ios_backgroundColor="#3e3e3e"
+                        />
+                    </View>
 
                     {/* Weight Screen */}
-                    <Text style={styles.label}>
-                        Weight Screen
-                    </Text>
-                    <Switch
-                        value={weightScreen}
-                        onValueChange={setWeightScreen}
-                        trackColor={{ false: '#767577', true: '#81b0ff' }}
-                        thumbColor={weightScreen ? '#007AFF' : '#f4f3f4'}
-                        ios_backgroundColor="#3e3e3e"
-                    />
+                    <View style={styles.row}>
+                        <Text style={styles.label}>
+                            Weight Screen
+                        </Text>
+                        <Switch
+                            value={weightScreen}
+                            onValueChange={setWeightScreen}
+                            trackColor={{ false: Colors.primaryLight, true: Colors.primaryLight2 }}
+                            thumbColor={weightScreen ? Colors.primary : Colors.primaryLight3}
+                            ios_backgroundColor="#3e3e3e"
+                        />
+                    </View>
 
                     {/* AI Screen */}
-                    <Text style={styles.label}>
-                        AI Screen
+                    <View style={styles.row}>
+                        <Text style={styles.label}>
+                            AI Screen
+                        </Text>
+                        <Switch
+                            value={aiScreen}
+                            onValueChange={setAiScreen}
+                            trackColor={{ false: Colors.primaryLight, true: Colors.primaryLight2 }}
+                            thumbColor={aiScreen ? Colors.primary : Colors.primaryLight3}
+                            ios_backgroundColor="#3e3e3e"
+                        />
+                    </View>
+
+                    {/* ----------- WIDGETS --------------------*/}
+                    <Text style={styles.categoryText}>
+                        Widgets
                     </Text>
-                    <Switch
-                        value={aiScreen}
-                        onValueChange={setAiScreen}
-                        trackColor={{ false: '#767577', true: '#81b0ff' }}
-                        thumbColor={aiScreen ? '#007AFF' : '#f4f3f4'}
-                        ios_backgroundColor="#3e3e3e"
-                    />
+
+                    {/* Steps Widget */}
+                    <View style={styles.row}>
+                        <Text style={styles.label}>
+                            Steps
+                        </Text>
+                        <Switch
+                            value={stepsWidget}
+                            onValueChange={setStepsWidget}
+                            trackColor={{ false: Colors.primaryLight, true: Colors.primaryLight2 }}
+                            thumbColor={stepsWidget ? Colors.primary : Colors.primaryLight3}
+                            ios_backgroundColor="#3e3e3e"
+                        />
+                    </View>
+
+                    {/* AI Advice Widget */}
+                    <View style={styles.row}>
+                        <Text style={styles.label}>
+                            AI Advice
+                        </Text>
+                        <Switch
+                            value={adviceWidget}
+                            onValueChange={setAdviceWidget}
+                            trackColor={{ false: Colors.primaryLight, true: Colors.primaryLight2 }}
+                            thumbColor={adviceWidget ? Colors.primary : Colors.primaryLight3}
+                            ios_backgroundColor="#3e3e3e"
+                        />
+                    </View>
+
 
                     {/* Primary action */}
                     <PrimaryButton
@@ -169,5 +217,16 @@ const styles = StyleSheet.create({
 
     secondaryButton: {
         backgroundColor: Colors.secondary,
+    },
+    row: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        width: '100%',
+    },
+    categoryText: {
+        paddingTop: 10,
+        justifyContent: 'space-between',
+        width: '100%',
     },
 });

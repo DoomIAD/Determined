@@ -50,40 +50,46 @@ export default function AssessmentScreen() {
                     </Text>
 
                     {/* Workout Dropdown */}
-                    <Text style={styles.label}>
-                        Workout Reminder Notifications
-                    </Text>
-                    <Switch
-                        value={workoutReminder}
-                        onValueChange={setWorkoutReminder}
-                        trackColor={{ false: '#767577', true: '#81b0ff' }}
-                        thumbColor={workoutReminder ? '#007AFF' : '#f4f3f4'}
-                        ios_backgroundColor="#3e3e3e"
-                    />
+                    <View style={styles.row}>
+                        <Text style={styles.label}>
+                            Workout Reminder Notifications
+                        </Text>
+                        <Switch
+                            value={workoutReminder}
+                            onValueChange={setWorkoutReminder}
+                            trackColor={{ false: Colors.primaryLight, true: Colors.primaryLight2 }}
+                            thumbColor={workoutReminder ? Colors.primary : Colors.primaryLight3}
+                            ios_backgroundColor="#3e3e3e"
+                        />
+                    </View>
 
                     {/* Weight Dropdown */}
-                    <Text style={styles.label}>
-                        Weight Checkin Reminder Notifications
-                    </Text>
-                    <Switch
-                        value={weightReminder}
-                        onValueChange={setWeightReminder}
-                        trackColor={{ false: '#767577', true: '#81b0ff' }}
-                        thumbColor={weightReminder ? '#007AFF' : '#f4f3f4'}
-                        ios_backgroundColor="#3e3e3e"
-                    />
+                    <View style={styles.row}>
+                        <Text style={styles.label}>
+                            Weight Checkin Reminder Notifications
+                        </Text>
+                        <Switch
+                            value={weightReminder}
+                            onValueChange={setWeightReminder}
+                            trackColor={{ false: Colors.primaryLight, true: Colors.primaryLight2 }}
+                            thumbColor={weightReminder ? Colors.primary : Colors.primaryLight3}
+                            ios_backgroundColor="#3e3e3e"
+                        />
+                    </View>
 
                     {/* AI Coach Dropdown */}
-                    <Text style={styles.label}>
-                        AI Coach Notifications
-                    </Text>
-                    <Switch
-                        value={aiAdvice}
-                        onValueChange={setAiAdvice}
-                        trackColor={{ false: '#767577', true: '#81b0ff' }}
-                        thumbColor={aiAdvice ? '#007AFF' : '#f4f3f4'}
-                        ios_backgroundColor="#3e3e3e"
-                    />
+                    <View style={styles.row}>
+                        <Text style={styles.label}>
+                            AI Coach Notifications
+                        </Text>
+                        <Switch
+                            value={aiAdvice}
+                            onValueChange={setAiAdvice}
+                            trackColor={{ false: Colors.primaryLight, true: Colors.primaryLight2 }}
+                            thumbColor={aiAdvice ? Colors.primary : Colors.primaryLight3}
+                            ios_backgroundColor="#3e3e3e"
+                        />
+                    </View>
 
                     {/* Primary action */}
                     <PrimaryButton
@@ -169,5 +175,11 @@ const styles = StyleSheet.create({
 
     secondaryButton: {
         backgroundColor: Colors.secondary,
+    },
+    row: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        width: '100%',
     },
 });
