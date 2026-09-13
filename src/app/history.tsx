@@ -18,6 +18,8 @@ import FormInput from "../components/forms/FormInput";
 import { LineChart, yAxisSides } from "react-native-gifted-charts";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { faDumbbell, faCalendar } from "@fortawesome/free-solid-svg-icons";
+import { widthPercentageToDP as wp, heightPercentageToDP as hp } from 'react-native-responsive-screen';
+
 // --------------------------------------------------------------------------
 
 // Placeholder for workout history and progress tracking.
@@ -233,13 +235,13 @@ export default function HistoryScreen() {
             <View style={styles.modalView}>
               <View style={styles.exerciseContainer}>
                 <View style={styles.exerciseTextContainer}>
-                  <Text style={styles.exerciseText}>
+                  <Text style={styles.modalTitleText}>
                     {sampleExercises[0].name}
                   </Text>
                   {/* Map through sets array */}
                   {sampleExercises[0].sets.map((set, index) => (
                     <View key={set.repId}>
-                      <Text>
+                      <Text style={styles.modalExerciseText}>
                         {index + 1}: {set.weight} lb for {set.reps} reps
                       </Text>
                     </View>
@@ -247,8 +249,8 @@ export default function HistoryScreen() {
                 </View>
 
                 <View style={styles.exerciseGraph}>
-                  <View style={styles.goalWidget}>
-                    <Text style={styles.goalWidgetValue}>150 lbs</Text>
+                  <View style={styles.percentileWidget}>
+                    <Text style={styles.percentileWidgetValue}>Top 35%</Text>
                   </View>
                   <View style={styles.chartWrapper}>
                     <LineChart
@@ -257,8 +259,8 @@ export default function HistoryScreen() {
                       // set increment val
                       stepValue={20}
                       // set num of section
-                      width={100}
-                      height={100}
+                      width={wp("50%")}
+                      height={hp("15%")}
                       yAxisOffset={50}
                       yAxisColor={Colors.textSecondary}
                       xAxisColor={Colors.textSecondary}
@@ -732,7 +734,7 @@ const styles = StyleSheet.create({
   chartWrapper: {
     position: "relative",
     width: "100%",
-    marginRight: 10,
+    marginRight: 20,
     overflow: "hidden",
   },
   goalWidget: {
@@ -768,7 +770,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#e5e7eb",
     borderRadius: 10,
-    padding: 30,
+    padding: 5,
+    paddingTop:10,
+    paddingBottom:10,
     marginHorizontal: 5,
     flex: 1,
   },
@@ -801,9 +805,9 @@ const styles = StyleSheet.create({
     margin: 20,
     backgroundColor: "#FFFFFF",
     borderRadius: 16,
-    padding: 24,
+    padding: 18,
     alignItems: "center",
-    width: "85%",
+    width: "90%",
   },
   modalButtonContainer:{
         width: "100%",
@@ -842,18 +846,48 @@ const styles = StyleSheet.create({
 
   // exercise container within modal
   exerciseContainer: {
-    flexDirection: "row",
-    height: 180,
-    marginBottom: 5,
+    flexDirection: "column",
+    height: hp("35%"),
   },
   exerciseTextContainer: {
-    flex: 5,
+    // flex: 5,
     margin: 20,
-    marginRight: 5,
+    marginRight: 10,
+    marginLeft: wp("12%"),
+  },
+    modalTitleText: {
+    color: Colors.textPrimary,
+    fontSize: wp("5%"),
+    fontWeight: "700",
+  },
+    modalExerciseText: {
+    color: Colors.textPrimary,
+    fontSize: wp("3%"),
   },
   exerciseGraph: {
-    flex: 5,
+    // flex: 8,
     justifyContent: "center",
     alignItems: "center",
+    // width:"50%",
+  },
+
+    percentileWidget: {
+    position: "absolute",
+    top: -20,
+    right: 0,
+    zIndex: 10,
+    backgroundColor: "#f3e7ff",
+    borderRadius: 12,
+    paddingHorizontal: 5,
+    paddingVertical: 4,
+    borderWidth: 1,
+    borderColor: "#e5e7eb",
+    alignItems: "center",
+    marginTop: 5,
+  },
+  percentileWidgetValue: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: Colors.primary,
   },
 });
