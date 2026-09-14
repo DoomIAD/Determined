@@ -13,6 +13,8 @@ import { router } from "expo-router";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { faCircleArrowLeft } from "@fortawesome/free-solid-svg-icons";
 import { LineChart, yAxisSides } from "react-native-gifted-charts";
+import { widthPercentageToDP as wp, heightPercentageToDP as hp } from 'react-native-responsive-screen';
+
 
 export default function ShowDetailedWorkoutScreen() {
   // get workoutId from the query params
@@ -86,13 +88,16 @@ export default function ShowDetailedWorkoutScreen() {
         </View>
 
         <View style={styles.exerciseList}>
-          <View style={styles.exerciseContainer}>
+        
+
+
+                  <View style={styles.exerciseContainer}>
             <View style={styles.exerciseTextContainer}>
-              <Text style={styles.exerciseText}>{sampleExercises[0].name}</Text>
+              <Text style={styles.exerciseTitleText}>{sampleExercises[0].name}</Text>
               {/* Map through sets array */}
               {sampleExercises[0].sets.map((set, index) => (
                 <View key={set.repId}>
-                  <Text>
+                  <Text style={styles.exerciseText}>
                     {index + 1}: {set.weight} lb for {set.reps} reps
                   </Text>
                 </View>
@@ -101,7 +106,7 @@ export default function ShowDetailedWorkoutScreen() {
 
             <View style={styles.exerciseGraph}>
               <View style={styles.goalWidget}>
-                <Text style={styles.goalWidgetValue}>150 lbs</Text>
+                <Text style={styles.goalWidgetValue}>Top 35%</Text>
               </View>
               <View style={styles.chartWrapper}>
                 <LineChart
@@ -125,83 +130,8 @@ export default function ShowDetailedWorkoutScreen() {
             </View>
           </View>
 
-          <View style={styles.exerciseContainer}>
-            <View style={styles.exerciseTextContainer}>
-              <Text style={styles.exerciseText}>{sampleExercises[0].name}</Text>
-              {/* Map through sets array */}
-              {sampleExercises[0].sets.map((set, index) => (
-                <View key={set.repId}>
-                  <Text>
-                    {index + 1}: {set.weight} lb for {set.reps} reps
-                  </Text>
-                </View>
-              ))}
-            </View>
 
-            <View style={styles.exerciseGraph}>
-              <View style={styles.goalWidget}>
-                <Text style={styles.goalWidgetValue}>150 lbs</Text>
-              </View>
-              <View style={styles.chartWrapper}>
-                <LineChart
-                  data={progressionData}
-                  adjustToWidth
-                  // set increment val
-                  stepValue={20}
-                  // set num of section
-                  width={100}
-                  height={100}
-                  yAxisOffset={50}
-                  yAxisColor={Colors.textSecondary}
-                  xAxisColor={Colors.textSecondary}
-                  //   hideYAxisText
-                  noOfSections={5}
-                  color={Colors.primary}
-                  dataPointsColor={Colors.primary}
-                  dataPointsRadius={2}
-                />
-              </View>
-            </View>
-          </View>
 
-          <View style={styles.exerciseContainer}>
-            <View style={styles.exerciseTextContainer}>
-              <Text style={styles.exerciseText}>{sampleExercises[0].name}</Text>
-              {/* Map through sets array */}
-              {sampleExercises[0].sets.map((set, index) => (
-                <View key={set.repId}>
-                  <Text>
-                    {index + 1}: {set.weight} lb for {set.reps} reps
-                  </Text>
-                </View>
-              ))}
-            </View>
-
-            <View style={styles.exerciseGraph}>
-              <View style={styles.goalWidget}>
-                <Text style={styles.goalWidgetValue}>150 lbs</Text>
-              </View>
-              <View style={styles.chartWrapper}>
-                <LineChart
-                  data={progressionData}
-                  adjustToWidth
-                  // set increment val
-                  stepValue={20}
-                  // set num of section
-                  width={100}
-                  height={100}
-                  yAxisOffset={50}
-                  yAxisColor={Colors.textSecondary}
-                  xAxisColor={Colors.textSecondary}
-                  //   hideYAxisText
-                  noOfSections={5}
-                  color={Colors.primary}
-                  dataPointsColor={Colors.primary}
-                  dataPointsRadius={2}
-                />
-              </View>
-            </View>
-          </View>
         </View>
       </ScrollView>
     </View>
@@ -259,20 +189,23 @@ const styles = StyleSheet.create({
   },
   exerciseContainer: {
     flexDirection: "row",
-    height: 170,
+    height: hp("20%"),
     borderWidth: 1,
     borderColor: "#e5e7eb",
     borderRadius: 10,
     marginBottom: 20,
+    paddingBottom:10,
   },
   exerciseTextContainer: {
     // height: 100,
     flex: 5,
     // backgroundColor: Colors.primary,
     // marginBottom: 20,
-    margin: 20,
-    marginRight: 5,
+    margin: 10,
+    marginRight: 0,
+    paddingRight:0,
   },
+
   exerciseGraph: {
     flex: 5,
     // backgroundColor: Colors.secondary,
@@ -281,27 +214,31 @@ const styles = StyleSheet.create({
     // marginTop: 20,
   },
   chartWrapper: {
-    marginRight: 30,
+    marginRight: 60,
     marginTop: 40,
   },
-  exerciseText: {
+  exerciseTitleText: {
     color: Colors.textPrimary,
-    fontSize: 20,
+    fontSize: wp("6%"),
     fontWeight: "700",
+  },
+    exerciseText: {
+    color: Colors.textPrimary,
+    fontSize: wp("3%"),
   },
   goalWidget: {
     position: "absolute",
     top: 0,
-    right: 15,
+    right: 5,
     zIndex: 10,
     backgroundColor: "#f3e7ff",
     borderRadius: 12,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    paddingHorizontal: 5,
+    paddingVertical: 4,
     borderWidth: 1,
     borderColor: "#e5e7eb",
     alignItems: "center",
-    marginTop: 10,
+    marginTop: 5,
   },
   goalWidgetValue: {
     fontSize: 13,
