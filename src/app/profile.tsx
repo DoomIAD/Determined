@@ -1,4 +1,6 @@
 // The import basics
+import { faCircleArrowLeft } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { Button, Icon } from "@rneui/themed"; // New button lets Icons be used
 import { router } from "expo-router";
 import { useState } from "react";
@@ -26,8 +28,31 @@ export default function ProfileScreen() {
   const [cloudModalVisible, setCloudModalVisible] = useState(false);
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
 
+  
 /*================================================================================================*/
-// Functions bring up selection screens and update settingsValues variables using alert.
+  // Navigation bar functions
+  // Navigate to the home page.
+  const handleHome = () => {
+    router.push("/home");
+  };
+
+  // Navigate to workout history and progress.
+  const handleHistory = () => {
+    router.push("/history");
+  };
+
+  // Navigate to the workout screen.
+  const handleWorkouts = () => {
+    router.push("/workouts");
+  };
+
+    // Navigate to the user chat screen.
+  const handleCoach = () => {
+    router.push("/coach");
+  };
+  //------------------------------------------------------------
+
+  // Functions bring up selection screens and update settingsValues variables using alert.
 
   // Choose between Metric and Imperial units
   const showUnitsMenu = () => {
@@ -85,14 +110,29 @@ export default function ProfileScreen() {
   
   return (
     <View style={styles.container}>
+      
+      <View style={styles.backButtonContainer}>
+        <Pressable onPress={() => router.back()}>
+          <FontAwesomeIcon
+            icon={faCircleArrowLeft}
+            style={styles.backIcon}
+            size={30}
+          />
+          <Text style={styles.backText}> Go Back</Text>
+        </Pressable>
+      </View>
 
       {/* Back button and title */}
       <View style={styles.titleBar}>
         <Pressable
           style={styles.backButton}
-          onPress={() => router.push("/home")}
+          onPress={() => router.back()}
         >
-          <Text style={styles.backButtonText}>←</Text>
+          <FontAwesomeIcon
+            icon={faCircleArrowLeft}
+            style={styles.backIcon}
+            size={30}
+          />
         </Pressable>
         <Text style={styles.title}>Settings</Text>
       </View>
@@ -505,7 +545,37 @@ export default function ProfileScreen() {
           }));
         }}
       />
+    {/* -------------------------------------------------------------- */}
+      {/* Bottom Navigation */}
 
+      <View style={styles.bottomNavigation}>
+        {/* Home is the currently active screen. */}
+
+        <Pressable style={styles.navItem} onPress={handleHome}>
+          <Text style={styles.navIcon}>⌂</Text>
+          <Text style={styles.navText}>Home</Text>
+        </Pressable>
+
+        <Pressable style={styles.navItem} onPress={handleWorkouts}>
+          <Text style={styles.navIcon}>🏋️</Text>
+          <Text style={styles.navText}>Workouts</Text>
+        </Pressable>
+
+        <Pressable style={styles.navItem} onPress={handleCoach}>
+          <Text style={styles.navIcon}>✨</Text>
+          <Text style={styles.navText}>Coach</Text>
+        </Pressable>
+
+        <Pressable style={styles.navItem} onPress={handleHistory}>
+          <Text style={styles.navIcon}>📊</Text>
+          <Text style={styles.navText}>History</Text>
+        </Pressable>
+
+        <Pressable style={styles.navItem}>
+          <Text style={styles.activeNavIcon}>👤</Text>
+          <Text style={styles.activeNavText}>Profile</Text>
+        </Pressable>
+      </View>
     </View>
   );
 }
@@ -524,7 +594,7 @@ const styles = StyleSheet.create({
     fontSize: 30,
     fontWeight: "700",
     marginLeft: 10,
-    paddingTop: 20,
+    paddingTop: 10,
   },
   description: {
     color: Colors.textSecondary,
@@ -560,7 +630,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   titleBar: {
-    marginTop: 10,
+    marginTop: 5,
     width: '100%',
     height: 100,
     flexDirection: 'row',
@@ -600,8 +670,59 @@ const styles = StyleSheet.create({
     height: 50,
   },
 
-  // Color for Deletion
-  deleteConfirm: {
-    height: 50,
+  // Taken from showDetailedWorkout.tsx
+  backIcon: {
+    color: Colors.primary,
+    marginRight: 8,
+    alignSelf: "center",
+  },
+
+    // Navigation bar taken from coach.tsx
+  // Fixed navigation bar displayed at the bottom of the screen.
+  bottomNavigation: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+
+    flexDirection: "row",
+    justifyContent: "space-around",
+
+    backgroundColor: Colors.background,
+
+    borderTopWidth: 1,
+    borderTopColor: Colors.border,
+
+    paddingTop: 10,
+    paddingBottom: 18,
+  },
+
+  navItem: {
+    alignItems: "center",
+    minWidth: 55,
+  },
+
+  navIcon: {
+    fontSize: 20,
+    marginBottom: 4,
+  },
+
+  navText: {
+    color: Colors.textSecondary,
+    fontSize: 11,
+  },
+
+  // Active navigation styling makes it clear
+  // that the user is currently on Home.
+  activeNavIcon: {
+    color: Colors.primary,
+    fontSize: 24,
+    marginBottom: 2,
+  },
+
+  activeNavText: {
+    color: Colors.primary,
+    fontSize: 11,
+    fontWeight: "700",
   },
 });
