@@ -2,7 +2,7 @@
 import { Button, Icon } from "@rneui/themed"; // New button lets Icons be used
 import { router } from "expo-router";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import ModalDropdown from "../components/forms/ModalDropdown2"; // uses a modified dropdown
 import { Colors } from "../constants/Colors";
 import { Layout } from "../constants/Layout";
@@ -11,13 +11,13 @@ import { Layout } from "../constants/Layout";
 
 // Descriptors for all of the buttons that change to match selection
 export default function ProfileScreen() {
-  const [description, setDescription] = useState({
+  const [settingsValues, setSettingsValues] = useState({
     unit: "imperial",
     theme: "light",
-    notifications: "on - all",
-    watch: "on",
-    cloud: "on",
-    delete: "no"
+    notifications: "On - all",
+    watch: true,
+    cloud: true,
+    delete: false,
   });
 
   const [themeModalVisible, setThemeModalVisible] = useState(false);
@@ -27,33 +27,51 @@ export default function ProfileScreen() {
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
 
 /*================================================================================================*/
-// Functions bring up selection screens and update description variables using alert.
+// Functions bring up selection screens and update settingsValues variables using alert.
 
-// Choose between Metric and Imperial units
-const showUnitsMenu = () => {
-  setUnitModalVisible(true);
+  // Choose between Metric and Imperial units
+  const showUnitsMenu = () => {
+    setUnitModalVisible(true);
+  };
+
+  // Choose app color theme
+  const showThemesMenu = () => {
+    setThemeModalVisible(true);
+  };
+
+  // Turn cloud backups on and off
+  const showCloudMenu = () => {
+    setCloudModalVisible(true);
+  };
+
+  // Turn watch data collection on and off
+  const showWatchMenu = () => {
+    setWatchModalVisible(true);
+  };
+
+  // Delete your account (does nothing rn)
+  const showDeleteMenu = () => {
+    Alert.alert(
+      "Delete Account",
+      "Account and all associated data will be deleted. Are you sure you'd like to continue?",
+      [
+        {
+          text: "Delete Account",
+          style: "destructive",
+          onPress: () => {
+            setSettingsValues((prev) => ({
+              ...prev,
+              delete: true,
+            }));
+          },
+        },
+        {
+          text: "Cancel",
+          style: "cancel",
+        },
+      ]
+    );
 };
-
-// Choose app color theme
-const showThemesMenu = () => {
-  setThemeModalVisible(true);
-};
-
-// Turn cloud backups on and off
-const showCloudMenu = () => {
-  setCloudModalVisible(true);
-};
-
-// Turn watch data collection on and off
-const showWatchMenu = () => {
-  setWatchModalVisible(true);
-};
-
-// Delete your account
-const showDeleteMenu = () => {
-  setDeleteModalVisible(true);
-};
-
 
   /*=======================================================================================================
   A set of buttons split into categories. Each has an icon, title, description, and descriptor to show current choice. 
@@ -157,7 +175,7 @@ const showDeleteMenu = () => {
           onPress={() => router.push("/profile_widget")}
         />
 
-        {/* Choose between metric and imperial units via alert menu and updates description.unit */}
+        {/* Choose between metric and imperial units via alert menu and updates settingsValues.unit */}
         <Button
           title={
             <View style={{ flex: 1, marginLeft: 40, flexDirection: "row", alignItems: "center" }}>
@@ -172,7 +190,7 @@ const showDeleteMenu = () => {
 
               <View style={{ flexDirection: "row", alignItems: "center" }}>
                 <Text> 
-                  {description.unit === "metric" ? "metric" : "imperial"} 
+                  {settingsValues.unit === "metric" ? "Metric" : "Imperial"} 
                 </Text>
                 <Icon
                   name="chevron-forward-outline"
@@ -195,7 +213,7 @@ const showDeleteMenu = () => {
           onPress= {showUnitsMenu}
         />
 
-        {/* Choose between dark, light, and default theme via alert menu and update description.theme */}
+        {/* Choose between dark, light, and default theme via alert menu and update settingsValues.theme */}
         <Button
           title={
             <View style={{ flex: 1, marginLeft: 40, flexDirection: "row", alignItems: "center" }}>
@@ -210,9 +228,9 @@ const showDeleteMenu = () => {
 
               <View style={{ flexDirection: "row", alignItems: "center" }}>
               <Text>
-                {description.theme === "default"
+                {settingsValues.theme === "default"
                   ? "System Default"
-                  : description.theme === "dark"
+                  : settingsValues.theme === "dark"
                   ? "Dark"
                   : "Light"}
               </Text>
@@ -256,7 +274,7 @@ const showDeleteMenu = () => {
               </View>
 
               <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <Text>{description.notifications}</Text>
+                <Text>{settingsValues.notifications}</Text>
                 <Icon
                   name="chevron-forward-outline"
                   type="ionicon"
@@ -278,7 +296,7 @@ const showDeleteMenu = () => {
           onPress={() => router.push("/profile_notification")}
         />
 
-        {/* Brings up on/off dialog for health data perms via alert menu and update description.watch*/}
+        {/* Brings up on/off dialog for health data perms via alert menu and update settingsValues.watch*/}
         <Button
           title={
             <View style={{ flex: 1, marginLeft: 40, flexDirection: "row", alignItems: "center" }}>
@@ -292,7 +310,7 @@ const showDeleteMenu = () => {
               </View>
 
               <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <Text>{description.watch}</Text>
+                <Text>{settingsValues.watch ? "On" : "Off"}</Text>
                 <Icon
                   name="chevron-forward-outline"
                   type="ionicon"
@@ -314,7 +332,7 @@ const showDeleteMenu = () => {
           onPress={showWatchMenu}
         />
 
-        {/* Brings up on/off dialog for cloud backup of health data (weight, measurements, excercises) via alert menu and update description.cloud*/}
+        {/* Brings up on/off dialog for cloud backup of health data (weight, measurements, excercises) via alert menu and update settingsValues.cloud*/}
         <Button
                     title={
             <View style={{ flex: 1, marginLeft: 40, flexDirection: "row", alignItems: "center" }}>
@@ -328,7 +346,7 @@ const showDeleteMenu = () => {
               </View>
 
               <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <Text>{description.cloud}</Text>
+                <Text>{settingsValues.cloud ? "On" : "Off"}</Text>
                 <Icon
                   name="chevron-forward-outline"
                   type="ionicon"
@@ -407,8 +425,8 @@ const showDeleteMenu = () => {
             selectedUnit = "imperial";
           }
 
-          // change description to match choice
-          setDescription((prev) => ({
+          // change settingsValues to match choice
+          setSettingsValues((prev) => ({
             ...prev,
             unit: selectedUnit,
           }));
@@ -433,7 +451,7 @@ const showDeleteMenu = () => {
             selectedTheme = "light";
           }
 
-          setDescription((prev) => ({
+          setSettingsValues((prev) => ({
             ...prev,
             theme: selectedTheme,
           }));
@@ -449,15 +467,15 @@ const showDeleteMenu = () => {
         visible={watchModalVisible}
         onClose={() => setWatchModalVisible(false)}
         onSelect={(watch) => {
-          let selectedWatch = "off";
+          let selectedWatch = true;
 
           if (watch === "On") {
-            selectedWatch = "on";
+            selectedWatch = true;
           } else if (watch === "Off") {
-            selectedWatch = "off";
+            selectedWatch = false;
           }
 
-          setDescription((prev) => ({
+          setSettingsValues((prev) => ({
             ...prev,
             watch: selectedWatch,
           }));
@@ -473,41 +491,17 @@ const showDeleteMenu = () => {
         visible={cloudModalVisible}
         onClose={() => setCloudModalVisible(false)}
         onSelect={(cloud) => {
-          let selectedCloud = "off";
+          let selectedCloud = false;
 
           if (cloud === "On") {
-            selectedCloud = "on";
+            selectedCloud = true;
           } else if (cloud === "Off") {
-            selectedCloud = "off";
+            selectedCloud = false;
           }
 
-          setDescription((prev) => ({
+          setSettingsValues((prev) => ({
             ...prev,
             cloud: selectedCloud,
-          }));
-        }}
-      />
-
-      {/* delete account menu */}
-      <ModalDropdown
-        data={[
-          "Delete Account",
-          "Cancel"
-        ]}
-        visible={deleteModalVisible}
-        onClose={() => setDeleteModalVisible(false)}
-        onSelect={(choice) => {
-          let selectedDelete = "no";
-
-          if (choice === "Delete Account") {
-            selectedDelete = "yes";
-          } else if (choice === "Cancel") {
-            selectedDelete = "no";
-          }
-
-          setDescription((prev) => ({
-            ...prev,
-            delete: selectedDelete,
           }));
         }}
       />
@@ -604,5 +598,10 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.primary,
     borderRadius: 12,
     height: 50,
-  }
+  },
+
+  // Color for Deletion
+  deleteConfirm: {
+    height: 50,
+  },
 });
