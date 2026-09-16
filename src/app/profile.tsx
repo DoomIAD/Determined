@@ -110,17 +110,6 @@ export default function ProfileScreen() {
   
   return (
     <View style={styles.container}>
-      
-      <View style={styles.backButtonContainer}>
-        <Pressable onPress={() => router.back()}>
-          <FontAwesomeIcon
-            icon={faCircleArrowLeft}
-            style={styles.backIcon}
-            size={30}
-          />
-          <Text style={styles.backText}> Go Back</Text>
-        </Pressable>
-      </View>
 
       {/* Back button and title */}
       <View style={styles.titleBar}>

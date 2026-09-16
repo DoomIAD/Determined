@@ -1,10 +1,13 @@
 import { router } from "expo-router";
 
 // All of the imports
+import { faCircleArrowLeft } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { useState } from "react"; // Need for my dropdown menu
 import {
     KeyboardAvoidingView,
     Platform,
+    Pressable,
     ScrollView,
     StyleSheet,
     Switch,
@@ -47,10 +50,20 @@ export default function WidgetScreen() {
 
                 <View style={styles.content}>
 
-                    {/* Attributes heading */}
-                    <Text style={styles.title}>
-                        Visible Screens & Widgets
-                    </Text>
+                    {/* Back button and title */}
+                    <View style={styles.titleBar}>
+                        <Pressable
+                        style={styles.backButton}
+                        onPress={() => router.back()}
+                        >
+                        <FontAwesomeIcon
+                            icon={faCircleArrowLeft}
+                            style={styles.backIcon}
+                            size={30}
+                        />
+                        </Pressable>
+                        <Text style={styles.title}>Visible Screens & Widgets</Text>
+                    </View>
 
                     {/* ----------- SCREENS --------------------*/}
                     <Text style={styles.categoryText}>
@@ -131,17 +144,17 @@ export default function WidgetScreen() {
                             ios_backgroundColor="#3e3e3e"
                         />
                     </View>
-
-
-                    {/* Primary action */}
-                    <PrimaryButton
-                        title="Save"
-                        onPress={handleSave}
-                        style={styles.signUpButton}
-                    />
-
                 </View>
             </ScrollView>
+
+            {/* Primary action */}
+            <View style={styles.buttonContainer}>
+                <PrimaryButton
+                    title="Save"
+                    onPress={handleSave}
+                />
+            </View>
+
         </KeyboardAvoidingView>
     );
 }
@@ -160,7 +173,7 @@ const styles = StyleSheet.create({
     // while still allowing the screen to scroll when needed.
     scrollContent: {
         flexGrow: 1,
-        justifyContent: "center",
+        justifyContent: "flex-start",
         paddingVertical: Layout.spacingXl,
     },
 
@@ -171,9 +184,10 @@ const styles = StyleSheet.create({
 
     // Main heading.
     title: {
+        paddingTop: 38,
         textAlign: "center",
         color: Colors.textPrimary,
-        fontSize: 30,
+        fontSize: 25,
         fontWeight: "700",
         marginBottom: Layout.spacingXl,
     },
@@ -194,7 +208,9 @@ const styles = StyleSheet.create({
     },
     // Space above the primary button.
     signUpButton: {
-        marginTop: Layout.spacingSm,
+        paddingHorizontal: Layout.screenPadding,
+        paddingBottom: Layout.spacingXl,
+        paddingTop: Layout.spacingSm,
     },
     label: {
         color: Colors.textPrimary,
@@ -228,5 +244,26 @@ const styles = StyleSheet.create({
         paddingTop: 10,
         justifyContent: 'space-between',
         width: '100%',
+    },
+      // Taken from showDetailedWorkout.tsx
+    backIcon: {
+        color: Colors.primary,
+        marginRight: 8,
+        alignSelf: "center",
+    },
+        titleBar: {
+        marginTop: 5,
+        width: '100%',
+        height: 100,
+        flexDirection: 'row',
+        alignItems: 'center',
+    },
+    backButton: {
+        paddingTop: 12,
+        left: 5,
+    },
+    buttonContainer: {
+        paddingHorizontal: Layout.screenPadding,
+        paddingBottom: 50,
     },
 });
