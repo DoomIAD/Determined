@@ -13,8 +13,10 @@ import { router } from "expo-router";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { faCircleArrowLeft } from "@fortawesome/free-solid-svg-icons";
 import { LineChart, yAxisSides } from "react-native-gifted-charts";
-import { widthPercentageToDP as wp, heightPercentageToDP as hp } from 'react-native-responsive-screen';
-
+import {
+  widthPercentageToDP as wp,
+  heightPercentageToDP as hp,
+} from "react-native-responsive-screen";
 
 export default function ShowDetailedWorkoutScreen() {
   // get workoutId from the query params
@@ -88,12 +90,14 @@ export default function ShowDetailedWorkoutScreen() {
         </View>
 
         <View style={styles.exerciseList}>
-        
 
 
-                  <View style={styles.exerciseContainer}>
+
+          <View style={styles.exerciseContainer}>
             <View style={styles.exerciseTextContainer}>
-              <Text style={styles.exerciseTitleText}>{sampleExercises[0].name}</Text>
+              <Text style={styles.exerciseTitleText}>
+                {sampleExercises[0].name}
+              </Text>
               {/* Map through sets array */}
               {sampleExercises[0].sets.map((set, index) => (
                 <View key={set.repId}>
@@ -105,8 +109,8 @@ export default function ShowDetailedWorkoutScreen() {
             </View>
 
             <View style={styles.exerciseGraph}>
-              <View style={styles.goalWidget}>
-                <Text style={styles.goalWidgetValue}>Top 35%</Text>
+              <View style={styles.percentileWidget}>
+                <Text style={styles.percentileWidgetValue}>Top 35%</Text>
               </View>
               <View style={styles.chartWrapper}>
                 <LineChart
@@ -132,6 +136,100 @@ export default function ShowDetailedWorkoutScreen() {
 
 
 
+          <View style={styles.exerciseContainer}>
+            <View style={styles.exerciseTextContainer}>
+              <Text style={styles.exerciseTitleText}>
+                {sampleExercises[0].name}
+              </Text>
+              {/* Map through sets array */}
+              {sampleExercises[0].sets.map((set, index) => (
+                <View key={set.repId}>
+                  <Text style={styles.exerciseText}>
+                    {index + 1}: {set.weight} lb for {set.reps} reps
+                  </Text>
+                </View>
+              ))}
+            </View>
+
+            <View style={styles.exerciseGraph}>
+              <View style={styles.percentileWidget}>
+                <Text style={styles.percentileWidgetValue}>Top 35%</Text>
+              </View>
+              <View style={styles.chartWrapper}>
+                <LineChart
+                  data={progressionData}
+                  adjustToWidth
+                  // set increment val
+                  stepValue={20}
+                  // set num of section
+                  width={100}
+                  height={100}
+                  yAxisOffset={50}
+                  yAxisColor={Colors.textSecondary}
+                  xAxisColor={Colors.textSecondary}
+                  //   hideYAxisText
+                  noOfSections={5}
+                  color={Colors.primary}
+                  dataPointsColor={Colors.primary}
+                  dataPointsRadius={2}
+                />
+              </View>
+            </View>
+
+            
+          </View>
+
+
+
+
+
+                    <View style={styles.exerciseContainer}>
+            <View style={styles.exerciseTextContainer}>
+              <Text style={styles.exerciseTitleText}>
+                {sampleExercises[0].name}
+              </Text>
+              {/* Map through sets array */}
+              {sampleExercises[0].sets.map((set, index) => (
+                <View key={set.repId}>
+                  <Text style={styles.exerciseText}>
+                    {index + 1}: {set.weight} lb for {set.reps} reps
+                  </Text>
+                </View>
+              ))}
+            </View>
+
+            <View style={styles.exerciseGraph}>
+              <View style={styles.percentileWidget}>
+                <Text style={styles.percentileWidgetValue}>Top 35%</Text>
+              </View>
+              <View style={styles.chartWrapper}>
+                <LineChart
+                  data={progressionData}
+                  adjustToWidth
+                  // set increment val
+                  stepValue={20}
+                  // set num of section
+                  width={100}
+                  height={100}
+                  yAxisOffset={50}
+                  yAxisColor={Colors.textSecondary}
+                  xAxisColor={Colors.textSecondary}
+                  //   hideYAxisText
+                  noOfSections={5}
+                  color={Colors.primary}
+                  dataPointsColor={Colors.primary}
+                  dataPointsRadius={2}
+                />
+              </View>
+            </View>
+
+            
+          </View>
+
+          
+
+
+          
         </View>
       </ScrollView>
     </View>
@@ -194,7 +292,7 @@ const styles = StyleSheet.create({
     borderColor: "#e5e7eb",
     borderRadius: 10,
     marginBottom: 20,
-    paddingBottom:10,
+    paddingBottom: 10,
   },
   exerciseTextContainer: {
     // height: 100,
@@ -203,7 +301,7 @@ const styles = StyleSheet.create({
     // marginBottom: 20,
     margin: 10,
     marginRight: 0,
-    paddingRight:0,
+    paddingRight: 0,
   },
 
   exerciseGraph: {
@@ -222,11 +320,11 @@ const styles = StyleSheet.create({
     fontSize: wp("6%"),
     fontWeight: "700",
   },
-    exerciseText: {
+  exerciseText: {
     color: Colors.textPrimary,
     fontSize: wp("3%"),
   },
-  goalWidget: {
+  percentileWidget: {
     position: "absolute",
     top: 0,
     right: 5,
@@ -240,7 +338,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginTop: 5,
   },
-  goalWidgetValue: {
+  percentileWidgetValue: {
     fontSize: 13,
     fontWeight: "700",
     color: Colors.primary,

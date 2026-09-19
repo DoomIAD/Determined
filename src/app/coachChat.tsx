@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { Color, router } from "expo-router";
 
 import {
   Pressable,
@@ -7,7 +7,9 @@ import {
   View,
   ScrollView,
   TextInput,
+  FlatList
 } from "react-native";
+import { useState } from "react";
 
 import { Colors } from "../constants/Colors";
 import { Layout } from "../constants/Layout";
@@ -18,6 +20,38 @@ import {
   faCircleArrowLeft,
 } from "@fortawesome/free-solid-svg-icons";
 export default function coachChat() {
+  const [msgBoxInput, setMsgBoxInput] = useState<string>("");
+
+  interface MessageItem {
+    text: string;
+    label: "user" | "coach";
+  }
+  const [messages, setMessages] = useState<MessageItem[]>([
+    {
+      text: `Lorem ipsum dolor sit amet consectetur adipisicing elit. Tenetur fugit doloremque facere eius voluptas alias dignissimos, eaque maxime labore esse architecto totam, quod inventore quos eveniet harum cupiditate animi beatae.`,
+      label: "user",
+    },
+    {
+      text: `Lorem ipsum dolor sit amet consectetur, adipisicing elit. Facere, quas? Pariatur dolores modi vitae mollitia nostrum quam quos non iste libero est repellendus rem, numquam sapiente aperiam. Sed eos molestias tempora magnam illo quaerat, provident rerum ipsa quo a eum.`,
+      label: "coach",
+    },
+  ]);
+
+  const sendMsg = () => {
+    // clean text
+    if (!msgBoxInput.trim()) return;
+
+    // turn msg strinf into suitable object
+    const newMessage: MessageItem = {
+      text: msgBoxInput.trim(),
+      label: "user",
+    };
+
+    // append to list
+    setMessages((prevMessages) => [...prevMessages, newMessage]);
+    setMsgBoxInput("");
+  };
+
   return (
     <View style={styles.container}>
       {/* Back button and title */}
@@ -32,26 +66,57 @@ export default function coachChat() {
         </Pressable>
       </View>
 
-      <ScrollView style={styles.messageContainer}>
-        <Text style={[styles.messages, styles.userMessages]}>
-            Lorem ipsum dolor sit amet consectetur adipisicing elit. Tenetur fugit doloremque facere eius voluptas alias dignissimos, eaque maxime labore esse architecto totam, quod inventore quos eveniet harum cupiditate animi beatae.
-        </Text>
-        <Text style={[styles.messages,styles.coachMessages]}>
-            Lorem ipsum dolor sit amet consectetur, adipisicing elit. Facere, quas? Pariatur dolores modi vitae mollitia nostrum quam quos non iste libero est repellendus rem, numquam sapiente aperiam. Sed eos molestias tempora magnam illo quaerat, provident rerum ipsa quo a eum.
-        </Text>
-      </ScrollView>
+      {/* <ScrollView style={styles.messageContainer}> */}
+
+        {/* {messages.map((message, index) =>
+          message.label === "user" ? (
+            <Text key={index} style={[styles.messages, styles.userMessages]}>
+              {message.text}
+            </Text>
+          ) : (
+            <Text key={index} style={[styles.messages, styles.coachMessages]}>
+              {message.text}
+            </Text>
+          ),
+        )} */}
+
+
+      {/* </ScrollView> */}
+
+
+<FlatList
+  data={messages}
+  renderItem={({ item }) => (
+    <Text
+      style={[
+        styles.messages,
+        item.label === "user" ? styles.userMessages : styles.coachMessages,
+      ]}
+    >
+      {item.text}
+    </Text>
+  )}
+  contentContainerStyle={styles.messageContainer}
+/>
 
       <View style={styles.bottomNavigation}>
         <TextInput
           style={styles.textInput}
           placeholder="Ask Coach..."
           placeholderTextColor="#9CA3AF"
+          value={msgBoxInput}
           // value={"A"}
-          // onChangeText={setMessage}
+          onChangeText={(text) => {
+            setMsgBoxInput(text);
+          }}
           multiline
         />
-        <Pressable style={styles.sendButton}>
-          <FontAwesomeIcon icon={faCircleArrowUp} size={30} color="#2563EB" />
+        <Pressable style={styles.sendButton} onPress={sendMsg}>
+          <FontAwesomeIcon
+            icon={faCircleArrowUp}
+            size={30}
+            color={Colors.primary}
+          />
         </Pressable>
       </View>
     </View>
@@ -86,20 +151,18 @@ const styles = StyleSheet.create({
     marginRight: 10,
     flexDirection: "column",
   },
-  messages:{
-    width:"85%",
-    marginBottom:10,
+  messages: {
+    width: "85%",
+    marginBottom: 10,
     padding: 10,
   },
-  userMessages:{
-    alignSelf:"flex-end",
+  userMessages: {
+    alignSelf: "flex-end",
     borderRadius: Layout.borderRadiusLg,
-    backgroundColor: "#91b3fe",
-
-
+    backgroundColor: Colors.userMessage,
   },
-  coachMessages:{
-
+  coachMessages: {
+    borderRadius: Layout.borderRadiusLg,
   },
 
   // Fixed msg input into bottom of screen
@@ -123,20 +186,18 @@ const styles = StyleSheet.create({
   textInput: {
     minHeight: 40,
     maxHeight: 120,
-    backgroundColor: "#F3F4F6",
+    backgroundColor: Colors.textInput,
     borderRadius: 20,
     paddingHorizontal: 16,
     paddingTop: 10,
     paddingBottom: 10,
     fontSize: 16,
-    color: "#111827",
     width: "85%",
   },
   sendButton: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: "#FFFFFF",
     justifyContent: "center",
     alignItems: "center",
   },
