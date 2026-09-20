@@ -18,4 +18,9 @@ export const Colors = {
   success: "#2E9E5B",
   warning: "#D89A27",
   error: "#D64545",
+
+
+  // colors for chat page
+  textInput: "#F3F4F6",
+  userMessage:"#6b96f1",
 };
