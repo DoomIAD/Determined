@@ -3,11 +3,11 @@ import { router } from "expo-router";
 
 // React Native components used to build this screen.
 import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
+    Pressable,
+    ScrollView,
+    StyleSheet,
+    Text,
+    View,
 } from "react-native";
 
 // Shared design constants used throughout the app.
@@ -18,6 +18,33 @@ import { Layout } from "../constants/Layout";
 
 // WorkoutsScreen is the main landing page for workout management.
 export default function WorkoutsScreen() {
+  // Navigation bar functions
+  // Navigate to the home page.
+  const handleHome = () => {
+    router.push("/home");
+  };
+  // Navigate to the workout section.
+  const handleWorkouts = () => {
+    router.push("/workouts");
+  };
+
+  // Navigate to workout history and progress.
+  const handleHistory = () => {
+    router.push("/history");
+  };
+
+  // Navigate to the user profile screen.
+  const handleProfile = () => {
+    router.push("/profile");
+  };
+
+    // Navigate to the AI Coach screen
+  const handleCoach = () => {
+    router.push("/coach");
+  };
+  //------------------------------------------------------------
+
+
   // Temporary mock workout data.
   // Workouts will come from the backend
   const workouts = [
@@ -114,17 +141,40 @@ export default function WorkoutsScreen() {
             </Pressable>
           ))}
         </View>
-
-
-        <Pressable
-          style={styles.backButton}
-          onPress={() => router.push("/home")}
-        >
-          <Text style={styles.backButtonText}>
-            Back to Home
-          </Text>
-        </Pressable>
       </ScrollView>
+
+      
+      {/* -------------------------------------------------------------- */}
+      {/* Bottom Navigation */}
+
+      <View style={styles.bottomNavigation}>
+        {/* Home is the currently active screen. */}
+
+        <Pressable style={styles.navItem} onPress={handleHome}>
+          <Text style={styles.navIcon}>⌂</Text>
+          <Text style={styles.navText}>Home</Text>
+        </Pressable>
+
+        <Pressable style={styles.navItem}>
+          <Text style={styles.activeNavIcon}>🏋️</Text>
+          <Text style={styles.activeNavText}>Workouts</Text>
+        </Pressable>
+
+        <Pressable style={styles.navItem} onPress={handleCoach}>
+          <Text style={styles.navIcon}>✨</Text>
+          <Text style={styles.navText}>Coach</Text>
+        </Pressable>
+
+        <Pressable style={styles.navItem} onPress={handleHistory}>
+          <Text style={styles.navIcon}>📊</Text>
+          <Text style={styles.navText}>History</Text>
+        </Pressable>
+
+        <Pressable style={styles.navItem} onPress={handleProfile}>
+          <Text style={styles.navIcon}>👤</Text>
+          <Text style={styles.navText}>Profile</Text>
+        </Pressable>
+      </View>
     </View>
   );
 }
@@ -248,5 +298,55 @@ const styles = StyleSheet.create({
     color: Colors.textPrimary,
     fontSize: 16,
     fontWeight: "600",
+  },
+
+
+  // Navigation bar taken from coach.tsx
+  // Fixed navigation bar displayed at the bottom of the screen.
+  bottomNavigation: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+
+    flexDirection: "row",
+    justifyContent: "space-around",
+
+    backgroundColor: Colors.background,
+
+    borderTopWidth: 1,
+    borderTopColor: Colors.border,
+
+    paddingTop: 10,
+    paddingBottom: 18,
+  },
+
+  navItem: {
+    alignItems: "center",
+    minWidth: 55,
+  },
+
+  navIcon: {
+    fontSize: 20,
+    marginBottom: 4,
+  },
+
+  navText: {
+    color: Colors.textSecondary,
+    fontSize: 11,
+  },
+
+  // Active navigation styling makes it clear
+  // that the user is currently on Home.
+  activeNavIcon: {
+    color: Colors.primary,
+    fontSize: 24,
+    marginBottom: 2,
+  },
+
+  activeNavText: {
+    color: Colors.primary,
+    fontSize: 11,
+    fontWeight: "700",
   },
 });

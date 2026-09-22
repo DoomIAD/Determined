@@ -9,6 +9,7 @@ import {
   ScrollView,
   Modal,
   Alert,
+  FlatList,
 } from "react-native";
 import { useState } from "react";
 import { Colors } from "../constants/Colors";
@@ -18,6 +19,11 @@ import FormInput from "../components/forms/FormInput";
 import { LineChart, yAxisSides } from "react-native-gifted-charts";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { faDumbbell, faCalendar } from "@fortawesome/free-solid-svg-icons";
+import {
+  widthPercentageToDP as wp,
+  heightPercentageToDP as hp,
+} from "react-native-responsive-screen";
+
 // --------------------------------------------------------------------------
 
 // Placeholder for workout history and progress tracking.
@@ -44,6 +50,7 @@ export default function HistoryScreen() {
     useState(false);
   const [logWeightModalVisible, setLogWeightModalVisible] = useState(false);
   const [currentWeight, setCurrentWeight] = useState<number>(154);
+  const [placeholderWeight, setPlaceholderWeight] = useState<number>(154);
   const weightGoal = 150;
   const workoutCount = 12;
   const daysActiveInWeek = 5;
@@ -61,12 +68,13 @@ export default function HistoryScreen() {
   // error msg function for log weight modal
   const [weightError, setWeightError] = useState<string>("");
 
+  // log weight
   const handleConfirmWeight = () => {
-    if (currentWeight <= 0) {
+    if (placeholderWeight <= 0) {
       setWeightError("Weight must be greater than 0.");
       return;
     }
-
+    setCurrentWeight(placeholderWeight);
     setWeightError("");
     setLogWeightModalVisible(false);
   };
@@ -77,7 +85,6 @@ export default function HistoryScreen() {
   };
 
   // temp data to populate screen
-
   // for modal text
   const sampleExercises = [
     {
@@ -130,15 +137,27 @@ export default function HistoryScreen() {
   ];
 
   // for recent workouts
-  const recentWorkouts = [
+  interface Workout {
+    name: string;
+    weight: number;
+    reps: number;
+  }
+
+  interface RecentWorkout {
+    id: string;
+    name: string;
+    date: string;
+    list: Workout[];
+  }
+  const [recentWorkouts] = useState<RecentWorkout[]>([
     {
       id: "1",
       name: "Upper Body Hypertrophy",
       date: "Sep 15, 2026 • 45 mins",
       list: [
-        { name: "Bench Press", weight: "135 lbs", reps: "10" },
-        { name: "Incline Dumbbell Press", weight: "40 lbs", reps: "12" },
-        { name: "Dumbbell Flyes", weight: "25 lbs", reps: "15" },
+        { name: "Bench Press", weight: 125, reps: 10 },
+        { name: "Incline Dumbbell Press", weight: 40, reps: 12 },
+        { name: "Dumbbell Flyes", weight: 25, reps: 15 },
       ],
     },
     {
@@ -146,43 +165,49 @@ export default function HistoryScreen() {
       name: "Leg Day Focus",
       date: "Sep 12, 2026 • 60 mins",
       list: [
-        { name: "Squats", weight: "185 lbs", reps: "8" },
-        { name: "Leg Press", weight: "200 lbs", reps: "10" },
-        { name: "Lunges", weight: "30 lbs", reps: "12" },
+        { name: "Squats", weight: 185, reps: 8 },
+        { name: "Leg Press", weight: 200, reps: 10 },
+        { name: "Lunges", weight: 30, reps: 12 },
       ],
     },
     {
       id: "3",
-      name: "Back and Biceps ",
+      name: "Back and Biceps",
       date: "Sep 10, 2026 • 30 mins",
       list: [
-        { name: "Pull-Ups", weight: "Bodyweight", reps: "10" },
-        { name: "Barbell Rows", weight: "95 lbs", reps: "12" },
-        { name: "Bicep Curls", weight: "25 lbs", reps: "15" },
+        { name: "Pull-Ups", weight: 0, reps: 10 },
+        { name: "Barbell Rows", weight: 95, reps: 12 },
+        { name: "Bicep Curls", weight: 25, reps: 15 },
       ],
     },
-  ];
+  ]);
 
   // for past exercise
-  const pastExercises = [
+  interface PastExercise {
+    id: string;
+    name: string;
+    date: string;
+  }
+  const [pastExercises] = useState<PastExercise[]>([
     {
       id: "1",
       name: "Bench Press",
-      date: "Sep 15, 2026 ",
+      date: "Sep 15, 2026",
     },
     {
       id: "2",
       name: "Squats",
-      date: "Sep 12, 2026 ",
+      date: "Sep 12, 2026",
     },
     {
       id: "3",
       name: "Pull-Ups",
-      date: "Sep 10, 2026 ",
+      date: "Sep 10, 2026",
     },
-  ];
+  ]);
 
   //   sample data for the line chart, will be replaced with api call in the future for modal
+
   const progressionData = [
     {
       value: 65,
@@ -233,13 +258,13 @@ export default function HistoryScreen() {
             <View style={styles.modalView}>
               <View style={styles.exerciseContainer}>
                 <View style={styles.exerciseTextContainer}>
-                  <Text style={styles.exerciseText}>
+                  <Text style={styles.modalTitleText}>
                     {sampleExercises[0].name}
                   </Text>
                   {/* Map through sets array */}
                   {sampleExercises[0].sets.map((set, index) => (
                     <View key={set.repId}>
-                      <Text>
+                      <Text style={styles.modalExerciseText}>
                         {index + 1}: {set.weight} lb for {set.reps} reps
                       </Text>
                     </View>
@@ -247,8 +272,8 @@ export default function HistoryScreen() {
                 </View>
 
                 <View style={styles.exerciseGraph}>
-                  <View style={styles.goalWidget}>
-                    <Text style={styles.goalWidgetValue}>150 lbs</Text>
+                  <View style={styles.percentileWidget}>
+                    <Text style={styles.percentileWidgetValue}>Top 35%</Text>
                   </View>
                   <View style={styles.chartWrapper}>
                     <LineChart
@@ -257,8 +282,8 @@ export default function HistoryScreen() {
                       // set increment val
                       stepValue={20}
                       // set num of section
-                      width={100}
-                      height={100}
+                      width={wp("50%")}
+                      height={hp("15%")}
                       yAxisOffset={50}
                       yAxisColor={Colors.textSecondary}
                       xAxisColor={Colors.textSecondary}
@@ -304,10 +329,12 @@ export default function HistoryScreen() {
                 <FormInput
                   label="Current Weight"
                   placeholder="Enter weight"
-                  value={currentWeight === 0 ? "" : String(currentWeight)}
+                  value={
+                    placeholderWeight === 0 ? "" : String(placeholderWeight)
+                  }
                   onChangeText={(text) => {
                     const num = parseFloat(text);
-                    setCurrentWeight(isNaN(num) ? 0 : num);
+                    setPlaceholderWeight(isNaN(num) ? 0 : num);
                     if (weightError) setWeightError(""); // Clear error on typing
                   }}
                   keyboardType="numeric"
@@ -389,6 +416,19 @@ export default function HistoryScreen() {
                   }}
                 />
               )}
+              pointerConfig={{
+                autoAdjustPointerLabelPosition: true, 
+                pointerColor: Colors.primary,
+                pointerLabelComponent: (items: any) => {
+                  return (
+                    <View style={styles.chartPointerContainer}>
+                      <Text style={styles.chartPointerText}>
+                        {items[0].value} lbs
+                      </Text>
+                    </View>
+                  );
+                },
+              }}
             />
 
             {/* log weight btn */}
@@ -426,55 +466,54 @@ export default function HistoryScreen() {
         <View style={styles.listContainer}>
           <Text style={styles.listTitle}>Recent Workouts</Text>
 
-          {/* make a view for each item in list */}
-          {recentWorkouts.map((workout) => (
-            <View key={workout.id}>
-              <Pressable
-                style={styles.activityRow}
-                onPress={() => handleDetailedWorkouts(workout)}
-              >
-                <View>
-                  <Text style={styles.activityWorkout}>{workout.name}</Text>
-                  <Text style={styles.activityDate}>{workout.date}</Text>
-                </View>
-                <Text style={styles.activityArrow}>›</Text>
-              </Pressable>
-              <View style={styles.activityDivider} />
-            </View>
-          ))}
-          {/* 
-
-          <Pressable style={styles.activityRow} onPress={handleDetailedWorkouts}>
-            <View>
-              <Text style={styles.activityWorkout}>Upper Body Hypertrophy</Text>
-              <Text style={styles.activityDate}>Sep 15, 2026 • 45 mins</Text>
-            </View>
-            <Text style={styles.activityArrow}>›</Text>
-          </Pressable>
-
-          <View style={styles.activityDivider} /> */}
+          <FlatList
+            data={recentWorkouts}
+            scrollEnabled={false}
+            renderItem={({ item: workout }) => (
+              <View key={workout.id}>
+                <Pressable
+                  style={styles.activityRow}
+                  onPress={() => handleDetailedWorkouts(workout)}
+                >
+                  <View>
+                    <Text style={styles.activityWorkout}>{workout.name}</Text>
+                    <Text style={styles.activityDate}>{workout.date}</Text>
+                    <Text style={styles.exerciseCount}>
+                      {workout.list.length} exercises
+                    </Text>
+                  </View>
+                  <Text style={styles.activityArrow}>›</Text>
+                </Pressable>
+                <View style={styles.activityDivider} />
+              </View>
+            )}
+            // contentContainerStyle={styles.messageContainer}
+          />
         </View>
-
         {/* Past exercises list */}
 
         <View style={styles.listContainer}>
           <Text style={styles.listTitle}>Past Exercises</Text>
-
-          {pastExercises.map((exercise) => (
-            <View key={exercise.id}>
-              <Pressable
-                style={styles.activityRow}
-                onPress={() => setPastExerciseModalVisible(true)}
-              >
-                <View>
-                  <Text style={styles.activityWorkout}>{exercise.name}</Text>
-                  <Text style={styles.activityDate}>{exercise.date}</Text>
-                </View>
-                <Text style={styles.activityArrow}>›</Text>
-              </Pressable>
-              <View style={styles.activityDivider} />
-            </View>
-          ))}
+          <FlatList
+            data={pastExercises}
+            scrollEnabled={false}
+            renderItem={({ item: exercise }) => (
+              <View key={exercise.id}>
+                <Pressable
+                  style={styles.activityRow}
+                  onPress={() => setPastExerciseModalVisible(true)}
+                >
+                  <View>
+                    <Text style={styles.activityWorkout}>{exercise.name}</Text>
+                    <Text style={styles.activityDate}>{exercise.date}</Text>
+                  </View>
+                  <Text style={styles.activityArrow}>›</Text>
+                </Pressable>
+                <View style={styles.activityDivider} />
+              </View>
+            )}
+            // contentContainerStyle={styles.messageContainer}
+          />
         </View>
       </ScrollView>
 
@@ -536,10 +575,6 @@ const styles = StyleSheet.create({
     paddingVertical: Layout.spacingMd,
   },
 
-  backButtonText: {
-    color: "#FFFFFF",
-    fontWeight: "600",
-  },
   // Main screen container.
   screen: {
     flex: 1,
@@ -652,6 +687,11 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
 
+  exerciseCount: {
+    color: Colors.primary,
+    fontSize: 13,
+    fontWeight: "600",
+  },
   activityDate: {
     color: Colors.textSecondary,
     fontSize: 13,
@@ -722,17 +762,17 @@ const styles = StyleSheet.create({
   graphTitle: {
     fontSize: 20,
     fontWeight: "700",
-    color: "#1f2937",
+    color: Colors.primary,
   },
   graphSubtitle: {
     fontSize: 14,
-    color: "#6b7280",
+    color: Colors.secondary,
     marginTop: 2,
   },
   chartWrapper: {
     position: "relative",
     width: "100%",
-    marginRight: 10,
+    marginRight: 20,
     overflow: "hidden",
   },
   goalWidget: {
@@ -740,18 +780,18 @@ const styles = StyleSheet.create({
     top: 10,
     right: 15,
     zIndex: 10,
-    backgroundColor: "#f3f4f6",
+    backgroundColor: Colors.surface,
     borderRadius: 12,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderWidth: 1,
-    borderColor: "#e5e7eb",
+    borderColor: Colors.border,
     alignItems: "center",
   },
   goalWidgetLabel: {
     fontSize: 10,
     fontWeight: "500",
-    color: "#6b7280",
+    color: Colors.secondary,
     textTransform: "uppercase",
   },
   goalWidgetValue: {
@@ -759,6 +799,19 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     color: Colors.primary,
   },
+  chartPointerContainer: {
+    height: 35,
+    width: 80,
+    backgroundColor: "#1F2937",
+    borderRadius: 6,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  chartPointerText: {
+    color: Colors.primary,
+  },
+
+  //
   cardContainer: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -768,19 +821,21 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#e5e7eb",
     borderRadius: 10,
-    padding: 30,
+    padding: 5,
+    paddingTop: 10,
+    paddingBottom: 10,
     marginHorizontal: 5,
     flex: 1,
   },
   dataCardTitle: {
     fontSize: 14,
-    color: "#6b7280",
+    color: Colors.secondary,
     marginTop: 2,
   },
   dataCardSubtitle: {
     fontSize: 16,
     fontWeight: "600",
-    color: "#1f2937",
+    color: Colors.primary,
   },
   listContainer: {
     marginTop: Layout.spacingLg,
@@ -788,7 +843,7 @@ const styles = StyleSheet.create({
   listTitle: {
     fontSize: 20,
     fontWeight: "700",
-    color: "#1f2937",
+    color: Colors.textPrimary,
   },
   // modal
   centeredView: {
@@ -801,12 +856,12 @@ const styles = StyleSheet.create({
     margin: 20,
     backgroundColor: "#FFFFFF",
     borderRadius: 16,
-    padding: 24,
+    padding: 18,
     alignItems: "center",
-    width: "85%",
+    width: "90%",
   },
-  modalButtonContainer:{
-        width: "100%",
+  modalButtonContainer: {
+    width: "100%",
   },
   modalButton: {
     borderRadius: 20,
@@ -827,14 +882,14 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: "600",
     marginBottom: 16,
-    color: "#111827",
+    color: Colors.textPrimary,
   },
   inputContainer: {
     width: "100%",
     marginBottom: 16,
   },
   errorText: {
-    color: "#DC2626",
+    color: Colors.warning,
     fontSize: 12,
     marginTop: 4,
     marginLeft: 4,
@@ -842,18 +897,48 @@ const styles = StyleSheet.create({
 
   // exercise container within modal
   exerciseContainer: {
-    flexDirection: "row",
-    height: 180,
-    marginBottom: 5,
+    flexDirection: "column",
+    height: hp("35%"),
   },
   exerciseTextContainer: {
-    flex: 5,
+    // flex: 5,
     margin: 20,
-    marginRight: 5,
+    marginRight: 10,
+    marginLeft: wp("12%"),
+  },
+  modalTitleText: {
+    color: Colors.textPrimary,
+    fontSize: wp("5%"),
+    fontWeight: "700",
+  },
+  modalExerciseText: {
+    color: Colors.textPrimary,
+    fontSize: wp("3%"),
   },
   exerciseGraph: {
-    flex: 5,
+    // flex: 8,
     justifyContent: "center",
     alignItems: "center",
+    // width:"50%",
+  },
+
+  percentileWidget: {
+    position: "absolute",
+    top: -20,
+    right: 0,
+    zIndex: 10,
+    backgroundColor: Colors.primaryLight,
+    borderRadius: 12,
+    paddingHorizontal: 5,
+    paddingVertical: 4,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    alignItems: "center",
+    marginTop: 5,
+  },
+  percentileWidgetValue: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: Colors.primary,
   },
 });
