@@ -13,7 +13,7 @@
     "@react-native-vector-icons/ionicons": "^13.1.4",
     "@rneui/base": "^5.0.0",
     "@rneui/themed": "^5.0.0",
-    "expo": "~57.0.22",
+    "expo": "~57.0.24",
     "expo-constants": "~57.0.14",
     "expo-device": "~57.0.2",
     "expo-document-picker": "~57.0.2",

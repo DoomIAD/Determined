@@ -8,6 +8,8 @@ export const Colors = {
   primaryLight2: "#ad97f5",
   primaryLight3: "#b5a4e9",
 
+  deleteRed: "#c83333",
+
   textPrimary: "#1A1A1A",
   textSecondary: "#6B6B6B",
 
@@ -16,4 +18,9 @@ export const Colors = {
   success: "#2E9E5B",
   warning: "#D89A27",
   error: "#D64545",
+
+
+  // colors for chat page
+  textInput: "#F3F4F6",
+  userMessage:"#6b96f1",
 };

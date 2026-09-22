@@ -344,6 +344,6 @@ const styles = StyleSheet.create({
   },
 
   buttonHovered: {
-    backgroundColor: "#eac0ff",
+    backgroundColor: Colors.primaryLight2,
   },
 });
