@@ -81,6 +81,22 @@
             <scope>test</scope>
         </dependency>
 
+        <!--
+            Spring Boot Flyway starter enables automatic database migrations
+            when the backend application starts.
+        -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-flyway</artifactId>
+        </dependency>
+
+        <!--
+            Adds Flyway support specifically for MySQL databases.
+        -->
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-mysql</artifactId>
+        </dependency>
 
     </dependencies>
 
