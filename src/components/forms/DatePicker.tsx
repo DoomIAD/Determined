@@ -1,3 +1,4 @@
+import DateTimePicker from "@react-native-community/datetimepicker";
 import { useState } from "react";
 import {
     Modal,
@@ -7,21 +8,30 @@ import {
     TouchableOpacity,
     View,
 } from "react-native";
-import DateTimePicker from "@react-native-community/datetimepicker";
+
 interface DatePickerProps {
+    value: Date | null;
     onDateChange: (date: Date) => void;
 }
-export default function DatePicker({ onDateChange }: DatePickerProps) {
-    const [date, setDate] = useState(new Date());
+
+export default function DatePicker({
+    value,
+    onDateChange,
+}: DatePickerProps) {
     const [showPicker, setShowPicker] = useState(false);
+
+    // uses parent to store states
+    const pickerDate = value ?? new Date();
 
     const handleDateChange = (event, selectedDate) => {
         if (selectedDate) {
-            setDate(selectedDate);
             onDateChange(selectedDate);
         }
 
-        setShowPicker(false);
+        // Close picker after selecting a date on Android.
+        if (Platform.OS === "android") {
+            setShowPicker(false);
+        }
     };
 
     return (
@@ -32,14 +42,16 @@ export default function DatePicker({ onDateChange }: DatePickerProps) {
                 onPress={() => setShowPicker(true)}
             >
                 <Text style={styles.dateText}>
-                    {date.toLocaleDateString()}
+                    {value
+                        ? value.toLocaleDateString()
+                        : "Select birthdate"}
                 </Text>
             </TouchableOpacity>
 
             {/* Android */}
             {showPicker && Platform.OS === "android" && (
                 <DateTimePicker
-                    value={date}
+                    value={pickerDate}
                     mode="date"
                     display="default"
                     onChange={handleDateChange}
@@ -57,7 +69,7 @@ export default function DatePicker({ onDateChange }: DatePickerProps) {
                     <View style={styles.modalOverlay}>
                         <View style={styles.modalContainer}>
                             <DateTimePicker
-                                value={date}
+                                value={pickerDate}
                                 mode="date"
                                 display="spinner"
                                 onChange={handleDateChange}
@@ -113,3 +125,4 @@ const styles = StyleSheet.create({
         fontWeight: "600",
     },
 });
+
