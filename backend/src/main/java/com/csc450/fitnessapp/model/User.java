@@ -59,6 +59,12 @@ public class User {
         this.displayName = displayName;
     }
 
+    public User(String email, String password, String testUser) {
+        this.email = email;
+        this.password = password;
+        this.displayName = testUser;
+    }
+
     //Set the timestamp for a new user
     @PrePersist
     public void onCreate() {
