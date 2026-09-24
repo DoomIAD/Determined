@@ -21,7 +21,7 @@ import {
 import PrimaryButton from "../components/buttons/PrimaryButton";
 import DatePicker from "../components/forms/DatePicker";
 import FormInput from "../components/forms/FormInput";
-import ModalDropdown from "../components/forms/ModalDropdown";
+import ModalDropdown from "../components/forms/ModalDropdown3";
 import { Colors } from "../constants/Colors";
 import { Layout } from "../constants/Layout";
 
@@ -134,11 +134,14 @@ export default function AttributeScreen() {
                     <Text style={styles.label}>
                         Gender
                     </Text>
+                    {/*Making the values lowercase fixed my bugs with autofill*/}
                     <ModalDropdown
                         data={["Male", "Female", "Other"]}
-                        value={gender}
+                        value={gender.charAt(0).toUpperCase() + gender.slice(1)}
                         onSelect={(item) => {
-                            setGender(item.toLowerCase() as "male" | "female" | "other");
+                            setGender(
+                                item.toLowerCase() as "male" | "female" | "other"
+                            );
                         }}
                     />
                     {/* Weight Text Field */}
