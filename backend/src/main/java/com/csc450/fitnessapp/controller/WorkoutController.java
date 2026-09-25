@@ -2,13 +2,19 @@ package com.csc450.fitnessapp.controller;
 
 import com.csc450.fitnessapp.dto.WorkoutExerciseRequest;
 import com.csc450.fitnessapp.dto.WorkoutExerciseResponse;
+import com.csc450.fitnessapp.dto.WorkoutExerciseUpdateRequest;
 import com.csc450.fitnessapp.dto.WorkoutRequest;
 import com.csc450.fitnessapp.dto.WorkoutResponse;
 import com.csc450.fitnessapp.dto.WorkoutSetRequest;
 import com.csc450.fitnessapp.dto.WorkoutSetResponse;
+import com.csc450.fitnessapp.dto.WorkoutSetUpdateRequest;
+import com.csc450.fitnessapp.dto.WorkoutUpdateRequest;
 import com.csc450.fitnessapp.model.Workout;
 import com.csc450.fitnessapp.service.WorkoutExerciseService;
 import com.csc450.fitnessapp.service.WorkoutSetService;
+
+import jakarta.validation.Valid;
+
 import com.csc450.fitnessapp.service.WorkoutService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -102,6 +108,54 @@ public class WorkoutController {
                 request.getExerciseId(),
                 request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    // Edit existing workout
+    @PutMapping("/UpdateWorkout/workouts/{workoutId}")
+    public ResponseEntity<WorkoutResponse> updateWorkout(
+            @PathVariable int workoutId,
+            @Valid @RequestBody WorkoutUpdateRequest request) {
+        WorkoutResponse response = workoutService.updateWorkout(workoutId, request);
+        return ResponseEntity.ok(response);
+    }
+
+    // Edit existing workout exercise
+    @PutMapping("/UpdateWorkoutExercise/workouts/{workoutId}/exercises/{exerciseId}")
+    public ResponseEntity<WorkoutExerciseResponse> updateWorkoutExercise(
+            @PathVariable int workoutId,
+            @PathVariable int exerciseId,
+            @Valid @RequestBody WorkoutExerciseUpdateRequest request) {
+        WorkoutExerciseResponse response = workoutExerciseService.updateWorkoutExercise(workoutId, exerciseId, request);
+        return ResponseEntity.ok(response);
+    }
+
+    // Edit existing workout exercise sort order
+    @PutMapping("/UpdateWorkoutExerciseSortOrder/workouts/{workoutId}/exercises/{exerciseId}/sort/{sortOrder}")
+    public ResponseEntity<WorkoutExerciseResponse> updateWorkoutExerciseSortOrder(
+            @PathVariable int workoutId,
+            @PathVariable int exerciseId,
+            @PathVariable int sortOrder) {
+        WorkoutExerciseResponse response = workoutExerciseService.updateWorkoutExerciseSortOrder(workoutId, exerciseId,
+                sortOrder);
+        return ResponseEntity.ok(response);
+    }
+
+    // Edit workout sets weights and reps
+    @PutMapping("/UpdateWorkoutSets/sets/{setId}")
+    public ResponseEntity<WorkoutSetResponse> updateWorkoutSet(
+            @PathVariable int setId,
+            @Valid @RequestBody WorkoutSetUpdateRequest request) {
+        WorkoutSetResponse response = workoutSetService.updateWorkoutSet(setId, request);
+        return ResponseEntity.ok(response);
+    }
+
+    // Edit workout sets to mark it as complete
+    @PutMapping("/MarkWorkoutSetComplete/sets/{setId}/complete")
+    public ResponseEntity<WorkoutSetResponse> markWorkoutSetComplete(
+            @PathVariable int setId,
+            @RequestParam(defaultValue = "true") boolean completed) {
+        WorkoutSetResponse response = workoutSetService.markWorkoutSetComplete(setId, completed);
+        return ResponseEntity.ok(response);
     }
 
     // Delete a workout

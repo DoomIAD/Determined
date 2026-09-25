@@ -1,8 +1,8 @@
 package com.csc450.fitnessapp.service;
 
-
 import com.csc450.fitnessapp.dto.WorkoutSetRequest;
 import com.csc450.fitnessapp.dto.WorkoutSetResponse;
+import com.csc450.fitnessapp.dto.WorkoutSetUpdateRequest;
 import com.csc450.fitnessapp.model.WorkoutExercise;
 import com.csc450.fitnessapp.model.WorkoutExerciseId;
 import com.csc450.fitnessapp.model.WorkoutSet;
@@ -10,7 +10,7 @@ import com.csc450.fitnessapp.repository.WorkoutExerciseRepository;
 import com.csc450.fitnessapp.repository.WorkoutSetRepository;
 import org.springframework.stereotype.Service;
 
-
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -59,4 +59,36 @@ public class WorkoutSetService {
     public void deleteWorkoutSet(int workoutSetId) {
         workoutSetRepository.deleteById(workoutSetId);
     }
+
+    // Update an existing workout set (reps and weight)
+    public WorkoutSetResponse updateWorkoutSet(int setId, WorkoutSetUpdateRequest request) {
+        WorkoutSet existingSet = workoutSetRepository.findById(setId)
+                .orElseThrow(() -> new RuntimeException("WorkoutSet not found with id: " + setId));
+
+        if (request.getReps() != null) {
+            existingSet.setReps(request.getReps());
+        }
+        if (request.getWeight() != null) {
+            existingSet.setWeight(request.getWeight());
+        }
+
+        WorkoutSet updated = workoutSetRepository.save(existingSet);
+        return new WorkoutSetResponse(updated);
+    }
+
+    // Mark sets completed
+    public WorkoutSetResponse markWorkoutSetComplete(int setId, boolean completed) {
+        WorkoutSet existingSet = workoutSetRepository.findById(setId)
+                .orElseThrow(() -> new RuntimeException("WorkoutSet not found with id: " + setId));
+
+        if (completed) {
+            existingSet.setCompletedAt(LocalDateTime.now());
+        } else {
+            existingSet.setCompletedAt(null);
+        }
+
+        WorkoutSet updated = workoutSetRepository.save(existingSet);
+        return new WorkoutSetResponse(updated);
+    }
+
 }

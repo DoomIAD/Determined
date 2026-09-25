@@ -2,6 +2,7 @@ package com.csc450.fitnessapp.service;
 
 import com.csc450.fitnessapp.dto.WorkoutExerciseRequest;
 import com.csc450.fitnessapp.dto.WorkoutExerciseResponse;
+import com.csc450.fitnessapp.dto.WorkoutExerciseUpdateRequest;
 import com.csc450.fitnessapp.model.Exercise;
 import com.csc450.fitnessapp.model.Workout;
 import com.csc450.fitnessapp.model.WorkoutExercise;
@@ -60,7 +61,6 @@ public class WorkoutExerciseService {
                 request.getSetsTarget(),
                 request.getRepsTarget());
 
-                
         WorkoutExercise saved = workoutExerciseRepository.save(workoutExercise);
         return new WorkoutExerciseResponse(saved);
     }
@@ -75,5 +75,40 @@ public class WorkoutExerciseService {
         }
 
         workoutExerciseRepository.deleteById(id);
+    }
+
+    // Update an existing workout exercise record (set and reps target)
+    public WorkoutExerciseResponse updateWorkoutExercise(int workoutId, int exerciseId,
+            WorkoutExerciseUpdateRequest request) {
+        WorkoutExercise existingWorkoutExercise = workoutExerciseRepository
+                .findByWorkoutIdAndExerciseId(workoutId, exerciseId)
+                .orElseThrow(() -> new RuntimeException(
+                        "WorkoutExercise not found with workoutId: " + workoutId + " and exerciseId: " + exerciseId));
+
+        if (request.getSetsTarget() != null) {
+            existingWorkoutExercise.setSetsTarget(request.getSetsTarget());
+        }
+        if (request.getRepsTarget() != null) {
+            existingWorkoutExercise.setRepsTarget(request.getRepsTarget());
+        }
+
+        WorkoutExercise updated = workoutExerciseRepository.save(existingWorkoutExercise);
+        return new WorkoutExerciseResponse(updated);
+    }
+
+    // Update an existing workout exercise record sort order
+    public WorkoutExerciseResponse updateWorkoutExerciseSortOrder(int workoutId, int exerciseId, int sortOrder) {
+        WorkoutExercise existingWorkoutExercise = workoutExerciseRepository
+                .findByWorkoutIdAndExerciseId(workoutId, exerciseId)
+                .orElseThrow(() -> new RuntimeException(
+                        "WorkoutExercise not found with workoutId: " + workoutId + " and exerciseId: " + exerciseId));
+
+        if (sortOrder >= 1) {
+            existingWorkoutExercise.setSortOrder(sortOrder);
+
+        }
+
+        WorkoutExercise updated = workoutExerciseRepository.save(existingWorkoutExercise);
+        return new WorkoutExerciseResponse(updated);
     }
 }
