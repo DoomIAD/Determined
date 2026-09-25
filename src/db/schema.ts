@@ -17,8 +17,8 @@ export async function initializeDatabase() {
 
     // units = metric | imperial
     // theme = dark | light | default
-    // cloud = True | False
-    // watch = True | False
+    // cloud = 0 | 1
+    // watch = 0 | 1
 
     // 1 | 0 for on/off in a long int
     // widgets = 000000 (workout, weight, AI, steps, ai advice)
@@ -29,11 +29,26 @@ export async function initializeDatabase() {
         CREATE TABLE IF NOT EXISTS settings (
             units TEXT,
             theme TEXT,
-
-            cloud INT,
             watch INT,
+            cloud INT,
             widgets INT,
-            notifications INT,
+            notifications
+        );
+
+        INSERT INTO settings (
+            units,
+            theme,
+            watch,
+            cloud,
+            widgets,
+            notifications
+            ) VALUES (
+                'metric',
+                'light',
+                1,
+                1,
+                111111,
+                111
         );
     `);
 }

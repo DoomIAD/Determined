@@ -1,9 +1,10 @@
 // The import basics
+import { getSettings, updateSettingsBasic } from "@/db/settings";
 import { faCircleArrowLeft } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { Button, Icon } from "@rneui/themed"; // New button lets Icons be used
 import { router } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import ModalDropdown from "../components/forms/ModalDropdown2"; // uses a modified dropdown
 import { Colors } from "../constants/Colors";
@@ -13,14 +14,12 @@ import { Layout } from "../constants/Layout";
 
 // Descriptors for all of the buttons that change to match selection
 export default function ProfileScreen() {
-  const [settingsValues, setSettingsValues] = useState({
-    unit: "imperial",
-    theme: "light",
-    notifications: "On - all",
-    watch: true,
-    cloud: true,
-    delete: false,
-  });
+  const [unit, setUnit] = useState<"metric" | "imperial">("imperial");
+  const [theme, setTheme] = useState<"dark" | "light" | "default">("dark");
+  const [notifications, setNotifications] = useState<number>(0);
+  const [watch, setWatch] = useState<0 | 1>(0);
+  const [cloud, setCloud] = useState<0 | 1>(0);
+  const [deleteEnabled, setDeleteEnabled] = useState<number>(0);
 
   const [themeModalVisible, setThemeModalVisible] = useState(false);
   const [unitModalVisible, setUnitModalVisible] = useState(false);
@@ -28,31 +27,91 @@ export default function ProfileScreen() {
   const [cloudModalVisible, setCloudModalVisible] = useState(false);
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
 
-  
 /*================================================================================================*/
+  // Pulls values from DB and places into above
+    useEffect(() => {
+        async function loadSettings() {
+            const settings = await getSettings();
+
+            if (!settings) {
+              console.log("empty")
+              return;
+            }
+
+            if (settings.units === "metric" || settings.units === "imperial") {
+              console.log(settings.units)
+              setUnit(settings.units);
+            }
+
+            if (settings.theme === "dark" || settings.theme === "light" || settings.theme === "default") {
+              console.log(settings.theme)
+              setTheme(settings.theme);
+            }
+
+            if (settings.notifications !== null) {
+              setNotifications(settings.notifications);
+            }
+
+            if (settings.watch === 0 || settings.watch === 1) {
+              setWatch(settings.watch);
+            }
+
+            if (settings.cloud === 0 || settings.cloud === 1) {
+              setCloud(settings.cloud);
+            }
+        }
+        loadSettings();
+    }, []);
+
+    // Sends user back to settings page AND saves SQL table
+    const handleSave = async () => {
+      console.log(`unit: ${unit}`);
+      console.log(`theme: ${theme}`);
+      console.log(`watch: ${watch}`);
+      console.log(`cloud: ${cloud}`);
+
+      await updateSettingsBasic(
+        unit,
+        theme,
+        watch,
+        cloud
+      );
+    };
+/*================================================================================================*/
+
+  const handleBack = async () => {
+    await handleSave();
+    router.back();
+  };
+
   // Navigation bar functions
   // Navigate to the home page.
-  const handleHome = () => {
+  const handleHome = async () => {
+    await handleSave();
     router.push("/home");
   };
 
+
   // Navigate to workout history and progress.
-  const handleHistory = () => {
+  const handleHistory = async () => {
+    await handleSave();
     router.push("/history");
   };
 
   // Navigate to the workout screen.
-  const handleWorkouts = () => {
+  const handleWorkouts = async () => {
+    await handleSave();
     router.push("/workouts");
   };
 
     // Navigate to the user chat screen.
-  const handleCoach = () => {
+  const handleCoach = async () => {
+    await handleSave();
     router.push("/coach");
   };
   //------------------------------------------------------------
 
-  // Functions bring up selection screens and update settingsValues variables using alert.
+  // Functions bring up selection screens and update variables using alert.
 
   // Choose between Metric and Imperial units
   const showUnitsMenu = () => {
@@ -84,10 +143,7 @@ export default function ProfileScreen() {
           text: "Delete Account",
           style: "destructive",
           onPress: () => {
-            setSettingsValues((prev) => ({
-              ...prev,
-              delete: true,
-            }));
+            setDeleteEnabled(1);
           },
         },
         {
@@ -115,7 +171,7 @@ export default function ProfileScreen() {
       <View style={styles.titleBar}>
         <Pressable
           style={styles.backButton}
-          onPress={() => router.back()}
+          onPress={handleBack}
         >
           <FontAwesomeIcon
             icon={faCircleArrowLeft}
@@ -204,7 +260,7 @@ export default function ProfileScreen() {
           onPress={() => router.push("/profile_widget")}
         />
 
-        {/* Choose between metric and imperial units via alert menu and updates settingsValues.unit */}
+        {/* Choose between metric and imperial units via alert menu and updates unit */}
         <Button
           title={
             <View style={{ flex: 1, marginLeft: 40, flexDirection: "row", alignItems: "center" }}>
@@ -219,7 +275,7 @@ export default function ProfileScreen() {
 
               <View style={{ flexDirection: "row", alignItems: "center" }}>
                 <Text> 
-                  {settingsValues.unit === "metric" ? "Metric" : "Imperial"} 
+                  {unit === "metric" ? "Metric" : "Imperial"} 
                 </Text>
                 <Icon
                   name="chevron-forward-outline"
@@ -242,7 +298,7 @@ export default function ProfileScreen() {
           onPress= {showUnitsMenu}
         />
 
-        {/* Choose between dark, light, and default theme via alert menu and update settingsValues.theme */}
+        {/* Choose between dark, light, and default theme via alert menu and update theme */}
         <Button
           title={
             <View style={{ flex: 1, marginLeft: 40, flexDirection: "row", alignItems: "center" }}>
@@ -257,9 +313,9 @@ export default function ProfileScreen() {
 
               <View style={{ flexDirection: "row", alignItems: "center" }}>
               <Text>
-                {settingsValues.theme === "default"
+                {theme === "default"
                   ? "System Default"
-                  : settingsValues.theme === "dark"
+                  : theme === "dark"
                   ? "Dark"
                   : "Light"}
               </Text>
@@ -303,7 +359,14 @@ export default function ProfileScreen() {
               </View>
 
               <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <Text>{settingsValues.notifications}</Text>
+                {/*Changes text according to notification value*/}
+                <Text>
+                  {notifications === 111
+                    ? "On - all"
+                    : notifications === 0
+                      ? "Off - all"
+                      : "On - some"}
+                </Text>
                 <Icon
                   name="chevron-forward-outline"
                   type="ionicon"
@@ -325,7 +388,7 @@ export default function ProfileScreen() {
           onPress={() => router.push("/profile_notification")}
         />
 
-        {/* Brings up on/off dialog for health data perms via alert menu and update settingsValues.watch*/}
+        {/* Brings up on/off dialog for health data perms via alert menu and update watch*/}
         <Button
           title={
             <View style={{ flex: 1, marginLeft: 40, flexDirection: "row", alignItems: "center" }}>
@@ -339,7 +402,7 @@ export default function ProfileScreen() {
               </View>
 
               <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <Text>{settingsValues.watch ? "On" : "Off"}</Text>
+                <Text>{watch ? "On" : "Off"}</Text>
                 <Icon
                   name="chevron-forward-outline"
                   type="ionicon"
@@ -361,7 +424,7 @@ export default function ProfileScreen() {
           onPress={showWatchMenu}
         />
 
-        {/* Brings up on/off dialog for cloud backup of health data (weight, measurements, excercises) via alert menu and update settingsValues.cloud*/}
+        {/* Brings up on/off dialog for cloud backup of health data (weight, measurements, excercises) via alert menu and update cloud*/}
         <Button
                     title={
             <View style={{ flex: 1, marginLeft: 40, flexDirection: "row", alignItems: "center" }}>
@@ -375,7 +438,7 @@ export default function ProfileScreen() {
               </View>
 
               <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <Text>{settingsValues.cloud ? "On" : "Off"}</Text>
+                <Text>{cloud ? "On" : "Off"}</Text>
                 <Icon
                   name="chevron-forward-outline"
                   type="ionicon"
@@ -445,20 +508,12 @@ export default function ProfileScreen() {
         ]}
         visible={unitModalVisible}
         onClose={() => setUnitModalVisible(false)}
-        onSelect={(unit) => {
-          let selectedUnit = "imperial";
-
-          if (unit === "Metric") {
-            selectedUnit = "metric";
-          } else if (unit === "Imperial") {
-            selectedUnit = "imperial";
+        onSelect={(selectedUnit) => {
+          if (selectedUnit === "Metric") {
+            setUnit("metric");
+          } else if (selectedUnit === "Imperial") {
+            setUnit("imperial");
           }
-
-          // change settingsValues to match choice
-          setSettingsValues((prev) => ({
-            ...prev,
-            unit: selectedUnit,
-          }));
         }}
       />
 
@@ -471,19 +526,14 @@ export default function ProfileScreen() {
         ]}
         visible={themeModalVisible}
         onClose={() => setThemeModalVisible(false)}
-        onSelect={(theme) => {
-          let selectedTheme = "default";
-
-          if (theme === "Dark") {
-            selectedTheme = "dark";
-          } else if (theme === "Light") {
-            selectedTheme = "light";
+        onSelect={(selectedTheme) => {
+          if (selectedTheme === "Dark") {
+            setTheme("dark");
+          } else if (selectedTheme === "Light") {
+            setTheme("light");
+          } else if (selectedTheme === "System Default") {
+            setTheme("default");
           }
-
-          setSettingsValues((prev) => ({
-            ...prev,
-            theme: selectedTheme,
-          }));
         }}
       />
 
@@ -495,19 +545,12 @@ export default function ProfileScreen() {
         ]}
         visible={watchModalVisible}
         onClose={() => setWatchModalVisible(false)}
-        onSelect={(watch) => {
-          let selectedWatch = true;
-
-          if (watch === "On") {
-            selectedWatch = true;
-          } else if (watch === "Off") {
-            selectedWatch = false;
+        onSelect={(selectedWatch) => {
+          if (selectedWatch === "On") {
+            setWatch(1);
+          }else if (selectedWatch === "Off"){
+            setWatch(0);
           }
-
-          setSettingsValues((prev) => ({
-            ...prev,
-            watch: selectedWatch,
-          }));
         }}
       />
 
@@ -519,19 +562,12 @@ export default function ProfileScreen() {
         ]}
         visible={cloudModalVisible}
         onClose={() => setCloudModalVisible(false)}
-        onSelect={(cloud) => {
-          let selectedCloud = false;
-
-          if (cloud === "On") {
-            selectedCloud = true;
-          } else if (cloud === "Off") {
-            selectedCloud = false;
+        onSelect={(selectedCloud) => {
+          if (selectedCloud === "On") {
+            setCloud(1);
+          } else if (selectedCloud === "Off") {
+            setCloud(0);
           }
-
-          setSettingsValues((prev) => ({
-            ...prev,
-            cloud: selectedCloud,
-          }));
         }}
       />
     {/* -------------------------------------------------------------- */}

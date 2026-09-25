@@ -6,7 +6,7 @@ export type settings = {
     cloud: 0 | 1 | null;
     watch: 0 | 1 | null;
     widgets: number | null;
-    notifcations: number | null;
+    notifications: number | null;
 };
 
 export async function getSettings(): Promise<settings | null> {
@@ -25,7 +25,7 @@ export async function setSettings(
     cloud: 0 | 1,
     watch: 0 | 1,
     widgets: number,
-    notifcations: number
+    notifications: number
 ): Promise<void> {
     const db = await dbPromise;
 
@@ -37,17 +37,65 @@ export async function setSettings(
             (
                 units,
                 theme,
-                cloud,
                 watch,
+                cloud,
                 widgets,
                 notifications
             )
             VALUES (?, ?, ?, ?, ?, ?)`,
         units,
         theme,
-        cloud,
         watch,
+        cloud,
         widgets,
-        notifcations
+        notifications
+    );
+}
+
+export async function updateSettingsBasic(
+    units: "metric" | "imperial",
+    theme: "dark" | "light" | "default",
+    watch: 0 | 1,
+    cloud: 0 | 1,
+): Promise<void> {
+    const db = await dbPromise;
+
+    await db.runAsync(
+        `UPDATE settings
+         SET
+            units = ?,
+            theme = ?,
+            watch = ?,
+            cloud = ?`,
+        units,
+        theme,
+        watch,
+        cloud
+    );
+}
+
+export async function updateSettingsWidgets(
+    widgets: number
+): Promise<void> {
+    const db = await dbPromise;
+
+    await db.runAsync(
+        `UPDATE settings
+         SET
+            widgets = ?`,
+        widgets,
+    );
+}
+
+export async function updateSettingsNotifications(
+    notifications: number
+): Promise<void> {
+    const db = await dbPromise;
+
+    await db.runAsync(
+        `UPDATE settings
+         SET
+            notifications = ?`,
+        notifications,
     );
 }
