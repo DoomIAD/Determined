@@ -21,7 +21,7 @@ export async function initializeDatabase() {
     // watch = 0 | 1
 
     // 1 | 0 for on/off in a long int
-    // widgets = 000000 (workout, weight, AI, steps, ai advice)
+    // widgets = 00000 (workout, weight, AI, steps, ai advice)
     // nofications = 000 (workout reminders, weight checkin, and AI coach)
     await db.execAsync(`
         DROP TABLE IF EXISTS settings;
