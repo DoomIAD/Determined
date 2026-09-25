@@ -1,9 +1,10 @@
 import { router } from "expo-router";
 
 // All of the imports
+import { getSettings, updateSettingsWidgets } from "@/db/settings";
 import { faCircleArrowLeft } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
-import { useState } from "react"; // Need for my dropdown menu
+import { useEffect, useState } from "react"; // Need for my dropdown menu
 import {
     KeyboardAvoidingView,
     Platform,
@@ -20,8 +21,6 @@ import { Layout } from "../constants/Layout";
 
 // --------------------------------------------------------------------------
 
-// NEED TO REPLACE!!!
-// Right now it creates new variables, but it should pull from local SQL once implemented
 export default function WidgetScreen() {
     const [workoutScreen, setWorkoutScreen] = useState(true);
     const [weightScreen, setWeightScreen] = useState(true);
@@ -29,10 +28,45 @@ export default function WidgetScreen() {
     const [stepsWidget, setStepsWidget] = useState(true);
     const [adviceWidget, setAdviceWidget] = useState(true);
 
-    // Sends user back to settings page, but needs to save when SQL implemented
-    const handleSave = () => {
-        router.push("/profile");
-        // Need to save new values to SQL
+    // Pulls values from DB and places into above
+    useEffect(() => {
+        async function loadWidgets() {
+            const settings = await getSettings();
+
+            if (!settings) {
+                console.log("empty");
+                return;
+            }
+
+            if (settings.widgets !== null) {
+                console.log(settings.widgets);
+
+                const widgets = String(settings.widgets).padStart(5, "0");
+                // Checks each index and if ==1 then it saves true, else false
+                setWorkoutScreen(widgets[0] === "1");
+                setWeightScreen(widgets[1] === "1");
+                setAiScreen(widgets[2] === "1");
+                setStepsWidget(widgets[3] === "1");
+                setAdviceWidget(widgets[4] === "1");
+            }
+        }
+
+        loadWidgets();
+    }, []);
+    
+    // Sends user back to settings page AND saves SQL table
+    const handleSave = async () => {
+        // Turns bool into int and then concatonates into a single int
+        const widgets = Number(
+            `${Number(workoutScreen)}${Number(weightScreen)}${Number(aiScreen)}${Number(stepsWidget)}${Number(adviceWidget)}`
+        );
+
+      console.log(`Widgets: ${widgets}`);
+
+      await updateSettingsWidgets(
+        widgets
+      );
+      router.push("/profile");
     };
 
     return (

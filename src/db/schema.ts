@@ -47,7 +47,7 @@ export async function initializeDatabase() {
                 'light',
                 1,
                 1,
-                111111,
+                11111,
                 111
         );
     `);

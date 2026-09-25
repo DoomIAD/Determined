@@ -39,12 +39,10 @@ export default function ProfileScreen() {
             }
 
             if (settings.units === "metric" || settings.units === "imperial") {
-              console.log(settings.units)
               setUnit(settings.units);
             }
 
             if (settings.theme === "dark" || settings.theme === "light" || settings.theme === "default") {
-              console.log(settings.theme)
               setTheme(settings.theme);
             }
 
