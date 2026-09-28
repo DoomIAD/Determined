@@ -1,20 +1,9 @@
-# Sprint 3
-- Created Screens
-   - Login
-   - Registration
-   - Home Mockup
-   - Workout
-   - Analytics
-   - Profile (settings)
+# Sprint 4
 
 ## Goals
 - David
-   - Update setting's dialog
-   - Add additional screens for profile, notification, and widget buttons
-
-Doesn't any logic to save responses to a DB or verify user information. It is only UI
-
-
+   - Add a local DB to store user settings & attributes
+   - Attach the screens within settings to the DB
 
 ============================================================
 ## Guide to Starting App using Expo

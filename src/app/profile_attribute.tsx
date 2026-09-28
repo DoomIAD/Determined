@@ -1,9 +1,14 @@
 import { router } from "expo-router";
 
+// DB access
+import {
+    getUserAttributes,
+    setUserAttributes,
+} from "../db/userAttributes";
 // All of the imports
 import { faCircleArrowLeft } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
-import { useState } from "react"; // Need for my dropdown menu
+import { useEffect, useState } from "react"; // Need for my dropdown menu & DB
 import {
     KeyboardAvoidingView,
     Platform,
@@ -16,7 +21,7 @@ import {
 import PrimaryButton from "../components/buttons/PrimaryButton";
 import DatePicker from "../components/forms/DatePicker";
 import FormInput from "../components/forms/FormInput";
-import ModalDropdown from "../components/forms/ModalDropdown";
+import ModalDropdown from "../components/forms/ModalDropdown3";
 import { Colors } from "../constants/Colors";
 import { Layout } from "../constants/Layout";
 
@@ -32,10 +37,59 @@ export default function AttributeScreen() {
     const [neckCircumference,setNeckCircumference] = useState("");
     const [waistCircumference,setWaistCircumference] = useState("");
 
-    // Sends user back to settings page, but needs to save when SQL implemented
-    const handleSave = () => {
+    // Pulls values from DB and places into above
+    useEffect(() => {
+        async function loadAttributes() {
+            const attributes = await getUserAttributes();
+
+            if (!attributes) {
+                return;
+            }
+
+            if (attributes.birthdate) {
+                setBirthdate(new Date(attributes.birthdate));
+            }
+
+            setGender(attributes.gender ?? "other");
+
+            setHeight(
+                attributes.height !== null
+                    ? String(attributes.height)
+                    : ""
+            );
+
+            setNeckCircumference(
+                attributes.neck_circumference !== null
+                    ? String(attributes.neck_circumference)
+                    : ""
+            );
+
+            setWaistCircumference(
+                attributes.waist_circumference !== null
+                    ? String(attributes.waist_circumference)
+                    : ""
+            );
+        }
+
+        loadAttributes();
+    }, []);
+
+    // Sends user back to settings page AND saves SQL table
+    const handleSave = async () => {
+        console.log(`birthdate: ${birthdate}`)
+        console.log(`gender: ${gender}`)
+        console.log(`height: ${height}`)
+        console.log(`neckCircumference: ${neckCircumference}`)
+        console.log(`waistCircumference: ${waistCircumference}`)
+        await setUserAttributes(
+            birthdate,
+            gender,
+            Number(height),
+            Number(neckCircumference),
+            Number(waistCircumference)
+        );
+
         router.push("/profile");
-        // Need to save new values to SQL
     };
 
     return (
@@ -70,9 +124,9 @@ export default function AttributeScreen() {
                     {/* Birthdate DatePicker */}
                     <Text style={styles.label}>Birthdate</Text>
                     <DatePicker
+                        value={birthdate}
                         onDateChange={(date) => {
                             setBirthdate(date);
-                            console.log("Birthdate:", date);
                         }}
                     />
 
@@ -80,18 +134,16 @@ export default function AttributeScreen() {
                     <Text style={styles.label}>
                         Gender
                     </Text>
+                    {/*Making the values lowercase fixed my bugs with autofill*/}
                     <ModalDropdown
-                        data={[
-                            "Male",
-                            "Female",
-                            "Other",
-                        ]}
+                        data={["Male", "Female", "Other"]}
+                        value={gender.charAt(0).toUpperCase() + gender.slice(1)}
                         onSelect={(item) => {
-                            setGender(item.toLowerCase())
-                            console.log("Selected:", item)
+                            setGender(
+                                item.toLowerCase() as "male" | "female" | "other"
+                            );
                         }}
                     />
-
                     {/* Weight Text Field */}
                     <Text style={styles.label}>
                         Current Weight
