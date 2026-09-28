@@ -1,9 +1,10 @@
 import { router } from "expo-router";
 
 // All of the imports
+import { getSettings, updateSettingsNotifications } from "@/db/settings";
 import { faCircleArrowLeft } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
-import { useState } from "react"; // Need for my dropdown menu
+import { useEffect, useState } from "react"; // Need for my dropdown menu
 import {
     KeyboardAvoidingView,
     Platform,
@@ -20,19 +21,50 @@ import { Layout } from "../constants/Layout";
 
 // --------------------------------------------------------------------------
 
-// NEED TO REPLACE!!!
-// Right now it creates new variables, but it should pull from local SQL once implemented
 export default function NotificationScreen() {
     const [workoutReminder, setWorkoutReminder] = useState(false);
     const [weightReminder, setWeightReminder] = useState(false);
     const [aiAdvice, setAiAdvice] = useState(false);
 
-    // Sends user back to settings page, but needs to save when SQL implemented
-    const handleSave = () => {
-        router.push("/profile");
-        // Need to save new values to SQL
-    };
+    // Pulls values from DB and places into above
+    useEffect(() => {
+        async function loadNotifications() {
+            const settings = await getSettings();
 
+            if (!settings) {
+                console.log("empty");
+                return;
+            }
+
+            if (settings.notifications !== null) {
+                console.log(settings.notifications);
+
+                const widgets = String(settings.notifications).padStart(3, "0");
+                // Checks each index and if ==1 then it saves true, else false
+                setWorkoutReminder(widgets[0] === "1");
+                setWeightReminder(widgets[1] === "1");
+                setAiAdvice(widgets[2] === "1");
+            }
+        }
+
+        loadNotifications();
+    }, []);
+    
+    // Sends user back to settings page AND saves SQL table
+    const handleSave = async () => {
+        // Turns bool into int and then concatonates into a single int
+        const notifications = Number(
+            `${Number(workoutReminder)}${Number(weightReminder)}${Number(aiAdvice)}`
+        );
+
+      console.log(`notifications: ${notifications}`);
+
+      await updateSettingsNotifications(
+        notifications
+      );
+      router.push("/profile");
+    };
+    
     return (
         // KeyboardAvoidingView helps prevent the keyboard from covering
         // text fields on mobile devices.
