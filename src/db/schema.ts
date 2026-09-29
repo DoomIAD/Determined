@@ -1,4 +1,3 @@
-import weight from "expo-symbols/androidWeights/bold";
 import { dbPromise } from "./database";
 
 export async function initializeDatabase() {
@@ -68,7 +67,7 @@ export async function initializeDatabase() {
             watch INT,
             cloud INT,
             widgets INT,
-            notifications
+            notifications INT
         );
     `);
 
@@ -167,38 +166,4 @@ export async function initializeDatabase() {
                 ON DELETE CASCADE
         );
     `);
-
-    await db.execAsync(`
-        CREATE TABLE IF NOT EXISTS weight_entries (
-            weight_entry_id INTEGER PRIMARY KEY AUTOINCREMENT,
-            user_id INTEGER NOT NULL,
-
-            recorded_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            weight_kg REAL NOT NULL,
-            body_fat_percent REAL,
-            notes TEXT,
-
-            FOREIGN KEY (user_id)
-                REFERENCES users(user_id)
-                ON DELETE CASCADE
-        );
-    `);
 }
-
-CREATE TABLE users
-(
-    user_id      INT AUTO_INCREMENT PRIMARY KEY,
-
-    email        VARCHAR(255) NOT NULL,
-    password     VARCHAR(255) NOT NULL,
-    display_name VARCHAR(120) NOT NULL,
-
-    height_cm    DECIMAL(5, 2),
-    weight       DECIMAL(6, 2),
-    gender       VARCHAR(20),
-    goal_weight  DECIMAL(6, 2),
-
-    created_at   TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
-
-    CONSTRAINT uq_users_email UNIQUE (email)
-);
