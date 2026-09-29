@@ -1,100 +1,96 @@
 import { dbPromise } from "./database";
 
+
+export async function resetDatabase() {
+    const db = await dbPromise;
+    await db.execAsync(`
+        PRAGMA foreign_keys = OFF;
+
+        DROP TABLE IF EXISTS weight_entries;
+        DROP TABLE IF EXISTS schedules;
+        DROP TABLE IF EXISTS workout_sets;
+        DROP TABLE IF EXISTS workout_exercises;
+        DROP TABLE IF EXISTS exercises;
+        DROP TABLE IF EXISTS workouts;
+        DROP TABLE IF EXISTS settings;
+        DROP TABLE IF EXISTS user_attributes;
+
+        PRAGMA foreign_keys = ON;
+    `);
+}
+
+export async function cloudDatabase() {
+    const db = await dbPromise;
+    await db.execAsync(`
+        CREATE TABLE IF NOT EXISTS exercises (
+            exercise_id INTEGER PRIMARY KEY,
+            name TEXT NOT NULL,
+            muscle_group TEXT,
+            equipment TEXT,
+            instructions TEXT
+        );
+
+        CREATE TABLE IF NOT EXISTS users (
+            user_id INTEGER PRIMARY KEY AUTOINCREMENT, 
+            email TEXT NOT NULL UNIQUE, 
+            password TEXT NOT NULL, 
+            display_name TEXT NOT NULL, 
+            
+            height_cm REAL, 
+            weight REAL, 
+            gender TEXT, 
+            
+            created_at TEXT NOT NULL DEFAULT
+        );
+    `);
+}
+
 export async function initializeDatabase() {
     const db = await dbPromise;
 
     await db.execAsync(`
-        CREATE TABLE IF NOT EXISTS users (
-            user_id INTEGER PRIMARY KEY AUTOINCREMENT,
-
-            email TEXT NOT NULL UNIQUE,
-            password TEXT NOT NULL,
-            display_name TEXT NOT NULL,
-
-            height_cm REAL,
-            weight REAL,
-            gender TEXT,
-            goal_weight REAL,
-
-            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-        );
-
-        INSERT INTO users (
-            email,
-            password,
-            display_name,
-            height_cm,
-            weight,
-            gender,
-            goal_weight
-        ) VALUES (
-            'fake@email.com',
-            'password',
-            'Fake Guy',
-            180.00,
-            70.00,
-            'male',
-            60.00
-        );
-    `);
-
-    await db.execAsync(`
-        DROP TABLE IF EXISTS user_attributes;
+        PRAGMA foreign_keys = ON;
 
         CREATE TABLE IF NOT EXISTS user_attributes (
+            user_id INTEGER PRIMARY KEY,
+
             birthdate TEXT,
             gender TEXT,
-            height REAL,
+            height_cm REAL,
             neck_circumference REAL,
-            waist_circumference REAL
+            waist_circumference REAL,
+            goal_weight REAL
+
         );
-    `);
-
-    // units = metric | imperial
-    // theme = dark | light | default
-    // cloud = 0 | 1
-    // watch = 0 | 1
-
-    // 1 | 0 for on/off in a long int
-    // widgets = 00000 (workout, weight, AI, steps, ai advice)
-    // nofications = 000 (workout reminders, weight checkin, and AI coach)
-    await db.execAsync(`
-        DROP TABLE IF EXISTS settings;
 
         CREATE TABLE IF NOT EXISTS settings (
-            units TEXT,
-            theme TEXT,
-            watch INT,
-            cloud INT,
-            widgets INT,
-            notifications INT
+            user_id INTEGER PRIMARY KEY,
+
+            units TEXT NOT NULL DEFAULT 'metric',
+            theme TEXT NOT NULL DEFAULT 'light',
+            watch INTEGER NOT NULL DEFAULT 1,
+            cloud INTEGER NOT NULL DEFAULT 1,
+            widgets INTEGER NOT NULL DEFAULT 11111,
+            notifications INTEGER NOT NULL DEFAULT 111,
+
+            FOREIGN KEY (user_id)
+                REFERENCES user_attributes(user_id)
+                ON DELETE CASCADE
         );
-    `);
 
-    // Tables taken from backend, but converted for SQLite
-
-    await db.execAsync(`
         CREATE TABLE IF NOT EXISTS workouts (
             workout_id INTEGER PRIMARY KEY AUTOINCREMENT,
             user_id INTEGER NOT NULL,
             name TEXT NOT NULL,
             description TEXT,
             created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-        );
-    `);
+            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-    await db.execAsync(`
-        CREATE TABLE IF NOT EXISTS exercises (
-            exercise_id INTEGER PRIMARY KEY AUTOINCREMENT,
-            name TEXT NOT NULL,
-            muscle_group TEXT,
-            equipment TEXT,
-            instructions TEXT
+            FOREIGN KEY (user_id)
+                REFERENCES user_attributes(user_id)
+                ON DELETE CASCADE
         );
-    `);
 
-    await db.execAsync(`
         CREATE TABLE IF NOT EXISTS workout_exercises (
             workout_id INTEGER NOT NULL,
             exercise_id INTEGER NOT NULL,
@@ -112,9 +108,7 @@ export async function initializeDatabase() {
                 REFERENCES exercises(exercise_id)
                 ON DELETE CASCADE
         );
-    `);
 
-    await db.execAsync(`
         CREATE TABLE IF NOT EXISTS workout_sets (
             workout_set_id INTEGER PRIMARY KEY AUTOINCREMENT,
             workout_id INTEGER NOT NULL,
@@ -127,9 +121,7 @@ export async function initializeDatabase() {
                 REFERENCES workout_exercises(workout_id, exercise_id)
                 ON DELETE CASCADE
         );
-    `);
 
-    await db.execAsync(`
         CREATE TABLE IF NOT EXISTS schedules (
             schedule_id INTEGER PRIMARY KEY AUTOINCREMENT,
             user_id INTEGER NOT NULL,
@@ -142,27 +134,24 @@ export async function initializeDatabase() {
             is_active INTEGER NOT NULL DEFAULT 1,
 
             FOREIGN KEY (user_id)
-                REFERENCES users(user_id)
+                REFERENCES user_attributes(user_id)
                 ON DELETE CASCADE,
 
             FOREIGN KEY (workout_id)
                 REFERENCES workouts(workout_id)
                 ON DELETE CASCADE
         );
-    `);
 
-    await db.execAsync(`
         CREATE TABLE IF NOT EXISTS weight_entries (
-            weight_entry_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            recorded_at TEXT NOT NULL DEFAULT (DATE('now')),
             user_id INTEGER NOT NULL,
 
-            recorded_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
             weight_kg REAL NOT NULL,
-            body_fat_percent REAL,
-            notes TEXT,
+
+            PRIMARY KEY (user_id, recorded_at),
 
             FOREIGN KEY (user_id)
-                REFERENCES users(user_id)
+                REFERENCES user_attributes(user_id)
                 ON DELETE CASCADE
         );
     `);
