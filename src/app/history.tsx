@@ -10,6 +10,7 @@ import {
   Modal,
   Alert,
   FlatList,
+  Image,
 } from "react-native";
 import { useState } from "react";
 import { Colors } from "../constants/Colors";
@@ -54,6 +55,10 @@ export default function HistoryScreen() {
   const weightGoal = 150;
   const workoutCount = 12;
   const daysActiveInWeek = 5;
+
+  // set toggles to show full workout and exercise list
+  const [showAllWorkout, setShowAllWorkout] = useState(false);
+  const [showAllPastExercises, setShowAllPastExercises] = useState(false);
 
   // WIP pass workout id to next screen for future development
   const handleDetailedWorkouts = (item: (typeof recentWorkouts)[0]) => {
@@ -180,6 +185,13 @@ export default function HistoryScreen() {
         { name: "Bicep Curls", weight: 25, reps: 15 },
       ],
     },
+        {
+      id: "4",
+      name: "Rest day",
+      date: "Sep 11, 2026 • 3000 mins",
+      list: [
+      ],
+    },
   ]);
 
   // for past exercise
@@ -203,6 +215,11 @@ export default function HistoryScreen() {
       id: "3",
       name: "Pull-Ups",
       date: "Sep 10, 2026",
+    },
+    {
+      id: "4",
+      name: "Pull-Ups2",
+      date: "Sep 12, 2026",
     },
   ]);
 
@@ -256,45 +273,37 @@ export default function HistoryScreen() {
         >
           <View style={styles.centeredView}>
             <View style={styles.modalView}>
-              <View style={styles.exerciseContainer}>
-                <View style={styles.exerciseTextContainer}>
-                  <Text style={styles.modalTitleText}>
-                    {sampleExercises[0].name}
-                  </Text>
-                  {/* Map through sets array */}
-                  {sampleExercises[0].sets.map((set, index) => (
-                    <View key={set.repId}>
-                      <Text style={styles.modalExerciseText}>
-                        {index + 1}: {set.weight} lb for {set.reps} reps
-                      </Text>
-                    </View>
-                  ))}
-                </View>
-
-                <View style={styles.exerciseGraph}>
-                  <View style={styles.percentileWidget}>
-                    <Text style={styles.percentileWidgetValue}>Top 35%</Text>
-                  </View>
-                  <View style={styles.chartWrapper}>
-                    <LineChart
-                      data={progressionData}
-                      adjustToWidth
-                      // set increment val
-                      stepValue={20}
-                      // set num of section
-                      width={wp("50%")}
-                      height={hp("15%")}
-                      yAxisOffset={50}
-                      yAxisColor={Colors.textSecondary}
-                      xAxisColor={Colors.textSecondary}
-                      //   hideYAxisText
-                      noOfSections={5}
-                      color={Colors.primary}
-                      dataPointsColor={Colors.primary}
-                      dataPointsRadius={2}
-                    />
-                  </View>
-                </View>
+              <Image
+                source={{
+                  uri: "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Alternate_Incline_Dumbbell_Curl/0.jpg",
+                }}
+                style={styles.exerciseImg}
+                resizeMode="contain"
+              />
+              <View style={styles.modalExerciseContainer}>
+                <Text style={styles.modalTitleText}>
+                  Incline Dumbell Curl
+                </Text>
+                <Text style={styles.modalExerciseText}>
+                  <Text style={styles.boldText}>Primary Muscle Group:</Text>{" "}
+                  Lorem ipsum dolor sit, amet consectetur adipisicing elit.
+                  Earum, tempora!
+                </Text>
+                <Text style={styles.modalExerciseText}>
+                  <Text style={styles.boldText}>Secondary Muscle Group:</Text>{" "}
+                  Lorem ipsum dolor sit amet consectetur adipisicing elit. Sed
+                  aspernatur temporibus magni quia iure facere?
+                </Text>
+                <Text style={styles.modalExerciseDescription}>
+                  <Text style={styles.boldText}>Instructions:</Text> Lorem,
+                  ipsum dolor sit amet consectetur adipisicing elit. Neque
+                  incidunt tempora facilis veritatis illo doloribus, soluta
+                  dolore ratione enim nihil, a adipisci maxime nesciunt veniam
+                  rem alias. Molestiae libero, sunt non assumenda, nostrum
+                  possimus explicabo rem velit, in maxime mollitia harum quidem?
+                  Suscipit, animi quibusdam? Consectetur numquam quos
+                  necessitatibus culpa.
+                </Text>
               </View>
 
               <View style={styles.modalButtonContainer}>
@@ -417,7 +426,7 @@ export default function HistoryScreen() {
                 />
               )}
               pointerConfig={{
-                autoAdjustPointerLabelPosition: true, 
+                autoAdjustPointerLabelPosition: true,
                 pointerColor: Colors.primary,
                 pointerLabelComponent: (items: any) => {
                   return (
@@ -467,7 +476,10 @@ export default function HistoryScreen() {
           <Text style={styles.listTitle}>Recent Workouts</Text>
 
           <FlatList
-            data={recentWorkouts}
+            data={
+              // See if the var is tru if it is use full list otherwise use 3 item in list
+              showAllWorkout ? recentWorkouts : recentWorkouts.slice(0, 3)
+            }
             scrollEnabled={false}
             renderItem={({ item: workout }) => (
               <View key={workout.id}>
@@ -487,15 +499,29 @@ export default function HistoryScreen() {
                 <View style={styles.activityDivider} />
               </View>
             )}
-            // contentContainerStyle={styles.messageContainer}
           />
         </View>
-        {/* Past exercises list */}
 
+        {/* if list count is longer then 3 show toggle otherwise nothing */}
+        {recentWorkouts.length > 3 ? (
+          <Pressable
+            style={styles.toggleButton}
+            onPress={() => setShowAllWorkout((prev) => !prev)}
+          >
+            <Text style={styles.toggleButtonText}>
+              {showAllWorkout ? "Show Less" : "Show All"}
+            </Text>
+          </Pressable>
+        ) : null}
+
+        {/* Past exercises list */}
         <View style={styles.listContainer}>
           <Text style={styles.listTitle}>Past Exercises</Text>
           <FlatList
-            data={pastExercises}
+            data={
+              // See if the var is tru if it is use full list otherwise use 3 item in list
+              showAllPastExercises ? pastExercises : pastExercises.slice(0, 3)
+            }
             scrollEnabled={false}
             renderItem={({ item: exercise }) => (
               <View key={exercise.id}>
@@ -512,8 +538,19 @@ export default function HistoryScreen() {
                 <View style={styles.activityDivider} />
               </View>
             )}
-            // contentContainerStyle={styles.messageContainer}
           />
+
+          {/* if list count is longer then 3 show toggle otherwise nothing */}
+          {pastExercises.length > 3 ? (
+            <Pressable
+              style={styles.toggleButton}
+              onPress={() => setShowAllPastExercises((prev) => !prev)}
+            >
+              <Text style={styles.toggleButtonText}>
+                {showAllPastExercises ? "Show Less" : "Show All"}
+              </Text>
+            </Pressable>
+          ) : null}
         </View>
       </ScrollView>
 
@@ -845,6 +882,20 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     color: Colors.textPrimary,
   },
+
+  // list show more btn
+
+  toggleButton: {
+    paddingVertical: Layout.spacingMd,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: Layout.spacingSm,
+  },
+  toggleButtonText: {
+    color: Colors.primary,
+    fontSize: 14,
+    fontWeight: "600",
+  },
   // modal
   centeredView: {
     flex: 1,
@@ -896,49 +947,31 @@ const styles = StyleSheet.create({
   },
 
   // exercise container within modal
-  exerciseContainer: {
-    flexDirection: "column",
-    height: hp("35%"),
-  },
-  exerciseTextContainer: {
-    // flex: 5,
-    margin: 20,
-    marginRight: 10,
-    marginLeft: wp("12%"),
+  modalExerciseContainer: {
+    marginBottom: 10,
   },
   modalTitleText: {
     color: Colors.textPrimary,
     fontSize: wp("5%"),
     fontWeight: "700",
+    marginBottom: 10,
   },
   modalExerciseText: {
     color: Colors.textPrimary,
     fontSize: wp("3%"),
+    marginBottom: 5,
   },
-  exerciseGraph: {
-    // flex: 8,
-    justifyContent: "center",
-    alignItems: "center",
-    // width:"50%",
+  modalExerciseDescription: {
+    color: Colors.textPrimary,
+    fontSize: wp("3%"),
+    marginBottom: 15,
   },
-
-  percentileWidget: {
-    position: "absolute",
-    top: -20,
-    right: 0,
-    zIndex: 10,
-    backgroundColor: Colors.primaryLight,
-    borderRadius: 12,
-    paddingHorizontal: 5,
-    paddingVertical: 4,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    alignItems: "center",
-    marginTop: 5,
-  },
-  percentileWidgetValue: {
-    fontSize: 13,
+  boldText: {
     fontWeight: "700",
-    color: Colors.primary,
+    color: Colors.textPrimary,
+  },
+  exerciseImg: {
+    width: 300,
+    height: 300,
   },
 });
