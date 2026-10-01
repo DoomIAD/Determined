@@ -4,7 +4,7 @@ import { Stack } from "expo-router";
 
 // SQLite imports
 import { useEffect } from "react";
-import { cloudDatabase, initializeDatabase, resetDatabase } from "../db/schema";
+import { cloudDatabase, initializeDatabase, populateDatabase, resetDatabase } from "../db/schema";
 
 
 export default function RootLayout() {
@@ -13,6 +13,7 @@ export default function RootLayout() {
     resetDatabase();
     cloudDatabase();
     initializeDatabase();
+    populateDatabase();
   }, []);
   return (
     <Stack

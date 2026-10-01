@@ -14,6 +14,7 @@ export async function resetDatabase() {
         DROP TABLE IF EXISTS workouts;
         DROP TABLE IF EXISTS settings;
         DROP TABLE IF EXISTS user_attributes;
+        DROP TABLE IF EXISTS users;
 
         PRAGMA foreign_keys = ON;
     `);
@@ -40,7 +41,7 @@ export async function cloudDatabase() {
             weight REAL, 
             gender TEXT, 
             
-            created_at TEXT NOT NULL DEFAULT
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         );
     `);
 }
@@ -64,18 +65,12 @@ export async function initializeDatabase() {
         );
 
         CREATE TABLE IF NOT EXISTS settings (
-            user_id INTEGER PRIMARY KEY,
-
-            units TEXT NOT NULL DEFAULT 'metric',
-            theme TEXT NOT NULL DEFAULT 'light',
-            watch INTEGER NOT NULL DEFAULT 1,
-            cloud INTEGER NOT NULL DEFAULT 1,
-            widgets INTEGER NOT NULL DEFAULT 11111,
-            notifications INTEGER NOT NULL DEFAULT 111,
-
-            FOREIGN KEY (user_id)
-                REFERENCES user_attributes(user_id)
-                ON DELETE CASCADE
+            units TEXT,
+            theme TEXT,
+            watch INTEGER,
+            cloud INTEGER,
+            widgets INTEGER,
+            notifications INTEGER
         );
 
         CREATE TABLE IF NOT EXISTS workouts (
@@ -155,4 +150,75 @@ export async function initializeDatabase() {
                 ON DELETE CASCADE
         );
     `);
+}
+
+export async function populateDatabase() {
+    const db = await dbPromise;
+    await db.execAsync(`
+
+        INSERT INTO exercises (
+            name,
+            muscle_group,
+            equipment,
+            instructions
+            )
+        VALUES (
+            'Bench Press',
+            'Chest',
+            'Barbell',
+            'Lie down and push the bar'
+        );
+
+        INSERT INTO exercises (
+            name,
+            muscle_group,
+            equipment,
+            instructions
+        )
+        VALUES (
+            'Squat',
+            'Legs',
+            'Barbell',
+            'Bend your knees and stand'
+        );
+
+        INSERT INTO users (
+            email,
+            password,
+            display_name,
+            height_cm,
+            weight,
+            gender
+        )
+        VALUES (
+            'fake@example.com',
+            'password',
+            'FakeUser',
+            170.5,
+            65.0,
+            'male'
+        );
+
+        INSERT INTO settings (
+            units,
+            theme,
+            watch,
+            cloud,
+            widgets,
+            notifications
+        )
+        VALUES (
+            'metric',
+            'light',
+            1,
+            1,
+            11111,
+            111
+        );
+
+        INSERT OR IGNORE INTO user_attributes (user_id)
+            VALUES (1);
+
+    `);
+
 }

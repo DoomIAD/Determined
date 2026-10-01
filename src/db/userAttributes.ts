@@ -1,11 +1,13 @@
 import { dbPromise } from "./database";
 
 export type UserAttributes = {
+    user_id: number;
     birthdate: string | null;
     gender: "male" | "female" | "other" | null;
-    height: number | null;
+    height_cm: number | null;
     neck_circumference: number | null;
     waist_circumference: number | null;
+    goal_weight: number | null;
 };
 
 export async function getUserAttributes(): Promise<UserAttributes | null> {
@@ -18,32 +20,51 @@ export async function getUserAttributes(): Promise<UserAttributes | null> {
     return attributes ?? null;
 }
 
-export async function setUserAttributes(
-    birthdate: Date,
-    gender: "male" | "female" | "other",
-    height: number,
-    neckCircumference: number,
-    waistCircumference: number
+// Saves the user ID from the cloud users table
+export async function setUserId(userId: number): Promise<void> {
+    const db = await dbPromise;
+
+    await db.runAsync(
+        `UPDATE user_attributes
+         SET user_id = ?`,
+        userId
+    );
+}
+
+// Update attributes for the profile_attributes screen
+export async function updateUserAttributes(
+    birthdate: Date | null,
+    gender: "male" | "female" | "other" | null,
+    heightCm: number | null,
+    neckCircumference: number | null,
+    waistCircumference: number | null
 ): Promise<void> {
     const db = await dbPromise;
 
-    // This app only supports one local user.
-    await db.runAsync("DELETE FROM user_attributes");
+    await db.runAsync(
+        `UPDATE user_attributes
+         SET birthdate = ?,
+             gender = ?,
+             height_cm = ?,
+             neck_circumference = ?,
+             waist_circumference = ?`,
+        birthdate?.toISOString() ?? null,
+        gender ?? null,
+        heightCm ?? null,
+        neckCircumference ?? null,
+        waistCircumference ?? null
+    );
+}
+
+// Updates goal weight
+export async function updateGoalWeight(
+    goalWeight: number
+): Promise<void> {
+    const db = await dbPromise;
 
     await db.runAsync(
-        `INSERT INTO user_attributes
-            (
-                birthdate,
-                gender,
-                height,
-                neck_circumference,
-                waist_circumference
-            )
-            VALUES (?, ?, ?, ?, ?)`,
-        birthdate.toISOString(),
-        gender,
-        height,
-        neckCircumference,
-        waistCircumference
+        `UPDATE user_attributes
+         SET goal_weight = ?`,
+        goalWeight
     );
 }
