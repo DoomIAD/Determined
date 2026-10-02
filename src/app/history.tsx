@@ -76,6 +76,9 @@ export default function HistoryScreen() {
   const [selectedExercise, setSelectedExercise] = useState<PastExercise | null>(null);
   const [exerciseSets, setExerciseSets] = useState<WorkoutSet[]>([]);
 
+  const [weightChartWidth, setWeightChartWidth] = useState(0);
+  const Y_AXIS_LABEL_WIDTH = 40;
+
   const workoutCount = 12;
   const daysActiveInWeek = 5;
 
@@ -389,9 +392,6 @@ export default function HistoryScreen() {
                 <FormInput
                   label="Current Weight"
                   placeholder="Enter weight"
-                  value={
-                    placeholderWeight === 0 ? "" : String(placeholderWeight)
-                  }
                   onChangeText={(text) => {
                     const num = parseFloat(text);
                     setPlaceholderWeight(isNaN(num) ? 0 : num);
@@ -492,9 +492,10 @@ export default function HistoryScreen() {
           </View>
 
           {/* Chart Container with goal overlayed on top*/}
-          <View style={styles.chartWrapper}>
-            {/* Goal Weight Overlay Badge */}
-
+          <View
+            style={[styles.chartWrapper]}
+            onLayout={(event) => setWeightChartWidth(event.nativeEvent.layout.width)}
+          >
             <Pressable
               style={styles.goalWidget}
               onPress={() => {
@@ -509,49 +510,54 @@ export default function HistoryScreen() {
               </Text>
             </Pressable>
 
-            <LineChart
-              data={weightData}
-              adjustToWidth
-              initialSpacing={10}
-              endSpacing={10}
-              spacing={35}
-              yAxisOffset={weightYAxis.min}
-              maxValue={weightYAxis.max - weightYAxis.min}
-              noOfSections={5}
-              color={Colors.primary}
-              dataPointsColor={Colors.primary}
-              dataPointsRadius={2}
-              customDataPoint={() => (
-                <View
-                  style={{
-                    width: 8,
-                    height: 8,
-                    borderRadius: 4,
-                    backgroundColor: Colors.primary,
-                    borderWidth: 2,
-                    borderColor: "white",
-                  }}
-                />
-              )}
-              pointerConfig={{
-                autoAdjustPointerLabelPosition: true,
-                pointerColor: Colors.primary,
-                pointerLabelComponent: (items: any) => (
-                  <View style={styles.chartPointerContainer}>
-                    <Text style={styles.chartPointerText}>
-                      {items[0].value.toFixed(1)} kg
-                    </Text>
-                  </View>
-                ),
-              }}
-            />
+            {weightChartWidth > 0 && (
+                <LineChart
+                width={weightChartWidth - 50}
+                yAxisLabelWidth={35}
+                adjustToWidth
+                data={weightData}
+                disableScroll
+                initialSpacing={10}
+                endSpacing={10}
+                yAxisOffset={weightYAxis.min}
+                maxValue={weightYAxis.max - weightYAxis.min}
+                noOfSections={5}
+                color={Colors.primary}
+                dataPointsColor={Colors.primary}
+                dataPointsRadius={2}
+                customDataPoint={() => (
+                  <View
+                    style={{
+                      width: 8,
+                      height: 8,
+                      borderRadius: 4,
+                      backgroundColor: Colors.primary,
+                      borderWidth: 2,
+                      borderColor: "white",
+                    }}
+                  />
+                )}
+                pointerConfig={{
+                  autoAdjustPointerLabelPosition: true,
+                  pointerColor: Colors.primary,
+                  pointerLabelComponent: (items: any) => (
+                    <View style={styles.chartPointerContainer}>
+                      <Text style={styles.chartPointerText}>
+                        {items[0].value.toFixed(1)} kg
+                      </Text>
+                    </View>
+                  ),
+                }}
+              />
+            )}
 
-            {/* log weight btn */}
             <Pressable
               style={styles.primaryAction}
               onPress={() => setLogWeightModalVisible(true)}
             >
-              <Text style={styles.primaryActionText}>Log Today's Weight</Text>
+              <Text style={styles.primaryActionText}>
+                Log Today's Weight
+              </Text>
             </Pressable>
           </View>
 
@@ -897,8 +903,8 @@ const styles = StyleSheet.create({
   chartWrapper: {
     position: "relative",
     width: "100%",
-    marginRight: 20,
-    overflow: "hidden",
+    alignSelf: "stretch",
+    overflow: "visible",
   },
   goalWidget: {
     position: "absolute",
