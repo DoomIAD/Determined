@@ -4,6 +4,8 @@ import { router } from "expo-router";
 import { getGoalWeight, getUserId, updateGoalWeight } from "@/db/userAttributes";
 import { getMostRecentWeight, getWeightHistory, setWeight, type WeightEntry } from "@/db/weight_entries";
 import {
+    getActiveDaysLast7,
+    getCompletedWorkoutCount,
     getExerciseProgression,
     getExerciseSets,
     getPastExercises,
@@ -79,8 +81,9 @@ export default function HistoryScreen() {
   const [weightChartWidth, setWeightChartWidth] = useState(0);
   const Y_AXIS_LABEL_WIDTH = 40;
 
-  const workoutCount = 12;
-  const daysActiveInWeek = 5;
+  // replaces: const workoutCount = 12; const daysActiveInWeek = 5;
+  const [workoutCount, setWorkoutCount] = useState(0);
+  const [daysActiveInWeek, setDaysActiveInWeek] = useState(0);
 
   //--------------------------------------------------------------------
   // Pulls values from DB and places into above
@@ -104,16 +107,14 @@ export default function HistoryScreen() {
 
           // Workout history
           const workouts = await getRecentWorkouts(10);
-          console.log("Recent workouts:", workouts);
-          console.log(
-            "Recent workout IDs:",
-            workouts.map((workout) => workout.id)
-          );
 
           setRecentWorkouts(workouts);
 
           const exercises = await getPastExercises(10);
           setPastExercises(exercises);
+
+          setWorkoutCount(await getCompletedWorkoutCount());
+          setDaysActiveInWeek(await getActiveDaysLast7());
       }
 
       loadHistory();

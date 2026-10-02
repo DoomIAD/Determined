@@ -161,6 +161,10 @@ export async function getExerciseSets(
     );
 }
 
+// workouts are reusable templates (e.g. "Push Day"), and every time one is
+// performed new rows are added to workout_sets under the same workout_id.
+// There is no session table, so a session is identified by the calendar day
+// of completed_at. This returns the sets from the most recent session only.
 export async function getWorkoutExerciseDetails(
     workoutId: number
 ): Promise<WorkoutExerciseDetail[]> {
@@ -181,9 +185,70 @@ export async function getWorkoutExerciseDetails(
         LEFT JOIN workout_sets ws
             ON ws.workout_id = we.workout_id
             AND ws.exercise_id = we.exercise_id
+            AND DATE(ws.completed_at) = (
+                SELECT DATE(MAX(latest.completed_at))
+                FROM workout_sets latest
+                WHERE latest.workout_id = we.workout_id
+            )
         WHERE we.workout_id = ?
         ORDER BY e.name, ws.workout_set_id
         `,
         workoutId
     );
+}
+
+export async function getWorkoutName(
+    workoutId: number
+): Promise<string | null> {
+    const db = await dbPromise;
+
+    const row = await db.getFirstAsync<{ name: string }>(
+        `
+        SELECT name
+        FROM workouts
+        WHERE workout_id = ?
+        `,
+        workoutId
+    );
+
+    return row?.name ?? null;
+}
+
+// There is no session table, so a completed workout is one workout_id
+// performed on one calendar day (same definition the detail screen uses).
+export async function getCompletedWorkoutCount(): Promise<number> {
+    const db = await dbPromise;
+
+    const row = await db.getFirstAsync<{ count: number }>(
+        `
+        SELECT COUNT(*) AS count
+        FROM (
+            SELECT DISTINCT
+                workout_id,
+                DATE(completed_at) AS day
+            FROM workout_sets
+            WHERE completed_at IS NOT NULL
+        )
+        `
+    );
+
+    return row?.count ?? 0;
+}
+
+// Number of distinct days with at least one logged set in the last 7 days
+// (today and the 6 days before it), so the result is always 0-7.
+export async function getActiveDaysLast7(): Promise<number> {
+    const db = await dbPromise;
+
+    const row = await db.getFirstAsync<{ count: number }>(
+        `
+        SELECT COUNT(DISTINCT DATE(completed_at)) AS count
+        FROM workout_sets
+        WHERE completed_at IS NOT NULL
+          AND DATE(completed_at) >= DATE('now', 'localtime', '-6 days')
+          AND DATE(completed_at) <= DATE('now', 'localtime')
+        `
+    );
+
+    return row?.count ?? 0;
 }

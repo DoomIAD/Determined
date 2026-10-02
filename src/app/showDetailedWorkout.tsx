@@ -1,7 +1,8 @@
 import { Colors } from "@/constants/Colors";
 import {
-    WorkoutExerciseDetail,
     getWorkoutExerciseDetails,
+    getWorkoutName,
+    type WorkoutExerciseDetail,
 } from "@/db/workoutSets";
 import { faCircleArrowLeft } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
@@ -21,12 +22,119 @@ import {
 } from "react-native-responsive-screen";
 import { Layout } from "../constants/Layout";
 
+// --------------------------------------------------------------------------
+// Chart helpers (y-axis logic matches the progression modal in history.tsx)
+// --------------------------------------------------------------------------
+
+// One point per set done in THIS workout, labelled with the set number.
+// Sets without a weight (bodyweight) can't be plotted, so they are skipped.
+const buildSetData = (sets: WorkoutExerciseDetail[]) =>
+  sets.flatMap((set, index) =>
+    set.weight !== null
+      ? [{ value: set.weight, label: String(index + 1) }]
+      : []
+  );
+
+const getYAxisBounds = (values: number[]) => {
+  if (values.length === 0) {
+    return { min: 0, max: 10 };
+  }
+
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+
+  // Add 2 below the minimum and 2 above the maximum
+  return {
+    min: min - 2,
+    max: max + 2,
+  };
+};
+
+// --------------------------------------------------------------------------
+// One exercise card: the sets done in this workout + a chart of those sets
+// --------------------------------------------------------------------------
+
+type ExerciseCardProps = {
+  sets: WorkoutExerciseDetail[];
+};
+
+function ExerciseCard({ sets }: ExerciseCardProps) {
+  const firstSet = sets[0];
+
+  // getWorkoutExerciseDetails LEFT JOINs workout_sets, so an exercise with no
+  // logged sets comes back as one row with null set columns. Ignore those.
+  const loggedSets = sets.filter((set) => set.workout_set_id !== null);
+  const setData = buildSetData(loggedSets);
+  const yAxis = getYAxisBounds(setData.map((item) => item.value));
+
+  return (
+    <View style={styles.exerciseContainer}>
+      {/* Exercise information */}
+      <View style={styles.exerciseTextContainer}>
+        <Text style={styles.exerciseTitleText}>{firstSet.exercise_name}</Text>
+
+        {loggedSets.length > 0 ? (
+          loggedSets.map((set, index) => (
+            <View key={set.workout_set_id} style={styles.setRow}>
+              <Text style={styles.exerciseText}>
+                {index + 1}:{" "}
+                {set.weight !== null ? `${set.weight} kg` : "Bodyweight"} ×{" "}
+                {set.reps ?? "-"} reps
+              </Text>
+            </View>
+          ))
+        ) : (
+          <Text style={styles.exerciseText}>No sets logged.</Text>
+        )}
+      </View>
+
+      {/* Exercise graph */}
+      <View style={styles.exerciseGraph}>
+        <View style={styles.percentileWidget}>
+          {/* Placeholder until percentile data exists */}
+          <Text style={styles.percentileWidgetValue}>Top 35%</Text>
+        </View>
+
+        <View style={styles.chartWrapper}>
+          {setData.length > 0 ? (
+            <LineChart
+              data={setData}
+              adjustToWidth
+              width={wp("50%")}
+              height={hp("15%")}
+              yAxisOffset={yAxis.min}
+              maxValue={yAxis.max - yAxis.min}
+              yAxisColor={Colors.textSecondary}
+              xAxisColor={Colors.textSecondary}
+              xAxisLabelTextStyle={{
+                color: Colors.textSecondary,
+                fontSize: 10,
+              }}
+              noOfSections={5}
+              color={Colors.primary}
+              dataPointsColor={Colors.primary}
+              dataPointsRadius={2}
+            />
+          ) : (
+            <Text style={styles.emptyChartText}>
+              No weight logged for this workout.
+            </Text>
+          )}
+        </View>
+      </View>
+    </View>
+  );
+}
+
+// --------------------------------------------------------------------------
+
 export default function ShowDetailedWorkoutScreen() {
   const { workoutId } = useLocalSearchParams<{
     workoutId?: string;
   }>();
 
   const [exercises, setExercises] = useState<WorkoutExerciseDetail[]>([]);
+  const [workoutName, setWorkoutName] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -45,13 +153,13 @@ export default function ShowDetailedWorkoutScreen() {
           return;
         }
 
-        console.log("Loading workout:", id);
-
-        const data = await getWorkoutExerciseDetails(id);
-
-        console.log("Workout details:", data);
+        const [data, name] = await Promise.all([
+          getWorkoutExerciseDetails(id),
+          getWorkoutName(id),
+        ]);
 
         setExercises(data);
+        setWorkoutName(name);
       } catch (error) {
         console.error("Failed to load workout:", error);
       } finally {
@@ -96,20 +204,6 @@ export default function ShowDetailedWorkoutScreen() {
 
   const exerciseGroups = Object.values(groupedExercises);
 
-  // Placeholder progression data for now.
-  // This can later be replaced with data from getExerciseProgression().
-  const progressionData = [
-    { value: 65, date: "1 May 2026" },
-    { value: 75, date: "20 May 2026" },
-    { value: 95, date: "10 Jun 2026" },
-    { value: 110, date: "1 Jul 2026" },
-    { value: 115, date: "20 Jul 2026" },
-    { value: 120, date: "12 Aug 2026" },
-    { value: 125, date: "1 Sep 2026" },
-    { value: 127.5, date: "22 Sep 2026" },
-    { value: 130, date: "15 Oct 2026" },
-  ];
-
   return (
     <View style={styles.container}>
       <ScrollView
@@ -136,9 +230,7 @@ export default function ShowDetailedWorkoutScreen() {
           <View>
             <Text style={styles.greeting}>Workout</Text>
 
-            <Text style={styles.title}>
-              {workoutId ? `Workout #${workoutId}` : "Workout"}
-            </Text>
+            <Text style={styles.title}>{workoutName ?? "Workout"}</Text>
           </View>
         </View>
 
@@ -152,9 +244,7 @@ export default function ShowDetailedWorkoutScreen() {
         {/* No workout ID */}
         {!loading && !workoutId && (
           <View style={styles.messageContainer}>
-            <Text style={styles.messageText}>
-              No workout was selected.
-            </Text>
+            <Text style={styles.messageText}>No workout was selected.</Text>
           </View>
         )}
 
@@ -170,67 +260,12 @@ export default function ShowDetailedWorkoutScreen() {
         {/* Exercises */}
         {!loading && exerciseGroups.length > 0 && (
           <View style={styles.exerciseList}>
-            {exerciseGroups.map((exerciseSets) => {
-              const firstSet = exerciseSets[0];
-
-              return (
-                <View
-                  key={firstSet.exercise_id}
-                  style={styles.exerciseContainer}
-                >
-                  {/* Exercise information */}
-                  <View style={styles.exerciseTextContainer}>
-                    <Text style={styles.exerciseTitleText}>
-                      {firstSet.exercise_name}
-                    </Text>
-
-                    {exerciseSets.map((set, index) => (
-                      <View
-                        key={set.workout_set_id}
-                        style={styles.setRow}
-                      >
-                        <Text style={styles.exerciseText}>
-                          {index + 1}:{" "}
-                          {set.weight !== null
-                            ? `${set.weight} lb`
-                            : "Bodyweight"}{" "}
-                          for{" "}
-                          {set.reps !== null
-                            ? `${set.reps} reps`
-                            : "- reps"}
-                        </Text>
-                      </View>
-                    ))}
-                  </View>
-
-                  {/* Exercise graph */}
-                  <View style={styles.exerciseGraph}>
-                    <View style={styles.percentileWidget}>
-                      <Text style={styles.percentileWidgetValue}>
-                        Top 35%
-                      </Text>
-                    </View>
-
-                    <View style={styles.chartWrapper}>
-                      <LineChart
-                        data={progressionData}
-                        adjustToWidth
-                        stepValue={20}
-                        width={100}
-                        height={100}
-                        yAxisOffset={50}
-                        yAxisColor={Colors.textSecondary}
-                        xAxisColor={Colors.textSecondary}
-                        noOfSections={5}
-                        color={Colors.primary}
-                        dataPointsColor={Colors.primary}
-                        dataPointsRadius={2}
-                      />
-                    </View>
-                  </View>
-                </View>
-              );
-            })}
+            {exerciseGroups.map((exerciseSets) => (
+              <ExerciseCard
+                key={exerciseSets[0].exercise_id}
+                sets={exerciseSets}
+              />
+            ))}
           </View>
         )}
       </ScrollView>
@@ -292,39 +327,28 @@ const styles = StyleSheet.create({
     flexDirection: "column",
   },
 
+  // Exercise card: laid out like the progression modal in history.tsx
+  // (text on top, chart underneath, percentile badge in the top-right).
   exerciseContainer: {
-    flexDirection: "row",
-    minHeight: hp("20%"),
+    flexDirection: "column",
+    backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "#e5e7eb",
-    borderRadius: 10,
+    borderColor: Colors.border,
+    borderRadius: 16,
     marginBottom: 20,
-    paddingBottom: 10,
+    paddingBottom: 20,
   },
 
   exerciseTextContainer: {
-    flex: 5,
-    margin: 10,
-    marginRight: 0,
-    paddingRight: 0,
-  },
-
-  exerciseGraph: {
-    flex: 5,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-
-  chartWrapper: {
-    marginRight: 60,
-    marginTop: 40,
+    margin: 20,
+    marginRight: 10,
+    marginLeft: wp("12%"),
   },
 
   exerciseTitleText: {
     color: Colors.textPrimary,
-    fontSize: wp("6%"),
+    fontSize: wp("5%"),
     fontWeight: "700",
-    marginBottom: 8,
   },
 
   setRow: {
@@ -336,17 +360,31 @@ const styles = StyleSheet.create({
     fontSize: wp("3%"),
   },
 
+  exerciseGraph: {
+    justifyContent: "center",
+    alignItems: "center",
+  },
+
+  chartWrapper: {
+    alignItems: "center",
+    overflow: "visible",
+  },
+
+  emptyChartText: {
+    color: Colors.textSecondary,
+  },
+
   percentileWidget: {
     position: "absolute",
-    top: 0,
-    right: 5,
+    top: -20,
+    right: 18,
     zIndex: 10,
-    backgroundColor: "#f3e7ff",
+    backgroundColor: Colors.primaryLight,
     borderRadius: 12,
     paddingHorizontal: 5,
     paddingVertical: 4,
     borderWidth: 1,
-    borderColor: "#e5e7eb",
+    borderColor: Colors.border,
     alignItems: "center",
     marginTop: 5,
   },
