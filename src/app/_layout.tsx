@@ -4,16 +4,19 @@ import { Stack } from "expo-router";
 
 // SQLite imports
 import { useEffect } from "react";
-import { cloudDatabase, initializeDatabase, populateDatabase, resetDatabase } from "../db/schema";
+import { initializeDatabase, populateDatabase, resetDatabase } from "../db/schema";
 
 
 export default function RootLayout() {
   // Initializes the DB on app startup
   useEffect(() => {
-    resetDatabase();
-    cloudDatabase();
-    initializeDatabase();
-    populateDatabase();
+      async function initializeApp() {
+          await resetDatabase();
+          await initializeDatabase();
+          await populateDatabase();
+      }
+
+      initializeApp();
   }, []);
   return (
     <Stack

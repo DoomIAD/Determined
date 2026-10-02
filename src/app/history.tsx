@@ -3,6 +3,16 @@ import { router } from "expo-router";
 
 import { getGoalWeight, getUserId, updateGoalWeight } from "@/db/userAttributes";
 import { getMostRecentWeight, getWeightHistory, setWeight, type WeightEntry } from "@/db/weight_entries";
+import {
+    getExerciseProgression,
+    getExerciseSets,
+    getPastExercises,
+    getRecentWorkouts,
+    type ExerciseProgression,
+    type PastExercise,
+    type RecentWorkout,
+    type WorkoutSet,
+} from "@/db/workoutSets";
 import { faCalendar, faDumbbell } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { useEffect, useState } from "react";
@@ -59,40 +69,61 @@ export default function HistoryScreen() {
   const [weightHistory, setWeightHistory] = useState<WeightEntry[]>([]);
   const [placeholderWeight, setPlaceholderWeight] = useState<number>(154);
 
+  // workoutSet related variables for sql
+  const [recentWorkouts, setRecentWorkouts] = useState<RecentWorkout[]>([]);
+  const [pastExercises, setPastExercises] = useState<PastExercise[]>([]);
+  const [exerciseProgression, setExerciseProgression] = useState<ExerciseProgression[]>([]);
+  const [selectedExercise, setSelectedExercise] = useState<PastExercise | null>(null);
+  const [exerciseSets, setExerciseSets] = useState<WorkoutSet[]>([]);
+
   const workoutCount = 12;
   const daysActiveInWeek = 5;
 
   //--------------------------------------------------------------------
-    // Pulls values from DB and places into above
-    useEffect(() => {
-      async function loadWeightHistory() {
-        // Needed as a key
-        const userId = await getUserId();
-        if (userId === null) {
-          return;
-        }
+  // Pulls values from DB and places into above
+  useEffect(() => {
+      async function loadHistory() {
+          const userId = await getUserId();
 
-        const goalWeight = await getGoalWeight();
-        setWeightGoal(goalWeight);
+          if (userId === null) {
+              return;
+          }
 
-        const history = await getWeightHistory(userId);
-        setWeightHistory(history);
+          // Weight
+          const goalWeight = await getGoalWeight();
+          setWeightGoal(goalWeight);
 
-        const current = await getMostRecentWeight(userId);
-        setCurrentWeight(current);
+          const history = await getWeightHistory(userId);
+          setWeightHistory(history);
+
+          const current = await getMostRecentWeight(userId);
+          setCurrentWeight(current);
+
+          // Workout history
+          const workouts = await getRecentWorkouts(10);
+          console.log("Recent workouts:", workouts);
+          console.log(
+            "Recent workout IDs:",
+            workouts.map((workout) => workout.id)
+          );
+
+          setRecentWorkouts(workouts);
+
+          const exercises = await getPastExercises(10);
+          setPastExercises(exercises);
       }
 
-      loadWeightHistory();
-    }, []);
+      loadHistory();
+  }, []);
       //--------------------------------------------------------------------
-  // WIP pass workout id to next screen for future development
-  const handleDetailedWorkouts = (item: (typeof recentWorkouts)[0]) => {
-    router.push({
-      pathname: "/showDetailedWorkout",
-      params: {
-        workoutId: item.id,
-      },
-    });
+  // Actually passes
+  const handleDetailedWorkouts = (workout: RecentWorkout) => {
+      router.push({
+          pathname: "/showDetailedWorkout",
+          params: {
+              workoutId: String(workout.id),
+          },
+      });
   };
 
   // error msg function for log weight modal
@@ -129,23 +160,28 @@ export default function HistoryScreen() {
     setLogWeightModalVisible(false);
   };
 
+  const handlePastExercise = async (exercise: PastExercise) => {
+      try {
+          setSelectedExercise(exercise);
+
+          const [sets, progression] = await Promise.all([
+              getExerciseSets(exercise.id),
+              getExerciseProgression(exercise.id),
+          ]);
+
+          setExerciseSets(sets);
+          setExerciseProgression(progression);
+
+          setPastExerciseModalVisible(true);
+      } catch (error) {
+          console.error("Failed to load exercise history:", error);
+      }
+  };
+
   const handleCloseModal = () => {
     setWeightError("");
     setLogWeightModalVisible(false);
   };
-
-  // Real data
-  const sampleExercises = [
-    {
-      id: "1",
-      name: "Bench Press",
-      sets: [
-        { repId: "1", reps: 10, weight: 100 },
-        { repId: "2", reps: 8, weight: 110 },
-        { repId: "3", reps: 6, weight: 120 },
-      ],
-    },
-  ];
 
   // Function to save new goal within this screen to the attributes table
   const handleSaveGoalWeight = async () => {
@@ -166,110 +202,65 @@ export default function HistoryScreen() {
     }
   };
 
+  const handleClosePastExerciseModal = () => {
+      setPastExerciseModalVisible(false);
+      setSelectedExercise(null);
+      setExerciseSets([]);
+      setExerciseProgression([]);
+  };
+
   // Uses SQL table data now instead of placeholders
   const weightData = weightHistory.map((entry) => ({
     value: entry.weightKg,
     date: entry.recordedAt,
   }));
 
-  // for recent workouts
-  interface Workout {
-    name: string;
-    weight: number;
-    reps: number;
-  }
+  const progressionData = Object.values(
+    exerciseProgression.reduce((acc, entry) => {
+      const workoutId = String(entry.workout_id);
 
-  interface RecentWorkout {
-    id: string;
-    name: string;
-    date: string;
-    list: Workout[];
-  }
-  const [recentWorkouts] = useState<RecentWorkout[]>([
-    {
-      id: "1",
-      name: "Upper Body Hypertrophy",
-      date: "Sep 15, 2026 • 45 mins",
-      list: [
-        { name: "Bench Press", weight: 125, reps: 10 },
-        { name: "Incline Dumbbell Press", weight: 40, reps: 12 },
-        { name: "Dumbbell Flyes", weight: 25, reps: 15 },
-      ],
-    },
-    {
-      id: "2",
-      name: "Leg Day Focus",
-      date: "Sep 12, 2026 • 60 mins",
-      list: [
-        { name: "Squats", weight: 185, reps: 8 },
-        { name: "Leg Press", weight: 200, reps: 10 },
-        { name: "Lunges", weight: 30, reps: 12 },
-      ],
-    },
-    {
-      id: "3",
-      name: "Back and Biceps",
-      date: "Sep 10, 2026 • 30 mins",
-      list: [
-        { name: "Pull-Ups", weight: 0, reps: 10 },
-        { name: "Barbell Rows", weight: 95, reps: 12 },
-        { name: "Bicep Curls", weight: 25, reps: 15 },
-      ],
-    },
-  ]);
+      if (!acc[workoutId]) {
+        acc[workoutId] = {
+          value: entry.weight,
+          date: entry.completed_at ?? "",
+        };
+      } else {
+        acc[workoutId].value = Math.max(
+          acc[workoutId].value,
+          entry.weight
+        );
+      }
 
-  // for past exercise
-  interface PastExercise {
-    id: string;
-    name: string;
-    date: string;
-  }
-  const [pastExercises] = useState<PastExercise[]>([
-    {
-      id: "1",
-      name: "Bench Press",
-      date: "Sep 15, 2026",
-    },
-    {
-      id: "2",
-      name: "Squats",
-      date: "Sep 12, 2026",
-    },
-    {
-      id: "3",
-      name: "Pull-Ups",
-      date: "Sep 10, 2026",
-    },
-  ]);
+      return acc;
+    }, {} as Record<string, { value: number; date: string }>)
+  );
+
+
+  const getYAxisBounds = (values: number[]) => {
+    if (values.length === 0) {
+      return { min: 0, max: 10 };
+    }
+
+    const min = Math.min(...values);
+    const max = Math.max(...values);
+
+    // Add 5 below the minimum and 5 above the maximum
+    return {
+      min: min - 2,
+      max: max + 2,
+    };
+  };
+
+  const weightYAxis = getYAxisBounds(
+    weightData.map((item) => item.value)
+  );
+
+  const progressionYAxis = getYAxisBounds(
+    progressionData.map((item) => item.value)
+  );
 
   //   sample data for the line chart, will be replaced with api call in the future for modal
 
-  const progressionData = [
-    {
-      value: 65,
-      date: "1 May 2026",
-    },
-    { value: 75, date: "20 May 2026" },
-    {
-      value: 95,
-      date: "10 Jun 2026",
-    },
-    { value: 110, date: "1 Jul 2026" },
-    {
-      value: 115,
-      date: "20 Jul 2026",
-    },
-    { value: 120, date: "12 Aug 2026" },
-    {
-      value: 125,
-      date: "1 Sep 2026",
-    },
-    { value: 127.5, date: "22 Sep 2026" },
-    {
-      value: 130,
-      date: "15 Oct 2026",
-    },
-  ];
 
   return (
     <View style={styles.screen}>
@@ -281,58 +272,88 @@ export default function HistoryScreen() {
         showsVerticalScrollIndicator={false}
       >
         {/* modal for past exercise*/}
-        <Modal
+      <Modal
           animationType="slide"
           transparent={true}
           visible={pastExerciseModalVisible}
-          onRequestClose={() => {
-            Alert.alert("Modal has been closed.");
-            setPastExerciseModalVisible(!pastExerciseModalVisible);
-          }}
-        >
+          onRequestClose={handleClosePastExerciseModal}
+      >
           <View style={styles.centeredView}>
             <View style={styles.modalView}>
               <View style={styles.exerciseContainer}>
                 <View style={styles.exerciseTextContainer}>
-                  <Text style={styles.modalTitleText}>
-                    {sampleExercises[0].name}
-                  </Text>
-                  {/* Map through sets array */}
-                  {sampleExercises[0].sets.map((set, index) => (
-                    <View key={set.repId}>
-                      <Text style={styles.modalExerciseText}>
-                        {index + 1}: {set.weight} lb for {set.reps} reps
-                      </Text>
-                    </View>
-                  ))}
-                </View>
+                <Text style={styles.modalTitleText}>
+                    {selectedExercise?.name ?? "Exercise"}
+                </Text>
+                {/* Show only the last 3 sets */}
+                {exerciseSets
+                    // Group sets by workout
+                    .reduce((workouts, set) => {
+                        const existingWorkout = workouts.find(
+                            (workout) => workout.workout_id === set.workout_id
+                        );
 
+                        if (existingWorkout) {
+                            existingWorkout.sets.push(set);
+                        } else {
+                            workouts.push({
+                                workout_id: set.workout_id,
+                                sets: [set],
+                            });
+                        }
+
+                        return workouts;
+                    }, [] as { workout_id: number; sets: typeof exerciseSets }[])
+                    // Get the heaviest set from each workout
+                    .map((workout) => {
+                        const maxSet = workout.sets.reduce((max, set) => {
+                            if (set.weight === null) return max;
+                            if (max.weight === null) return set;
+
+                            return set.weight > max.weight ? set : max;
+                        }, workout.sets[0]);
+
+                        return maxSet;
+                    })
+                    // Last 3 workouts
+                    .slice(-3)
+                    // Most recent first
+                    .reverse()
+                    .map((set, index) => (
+                        <View key={set.workout_set_id}>
+                            <Text style={styles.modalExerciseText}>
+                                {index + 1}:{" "}
+                                {set.weight !== null
+                                    ? `${set.weight} kg`
+                                    : "Bodyweight"}{" "}
+                                × {set.reps ?? 0} reps
+                            </Text>
+                        </View>
+                    ))}
+                </View>
                 <View style={styles.exerciseGraph}>
                   <View style={styles.percentileWidget}>
                     <Text style={styles.percentileWidgetValue}>Top 35%</Text>
                   </View>
-                  {/*Chart to display weight. Autoformats based on inputs (only visible if weight exists)*/}
+                  {/*Chart to display workout progression. Autoformats based on inputs (only visible if excersise exists exists)*/}
                   <View style={styles.chartWrapper}>
-                    {weightData.length > 0 ? (
-                      <LineChart
+                    {progressionData.length > 0 ? (
+                    <LineChart
                         data={progressionData}
                         adjustToWidth
-                        // set increment val
-                        stepValue={20}
-                        // set num of section
                         width={wp("50%")}
                         height={hp("15%")}
-                        yAxisOffset={50}
+                        yAxisOffset={progressionYAxis.min}
+                        maxValue={progressionYAxis.max - progressionYAxis.min}
                         yAxisColor={Colors.textSecondary}
                         xAxisColor={Colors.textSecondary}
-                        //   hideYAxisText
                         noOfSections={5}
                         color={Colors.primary}
                         dataPointsColor={Colors.primary}
                         dataPointsRadius={2}
-                      />
+                    />
                     ) : (
-                        <Text>No weight entries yet.</Text>
+                        <Text>No progression data yet.</Text>
                     )}
                   </View>
                 </View>
@@ -340,12 +361,10 @@ export default function HistoryScreen() {
 
               <View style={styles.modalButtonContainer}>
                 <Pressable
-                  style={[styles.modalButton]}
-                  onPress={() =>
-                    setPastExerciseModalVisible(!pastExerciseModalVisible)
-                  }
+                    style={styles.modalButton}
+                    onPress={handleClosePastExerciseModal}
                 >
-                  <Text style={styles.textStyle}>Close</Text>
+                    <Text style={styles.textStyle}>Close</Text>
                 </Pressable>
               </View>
             </View>
@@ -496,33 +515,36 @@ export default function HistoryScreen() {
               initialSpacing={10}
               endSpacing={10}
               spacing={35}
+              yAxisOffset={weightYAxis.min}
+              maxValue={weightYAxis.max - weightYAxis.min}
+              noOfSections={5}
               color={Colors.primary}
               dataPointsColor={Colors.primary}
               dataPointsRadius={2}
               customDataPoint={() => (
-                  <View
-                      style={{
-                          width: 8,
-                          height: 8,
-                          borderRadius: 4,
-                          backgroundColor: Colors.primary,
-                          borderWidth: 2,
-                          borderColor: "white",
-                      }}
-                  />
+                <View
+                  style={{
+                    width: 8,
+                    height: 8,
+                    borderRadius: 4,
+                    backgroundColor: Colors.primary,
+                    borderWidth: 2,
+                    borderColor: "white",
+                  }}
+                />
               )}
               pointerConfig={{
-                  autoAdjustPointerLabelPosition: true,
-                  pointerColor: Colors.primary,
-                  pointerLabelComponent: (items: any) => (
-                      <View style={styles.chartPointerContainer}>
-                          <Text style={styles.chartPointerText}>
-                              {items[0].value.toFixed(1)} kg
-                          </Text>
-                      </View>
-                  ),
+                autoAdjustPointerLabelPosition: true,
+                pointerColor: Colors.primary,
+                pointerLabelComponent: (items: any) => (
+                  <View style={styles.chartPointerContainer}>
+                    <Text style={styles.chartPointerText}>
+                      {items[0].value.toFixed(1)} kg
+                    </Text>
+                  </View>
+                ),
               }}
-          />
+            />
 
             {/* log weight btn */}
             <Pressable
@@ -559,53 +581,63 @@ export default function HistoryScreen() {
         <View style={styles.listContainer}>
           <Text style={styles.listTitle}>Recent Workouts</Text>
 
-          <FlatList
-            data={recentWorkouts}
-            scrollEnabled={false}
-            renderItem={({ item: workout }) => (
-              <View key={workout.id}>
-                <Pressable
-                  style={styles.activityRow}
-                  onPress={() => handleDetailedWorkouts(workout)}
-                >
-                  <View>
-                    <Text style={styles.activityWorkout}>{workout.name}</Text>
-                    <Text style={styles.activityDate}>{workout.date}</Text>
-                    <Text style={styles.exerciseCount}>
-                      {workout.list.length} exercises
-                    </Text>
-                  </View>
-                  <Text style={styles.activityArrow}>›</Text>
-                </Pressable>
-                <View style={styles.activityDivider} />
-              </View>
-            )}
-            // contentContainerStyle={styles.messageContainer}
-          />
+          {recentWorkouts.map((workout) => (
+            <View key={workout.id}>
+              <Pressable
+                style={styles.activityRow}
+                onPress={() => handleDetailedWorkouts(workout)}
+              >
+                <View>
+                  <Text style={styles.activityWorkout}>
+                    {workout.name}
+                  </Text>
+
+                  <Text style={styles.activityDate}>
+                    {workout.date ?? "Not completed"}
+                  </Text>
+
+                  <Text style={styles.exerciseCount}>
+                    {workout.exerciseCount} exercises
+                  </Text>
+                </View>
+
+                <Text style={styles.activityArrow}>›</Text>
+              </Pressable>
+
+              <View style={styles.activityDivider} />
+            </View>
+          ))}
         </View>
         {/* Past exercises list */}
 
         <View style={styles.listContainer}>
           <Text style={styles.listTitle}>Past Exercises</Text>
           <FlatList
-            data={pastExercises}
-            scrollEnabled={false}
-            renderItem={({ item: exercise }) => (
-              <View key={exercise.id}>
-                <Pressable
-                  style={styles.activityRow}
-                  onPress={() => setPastExerciseModalVisible(true)}
-                >
+              data={pastExercises}
+              scrollEnabled={false}
+              keyExtractor={(item) => String(item.id)}
+              renderItem={({ item: exercise }) => (
                   <View>
-                    <Text style={styles.activityWorkout}>{exercise.name}</Text>
-                    <Text style={styles.activityDate}>{exercise.date}</Text>
+                      <Pressable
+                          style={styles.activityRow}
+                          onPress={() => handlePastExercise(exercise)}
+                      >
+                          <View>
+                              <Text style={styles.activityWorkout}>
+                                  {exercise.name}
+                              </Text>
+
+                              <Text style={styles.activityDate}>
+                                  {exercise.date}
+                              </Text>
+                          </View>
+
+                          <Text style={styles.activityArrow}>›</Text>
+                      </Pressable>
+
+                      <View style={styles.activityDivider} />
                   </View>
-                  <Text style={styles.activityArrow}>›</Text>
-                </Pressable>
-                <View style={styles.activityDivider} />
-              </View>
-            )}
-            // contentContainerStyle={styles.messageContainer}
+              )}
           />
         </View>
       </ScrollView>
