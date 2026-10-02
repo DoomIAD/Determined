@@ -68,3 +68,36 @@ export async function updateGoalWeight(
         goalWeight
     );
 }
+
+// Gets the local user's ID
+export async function getUserId(): Promise<number | null> {
+    const db = await dbPromise;
+
+    const result = await db.getFirstAsync<{ user_id: number }>(
+        "SELECT user_id FROM user_attributes LIMIT 1"
+    );
+
+    return result?.user_id ?? null;
+}
+
+// Gets goal weight
+export async function getGoalWeight(): Promise<number | null> {
+    const db = await dbPromise;
+
+    const result = await db.getFirstAsync<{ goal_weight: number }>(
+        "SELECT goal_weight FROM user_attributes LIMIT 1"
+    );
+
+    return result?.goal_weight ?? null;
+}
+
+// Sets goal weight
+export async function setGoalWeight(goal_weight: number): Promise<void> {
+    const db = await dbPromise;
+
+    await db.runAsync(
+        `UPDATE user_attributes
+         SET goal_weight = ?`,
+        goal_weight
+    );
+}

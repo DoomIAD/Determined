@@ -1,29 +1,29 @@
 // Expo Router handles navigation between application screens.
-import { Color, router } from "expo-router";
+import { router } from "expo-router";
 
+import { getGoalWeight, getUserId, updateGoalWeight } from "@/db/userAttributes";
+import { getMostRecentWeight, getWeightHistory, setWeight, type WeightEntry } from "@/db/weight_entries";
+import { faCalendar, faDumbbell } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
+import { useEffect, useState } from "react";
 import {
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-  ScrollView,
-  Modal,
-  Alert,
-  FlatList,
+    Alert,
+    FlatList,
+    Modal,
+    Pressable,
+    ScrollView,
+    StyleSheet,
+    Text,
+    View,
 } from "react-native";
-import { useState } from "react";
+import { LineChart } from "react-native-gifted-charts";
+import {
+    heightPercentageToDP as hp,
+    widthPercentageToDP as wp,
+} from "react-native-responsive-screen";
+import FormInput from "../components/forms/FormInput";
 import { Colors } from "../constants/Colors";
 import { Layout } from "../constants/Layout";
-import FormInput from "../components/forms/FormInput";
-
-import { LineChart, yAxisSides } from "react-native-gifted-charts";
-import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
-import { faDumbbell, faCalendar } from "@fortawesome/free-solid-svg-icons";
-import {
-  widthPercentageToDP as wp,
-  heightPercentageToDP as hp,
-} from "react-native-responsive-screen";
-
 // --------------------------------------------------------------------------
 
 // Placeholder for workout history and progress tracking.
@@ -49,12 +49,42 @@ export default function HistoryScreen() {
   const [pastExerciseModalVisible, setPastExerciseModalVisible] =
     useState(false);
   const [logWeightModalVisible, setLogWeightModalVisible] = useState(false);
-  const [currentWeight, setCurrentWeight] = useState<number>(154);
+
+  // New Weight related variables for the SQL connection
+  const [goalWeightModalVisible, setGoalWeightModalVisible] = useState(false);
+  const [weightGoal, setWeightGoal] = useState<number | null>(null);
+  const [newGoalWeight, setNewGoalWeight] = useState<number>(0);
+  const [goalWeightError, setGoalWeightError] = useState("");
+  const [currentWeight, setCurrentWeight] = useState<WeightEntry | null>(null);
+  const [weightHistory, setWeightHistory] = useState<WeightEntry[]>([]);
   const [placeholderWeight, setPlaceholderWeight] = useState<number>(154);
-  const weightGoal = 150;
+
   const workoutCount = 12;
   const daysActiveInWeek = 5;
 
+  //--------------------------------------------------------------------
+    // Pulls values from DB and places into above
+    useEffect(() => {
+      async function loadWeightHistory() {
+        // Needed as a key
+        const userId = await getUserId();
+        if (userId === null) {
+          return;
+        }
+
+        const goalWeight = await getGoalWeight();
+        setWeightGoal(goalWeight);
+
+        const history = await getWeightHistory(userId);
+        setWeightHistory(history);
+
+        const current = await getMostRecentWeight(userId);
+        setCurrentWeight(current);
+      }
+
+      loadWeightHistory();
+    }, []);
+      //--------------------------------------------------------------------
   // WIP pass workout id to next screen for future development
   const handleDetailedWorkouts = (item: (typeof recentWorkouts)[0]) => {
     router.push({
@@ -69,12 +99,32 @@ export default function HistoryScreen() {
   const [weightError, setWeightError] = useState<string>("");
 
   // log weight
-  const handleConfirmWeight = () => {
+  const handleConfirmWeight = async () => {
     if (placeholderWeight <= 0) {
       setWeightError("Weight must be greater than 0.");
       return;
     }
-    setCurrentWeight(placeholderWeight);
+    // gets userID (shouldn't really do much just for continuity between cloud and local)
+    const userId = await getUserId();
+    if (userId === null) {
+        setWeightError("Unable to find user.");
+        return;
+    }
+
+    const weightKg = placeholderWeight;
+
+    await setWeight({
+        userId,
+        weightKg,
+    });
+
+    // Updates SQL table with users inputed daily weight. Will replace today's weight if one has already been added
+    const history = await getWeightHistory(userId);
+    setWeightHistory(history);
+    // Gets new most recent weight (the one just entered)
+    const current = await getMostRecentWeight(userId);
+    setCurrentWeight(current);
+
     setWeightError("");
     setLogWeightModalVisible(false);
   };
@@ -84,8 +134,7 @@ export default function HistoryScreen() {
     setLogWeightModalVisible(false);
   };
 
-  // temp data to populate screen
-  // for modal text
+  // Real data
   const sampleExercises = [
     {
       id: "1",
@@ -98,43 +147,30 @@ export default function HistoryScreen() {
     },
   ];
 
-  // fake weight data for the chart
-  const weightData = [
-    {
-      value: 170,
-      date: "1 May 2026",
-      label: "1 May",
-      labelTextStyle: { color: "lightgray", width: 60 },
-    },
-    { value: 168, date: "20 May 2026" },
-    {
-      value: 166,
-      date: "10 Jun 2026",
-      label: "10 Jun",
-      labelTextStyle: { color: "lightgray", width: 60 },
-    },
-    { value: 164, date: "1 Jul 2026" },
-    {
-      value: 162,
-      date: "20 Jul 2026",
-      label: "20 Jul",
-      labelTextStyle: { color: "lightgray", width: 60 },
-    },
-    { value: 159, date: "12 Aug 2026" },
-    {
-      value: 157,
-      date: "1 Sep 2026",
-      label: "1 Sep",
-      labelTextStyle: { color: "lightgray", width: 60 },
-    },
-    { value: 154, date: "22 Sep 2026" },
-    {
-      value: 151,
-      date: "15 Oct 2026",
-      label: "15 Oct",
-      labelTextStyle: { color: "lightgray", width: 60 },
-    },
-  ];
+  // Function to save new goal within this screen to the attributes table
+  const handleSaveGoalWeight = async () => {
+    if (newGoalWeight <= 0) {
+      setGoalWeightError("Goal weight must be greater than 0.");
+      return;
+    }
+
+    try {
+      await updateGoalWeight(newGoalWeight);
+
+      setWeightGoal(newGoalWeight);
+      setGoalWeightError("");
+      setGoalWeightModalVisible(false);
+    } catch (error) {
+      console.error("Failed to save goal weight:", error);
+      setGoalWeightError("Unable to save goal weight.");
+    }
+  };
+
+  // Uses SQL table data now instead of placeholders
+  const weightData = weightHistory.map((entry) => ({
+    value: entry.weightKg,
+    date: entry.recordedAt,
+  }));
 
   // for recent workouts
   interface Workout {
@@ -275,24 +311,29 @@ export default function HistoryScreen() {
                   <View style={styles.percentileWidget}>
                     <Text style={styles.percentileWidgetValue}>Top 35%</Text>
                   </View>
+                  {/*Chart to display weight. Autoformats based on inputs (only visible if weight exists)*/}
                   <View style={styles.chartWrapper}>
-                    <LineChart
-                      data={progressionData}
-                      adjustToWidth
-                      // set increment val
-                      stepValue={20}
-                      // set num of section
-                      width={wp("50%")}
-                      height={hp("15%")}
-                      yAxisOffset={50}
-                      yAxisColor={Colors.textSecondary}
-                      xAxisColor={Colors.textSecondary}
-                      //   hideYAxisText
-                      noOfSections={5}
-                      color={Colors.primary}
-                      dataPointsColor={Colors.primary}
-                      dataPointsRadius={2}
-                    />
+                    {weightData.length > 0 ? (
+                      <LineChart
+                        data={progressionData}
+                        adjustToWidth
+                        // set increment val
+                        stepValue={20}
+                        // set num of section
+                        width={wp("50%")}
+                        height={hp("15%")}
+                        yAxisOffset={50}
+                        yAxisColor={Colors.textSecondary}
+                        xAxisColor={Colors.textSecondary}
+                        //   hideYAxisText
+                        noOfSections={5}
+                        color={Colors.primary}
+                        dataPointsColor={Colors.primary}
+                        dataPointsRadius={2}
+                      />
+                    ) : (
+                        <Text>No weight entries yet.</Text>
+                    )}
                   </View>
                 </View>
               </View>
@@ -356,6 +397,54 @@ export default function HistoryScreen() {
           </View>
         </Modal>
 
+        {/*New View modal for updating goal weight (just copied off of set weight)*/}
+        <Modal
+          animationType="slide"
+          transparent={true}
+          visible={goalWeightModalVisible}
+          onRequestClose={() => setGoalWeightModalVisible(false)}
+        >
+          <View style={styles.centeredView}>
+            <View style={styles.modalView}>
+              <Text style={styles.modalTitle}>Set Weight Goal</Text>
+
+              <View style={styles.inputContainer}>
+                <FormInput
+                  label="Target Weight"
+                  placeholder="Enter goal weight"
+                  value={
+                    newGoalWeight === 0 ? "" : String(newGoalWeight)
+                  }
+                  onChangeText={(text) => {
+                    const num = parseFloat(text);
+
+                    setNewGoalWeight(isNaN(num) ? 0 : num);
+
+                    if (goalWeightError) {
+                      setGoalWeightError("");
+                    }
+                  }}
+                  keyboardType="numeric"
+                />
+
+                {goalWeightError ? (
+                  <Text style={styles.errorText}>
+                    {goalWeightError}
+                  </Text>
+                ) : null}
+              </View>
+
+              <View style={styles.modalButtonContainer}>
+                <Pressable
+                  style={styles.modalButton}
+                  onPress={handleSaveGoalWeight}
+                >
+                  <Text style={styles.textStyle}>Save Goal</Text>
+                </Pressable>
+              </View>
+            </View>
+          </View>
+        </Modal>
         {/* -------------------------------------------------------------- */}
         {/* Header */}
 
@@ -378,58 +467,62 @@ export default function HistoryScreen() {
           {/* Title & Subtitle */}
           <View style={styles.headerContainer}>
             <Text style={styles.graphSubtitle}>Weight Progress</Text>
-            <Text style={styles.graphTitle}>{currentWeight} lbs</Text>
+            <Text style={styles.graphTitle}>
+              {currentWeight ? `${currentWeight.weightKg} kg` : "--"}
+          </Text>
           </View>
 
           {/* Chart Container with goal overlayed on top*/}
           <View style={styles.chartWrapper}>
             {/* Goal Weight Overlay Badge */}
-            <View style={styles.goalWidget}>
+
+            <Pressable
+              style={styles.goalWidget}
+              onPress={() => {
+                setNewGoalWeight(weightGoal ?? 0);
+                setGoalWeightError("");
+                setGoalWeightModalVisible(true);
+              }}
+            >
               <Text style={styles.goalWidgetLabel}>Target</Text>
-              <Text style={styles.goalWidgetValue}>{weightGoal} lbs</Text>
-            </View>
+              <Text style={styles.goalWidgetValue}>
+                {weightGoal !== null ? `${weightGoal} kg` : "--"}
+              </Text>
+            </Pressable>
 
             <LineChart
               data={weightData}
               adjustToWidth
               initialSpacing={10}
               endSpacing={10}
-              yAxisOffset={100}
-              maxValue={100}
               spacing={35}
-              // set increment val
-              stepValue={20}
-              // set num of section
-              noOfSections={5}
               color={Colors.primary}
               dataPointsColor={Colors.primary}
               dataPointsRadius={2}
               customDataPoint={() => (
-                <View
-                  style={{
-                    width: 8,
-                    height: 8,
-                    borderRadius: 4,
-                    backgroundColor: Colors.primary,
-                    borderWidth: 2,
-                    borderColor: "white",
-                  }}
-                />
+                  <View
+                      style={{
+                          width: 8,
+                          height: 8,
+                          borderRadius: 4,
+                          backgroundColor: Colors.primary,
+                          borderWidth: 2,
+                          borderColor: "white",
+                      }}
+                  />
               )}
               pointerConfig={{
-                autoAdjustPointerLabelPosition: true, 
-                pointerColor: Colors.primary,
-                pointerLabelComponent: (items: any) => {
-                  return (
-                    <View style={styles.chartPointerContainer}>
-                      <Text style={styles.chartPointerText}>
-                        {items[0].value} lbs
-                      </Text>
-                    </View>
-                  );
-                },
+                  autoAdjustPointerLabelPosition: true,
+                  pointerColor: Colors.primary,
+                  pointerLabelComponent: (items: any) => (
+                      <View style={styles.chartPointerContainer}>
+                          <Text style={styles.chartPointerText}>
+                              {items[0].value.toFixed(1)} kg
+                          </Text>
+                      </View>
+                  ),
               }}
-            />
+          />
 
             {/* log weight btn */}
             <Pressable
