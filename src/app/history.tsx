@@ -17,27 +17,11 @@ import {
     type WorkoutSet,
 } from "@/db/workoutSets";
 import { faCalendar, faDumbbell } from "@fortawesome/free-solid-svg-icons";
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-  ScrollView,
-  Modal,
-  Alert,
-  FlatList,
-  Image,
-} from "react-native";
 import { useState } from "react";
-import { Colors } from "../constants/Colors";
-import { Layout } from "../constants/Layout";
-import FormInput from "../components/forms/FormInput";
-
-import { LineChart, yAxisSides } from "react-native-gifted-charts";
-import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
-import { useEffect, useState } from "react";
 import {
     Alert,
     FlatList,
+    Image,
     Modal,
     Pressable,
     ScrollView,
@@ -45,14 +29,16 @@ import {
     Text,
     View,
 } from "react-native";
-import { LineChart } from "react-native-gifted-charts";
-import {
-    heightPercentageToDP as hp,
-    widthPercentageToDP as wp,
-} from "react-native-responsive-screen";
 import FormInput from "../components/forms/FormInput";
 import { Colors } from "../constants/Colors";
 import { Layout } from "../constants/Layout";
+
+import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
+import { useEffect } from "react";
+import { LineChart } from "react-native-gifted-charts";
+import {
+    widthPercentageToDP as wp
+} from "react-native-responsive-screen";
 // --------------------------------------------------------------------------
 
 export default function HistoryScreen() {
@@ -150,20 +136,11 @@ export default function HistoryScreen() {
               workoutId: String(workout.id),
           },
       });
+  }
 
   // set toggles to show full workout and exercise list
   const [showAllWorkout, setShowAllWorkout] = useState(false);
   const [showAllPastExercises, setShowAllPastExercises] = useState(false);
-
-  // WIP pass workout id to next screen for future development
-  const handleDetailedWorkouts = (item: (typeof recentWorkouts)[0]) => {
-    router.push({
-      pathname: "/showDetailedWorkout",
-      params: {
-        workoutId: item.id,
-      },
-    });
-  };
 
   // error msg function for log weight modal
   const [weightError, setWeightError] = useState<string>("");
@@ -570,7 +547,7 @@ export default function HistoryScreen() {
         {/* Recent Workouts list */}
         <View style={styles.listContainer}>
           <Text style={styles.listTitle}>Recent Workouts</Text>
-
+        </View> 
         <FlatList
           data={showAllWorkout ? recentWorkouts : recentWorkouts.slice(0, 3)}
           scrollEnabled={false}
@@ -619,36 +596,18 @@ export default function HistoryScreen() {
         <View style={styles.listContainer}>
           <Text style={styles.listTitle}>Past Exercises</Text>
           <FlatList
-            data={
-              // See if the var is tru if it is use full list otherwise use 3 item in list
-              showAllPastExercises ? pastExercises : pastExercises.slice(0, 3)
-            }
+            data={showAllPastExercises ? pastExercises : pastExercises.slice(0, 3)}
             scrollEnabled={false}
+            keyExtractor={(item) => item.id.toString()}
             renderItem={({ item: exercise }) => (
-              <View key={exercise.id}>
+              <View>
                 <Pressable
                   style={styles.activityRow}
-                  onPress={() => setPastExerciseModalVisible(true)}
+                  onPress={() => handlePastExercise(exercise)}
                 >
                   <View>
-                      <Pressable
-                          style={styles.activityRow}
-                          onPress={() => handlePastExercise(exercise)}
-                      >
-                          <View>
-                              <Text style={styles.activityWorkout}>
-                                  {exercise.name}
-                              </Text>
-
-                              <Text style={styles.activityDate}>
-                                  {exercise.date}
-                              </Text>
-                          </View>
-
-                          <Text style={styles.activityArrow}>›</Text>
-                      </Pressable>
-
-                      <View style={styles.activityDivider} />
+                    <Text style={styles.activityWorkout}>{exercise.name}</Text>
+                    <Text style={styles.activityDate}>{exercise.date}</Text>
                   </View>
                   <Text style={styles.activityArrow}>›</Text>
                 </Pressable>
@@ -1117,6 +1076,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
     alignItems: "center",
     marginTop: 5,
+  },
   modalExerciseDescription: {
     color: Colors.textPrimary,
     fontSize: wp("3%"),
