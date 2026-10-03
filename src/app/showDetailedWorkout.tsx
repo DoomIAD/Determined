@@ -1,243 +1,282 @@
-import {
-  View,
-  Text,
-  StyleSheet,
-  FlatList,
-  Pressable,
-  ScrollView,
-} from "react-native";
-import { Color, useLocalSearchParams } from "expo-router";
-import { Layout } from "../constants/Layout";
 import { Colors } from "@/constants/Colors";
-import { router } from "expo-router";
-import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
-import { faCircleArrowLeft } from "@fortawesome/free-solid-svg-icons";
-import { LineChart, yAxisSides } from "react-native-gifted-charts";
 import {
-  widthPercentageToDP as wp,
-  heightPercentageToDP as hp,
+    getWorkoutExerciseDetails,
+    getWorkoutName,
+    type WorkoutExerciseDetail,
+} from "@/db/workoutSets";
+import { faCircleArrowLeft } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
+import { router, useLocalSearchParams } from "expo-router";
+import { useEffect, useState } from "react";
+import {
+    Pressable,
+    ScrollView,
+    StyleSheet,
+    Text,
+    View,
+} from "react-native";
+import { LineChart } from "react-native-gifted-charts";
+import {
+    heightPercentageToDP as hp,
+    widthPercentageToDP as wp,
 } from "react-native-responsive-screen";
+import { Layout } from "../constants/Layout";
+
+// --------------------------------------------------------------------------
+
+// One point per set done in THIS workout, labelled with the set number
+const buildSetData = (sets: WorkoutExerciseDetail[]) =>
+  sets.flatMap((set, index) =>
+    set.weight !== null
+      ? [{ value: set.weight, label: String(index + 1) }]
+      : []
+  );
+
+// Sets graph to be 2+/- the min/max
+const getYAxisBounds = (values: number[]) => {
+  if (values.length === 0) {
+    return { min: 0, max: 10 };
+  }
+
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  return {
+    min: min - 2,
+    max: max + 2,
+  };
+};
+
+// --------------------------------------------------------------------------
+// Sets done in this workout + a chart of those sets
+type ExerciseCardProps = {
+  sets: WorkoutExerciseDetail[];
+};
+
+function ExerciseCard({ sets }: ExerciseCardProps) {
+  const firstSet = sets[0];
+
+  const loggedSets = sets.filter((set) => set.workout_set_id !== null);
+  const setData = buildSetData(loggedSets);
+  const yAxis = getYAxisBounds(setData.map((item) => item.value));
+
+  return (
+    <View style={styles.exerciseContainer}>
+      {/* Exercise information */}
+      <View style={styles.exerciseTextContainer}>
+        <Text style={styles.exerciseTitleText}>{firstSet.exercise_name}</Text>
+
+        {loggedSets.length > 0 ? (
+          loggedSets.map((set, index) => (
+            <View key={set.workout_set_id} style={styles.setRow}>
+              <Text style={styles.exerciseText}>
+                {index + 1}:{" "}
+                {set.weight !== null ? `${set.weight} kg` : "Bodyweight"} ×{" "}
+                {set.reps ?? "-"} reps
+              </Text>
+            </View>
+          ))
+        ) : (
+          <Text style={styles.exerciseText}>No sets logged.</Text>
+        )}
+      </View>
+
+      {/* Exercise graph */}
+      <View style={styles.exerciseGraph}>
+        <View style={styles.percentileWidget}>
+          {/* Placeholder until percentile data exists */}
+          <Text style={styles.percentileWidgetValue}>Top 35%</Text>
+        </View>
+
+        <View style={styles.chartWrapper}>
+          {setData.length > 0 ? (
+            <LineChart
+              data={setData}
+              adjustToWidth
+              width={wp("50%")}
+              height={hp("15%")}
+              yAxisOffset={yAxis.min}
+              maxValue={yAxis.max - yAxis.min}
+              yAxisColor={Colors.textSecondary}
+              xAxisColor={Colors.textSecondary}
+              xAxisLabelTextStyle={{
+                color: Colors.textSecondary,
+                fontSize: 10,
+              }}
+              noOfSections={5}
+              color={Colors.primary}
+              dataPointsColor={Colors.primary}
+              dataPointsRadius={2}
+            />
+          ) : (
+            <Text style={styles.emptyChartText}>
+              No weight logged for this workout.
+            </Text>
+          )}
+        </View>
+      </View>
+    </View>
+  );
+}
+
+// --------------------------------------------------------------------------
 
 export default function ShowDetailedWorkoutScreen() {
-  // get workoutId from the query params
   const { workoutId } = useLocalSearchParams<{
     workoutId?: string;
   }>();
 
-  //   sample data for now, will be replaced with api call in the future
-  const sampleExercises = [
-    {
-      id: "1",
-      name: "Bench Press",
-      sets: [
-        { repId: "1", reps: 10, weight: 100 },
-        { repId: "2", reps: 8, weight: 110 },
-        { repId: "3", reps: 6, weight: 120 },
-      ],
-    },
-  ];
+  const [exercises, setExercises] = useState<WorkoutExerciseDetail[]>([]);
+  const [workoutName, setWorkoutName] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  //   sample data for the line chart, will be replaced with api call in the future
-  const progressionData = [
-    {
-      value: 65,
-      date: "1 May 2026",
-    },
-    { value: 75, date: "20 May 2026" },
-    {
-      value: 95,
-      date: "10 Jun 2026",
-    },
-    { value: 110, date: "1 Jul 2026" },
-    {
-      value: 115,
-      date: "20 Jul 2026",
-    },
-    { value: 120, date: "12 Aug 2026" },
-    {
-      value: 125,
-      date: "1 Sep 2026",
-    },
-    { value: 127.5, date: "22 Sep 2026" },
-    {
-      value: 130,
-      date: "15 Oct 2026",
-    },
-  ];
+  useEffect(() => {
+    if (!workoutId) {
+      setLoading(false);
+      return;
+    }
 
-  //   future implementation to get exercises from the workoutId
-  const getExercisesFromWorkoutId = (workoutId: string) => {
-    // make an api call in the future to get list of exercises from the workoutId
-  };
+    async function loadWorkout() {
+      try {
+        const id = Number(workoutId);
+
+        if (!Number.isFinite(id)) {
+          console.error("Invalid workout ID:", workoutId);
+          setLoading(false);
+          return;
+        }
+
+        const [data, name] = await Promise.all([
+          getWorkoutExerciseDetails(id),
+          getWorkoutName(id),
+        ]);
+
+        setExercises(data);
+        setWorkoutName(name);
+      } catch (error) {
+        console.error("Failed to load workout:", error);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    loadWorkout();
+  }, [workoutId]);
+
+  const groupedExercises = exercises.reduce<
+    Record<number, WorkoutExerciseDetail[]>
+  >((groups, exercise) => {
+    if (!groups[exercise.exercise_id]) {
+      groups[exercise.exercise_id] = [];
+    }
+
+    groups[exercise.exercise_id].push(exercise);
+
+    return groups;
+  }, {});
+
+  const exerciseGroups = Object.values(groupedExercises);
+
   return (
     <View style={styles.container}>
-      <ScrollView>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Back button */}
         <View style={styles.backButtonContainer}>
           <Pressable onPress={() => router.back()}>
-            <FontAwesomeIcon
-              icon={faCircleArrowLeft}
-              style={styles.backIcon}
-              size={30}
-            />
-            <Text style={styles.backText}> Go Back</Text>
+            <View style={styles.backButton}>
+              <FontAwesomeIcon
+                icon={faCircleArrowLeft}
+                style={styles.backIcon}
+                size={30}
+              />
+
+              <Text style={styles.backText}>Go Back</Text>
+            </View>
           </Pressable>
         </View>
+
+        {/* Header */}
         <View style={styles.header}>
           <View>
-            <Text style={styles.greeting}>Featured Routine</Text>
-            <Text style={styles.title}>Upper Body Hypertrophy</Text>
+            <Text style={styles.greeting}>Workout</Text>
+
+            <Text style={styles.title}>{workoutName ?? "Workout"}</Text>
           </View>
         </View>
 
-        <View style={styles.exerciseList}>
-
-
-
-          <View style={styles.exerciseContainer}>
-            <View style={styles.exerciseTextContainer}>
-              <Text style={styles.exerciseTitleText}>
-                {sampleExercises[0].name}
-              </Text>
-              {/* Map through sets array */}
-              {sampleExercises[0].sets.map((set, index) => (
-                <View key={set.repId}>
-                  <Text style={styles.exerciseText}>
-                    {index + 1}: {set.weight} lb for {set.reps} reps
-                  </Text>
-                </View>
-              ))}
-            </View>
-
-            <View style={styles.exerciseGraph}>
-              <View style={styles.percentileWidget}>
-                <Text style={styles.percentileWidgetValue}>Top 35%</Text>
-              </View>
-              <View style={styles.chartWrapper}>
-                <LineChart
-                  data={progressionData}
-                  adjustToWidth
-                  // set increment val
-                  stepValue={20}
-                  // set num of section
-                  width={100}
-                  height={100}
-                  yAxisOffset={50}
-                  yAxisColor={Colors.textSecondary}
-                  xAxisColor={Colors.textSecondary}
-                  //   hideYAxisText
-                  noOfSections={5}
-                  color={Colors.primary}
-                  dataPointsColor={Colors.primary}
-                  dataPointsRadius={2}
-                />
-              </View>
-            </View>
+        {/* Loading */}
+        {loading && (
+          <View style={styles.messageContainer}>
+            <Text style={styles.messageText}>Loading workout...</Text>
           </View>
+        )}
 
-
-
-          <View style={styles.exerciseContainer}>
-            <View style={styles.exerciseTextContainer}>
-              <Text style={styles.exerciseTitleText}>
-                {sampleExercises[0].name}
-              </Text>
-              {/* Map through sets array */}
-              {sampleExercises[0].sets.map((set, index) => (
-                <View key={set.repId}>
-                  <Text style={styles.exerciseText}>
-                    {index + 1}: {set.weight} lb for {set.reps} reps
-                  </Text>
-                </View>
-              ))}
-            </View>
-
-            <View style={styles.exerciseGraph}>
-              <View style={styles.percentileWidget}>
-                <Text style={styles.percentileWidgetValue}>Top 35%</Text>
-              </View>
-              <View style={styles.chartWrapper}>
-                <LineChart
-                  data={progressionData}
-                  adjustToWidth
-                  // set increment val
-                  stepValue={20}
-                  // set num of section
-                  width={100}
-                  height={100}
-                  yAxisOffset={50}
-                  yAxisColor={Colors.textSecondary}
-                  xAxisColor={Colors.textSecondary}
-                  //   hideYAxisText
-                  noOfSections={5}
-                  color={Colors.primary}
-                  dataPointsColor={Colors.primary}
-                  dataPointsRadius={2}
-                />
-              </View>
-            </View>
-
-            
+        {/* No workout ID */}
+        {!loading && !workoutId && (
+          <View style={styles.messageContainer}>
+            <Text style={styles.messageText}>No workout was selected.</Text>
           </View>
+        )}
 
-
-
-
-
-                    <View style={styles.exerciseContainer}>
-            <View style={styles.exerciseTextContainer}>
-              <Text style={styles.exerciseTitleText}>
-                {sampleExercises[0].name}
-              </Text>
-              {/* Map through sets array */}
-              {sampleExercises[0].sets.map((set, index) => (
-                <View key={set.repId}>
-                  <Text style={styles.exerciseText}>
-                    {index + 1}: {set.weight} lb for {set.reps} reps
-                  </Text>
-                </View>
-              ))}
-            </View>
-
-            <View style={styles.exerciseGraph}>
-              <View style={styles.percentileWidget}>
-                <Text style={styles.percentileWidgetValue}>Top 35%</Text>
-              </View>
-              <View style={styles.chartWrapper}>
-                <LineChart
-                  data={progressionData}
-                  adjustToWidth
-                  // set increment val
-                  stepValue={20}
-                  // set num of section
-                  width={100}
-                  height={100}
-                  yAxisOffset={50}
-                  yAxisColor={Colors.textSecondary}
-                  xAxisColor={Colors.textSecondary}
-                  //   hideYAxisText
-                  noOfSections={5}
-                  color={Colors.primary}
-                  dataPointsColor={Colors.primary}
-                  dataPointsRadius={2}
-                />
-              </View>
-            </View>
-
-            
+        {/* No exercises */}
+        {!loading && workoutId && exerciseGroups.length === 0 && (
+          <View style={styles.messageContainer}>
+            <Text style={styles.messageText}>
+              No exercises found for this workout.
+            </Text>
           </View>
+        )}
 
-          
-
-
-          
-        </View>
+        {/* Exercises */}
+        {!loading && exerciseGroups.length > 0 && (
+          <View style={styles.exerciseList}>
+            {exerciseGroups.map((exerciseSets) => (
+              <ExerciseCard
+                key={exerciseSets[0].exercise_id}
+                sets={exerciseSets}
+              />
+            ))}
+          </View>
+        )}
       </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 20, backgroundColor: "#FFF", marginTop: 50 },
+  container: {
+    flex: 1,
+    backgroundColor: "#FFF",
+    marginTop: 50,
+  },
+
+  scrollContent: {
+    paddingHorizontal: Layout.screenPadding,
+    paddingTop: Layout.spacingXl,
+    paddingBottom: 110,
+  },
+
+  backButtonContainer: {
+    marginBottom: 20,
+  },
+
+  backButton: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+
+  backIcon: {
+    color: Colors.primary,
+    marginRight: 8,
+  },
+
+  backText: {
+    fontSize: 16,
+    color: Colors.primary,
+  },
+
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -255,92 +294,86 @@ const styles = StyleSheet.create({
     fontSize: 32,
     fontWeight: "700",
   },
-  subtitle: {
-    color: Colors.textSecondary,
-    fontSize: 16,
-  },
-  // Main scrolling content.
-  // Bottom padding keeps the final section above the navigation bar.
-  scrollContent: {
-    paddingHorizontal: Layout.screenPadding,
-    paddingTop: Layout.spacingXl,
-    paddingBottom: 110,
-  },
-  //   back btn styles
-  backButtonContainer: {
-    flexDirection: "row",
-    marginBottom: 20,
-  },
 
-  backIcon: {
-    color: Colors.primary,
-    marginRight: 8,
-    alignSelf: "center",
-  },
-  backText: {
-    fontSize: 16,
-    color: Colors.primary,
-    alignSelf: "center",
-  },
   exerciseList: {
     flexDirection: "column",
   },
+
+  // Exercise card: laid out like the progression modal in history.tsx
+  // (text on top, chart underneath, percentile badge in the top-right).
   exerciseContainer: {
-    flexDirection: "row",
-    height: hp("20%"),
+    flexDirection: "column",
+    backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "#e5e7eb",
-    borderRadius: 10,
+    borderColor: Colors.border,
+    borderRadius: 16,
     marginBottom: 20,
-    paddingBottom: 10,
-  },
-  exerciseTextContainer: {
-    // height: 100,
-    flex: 5,
-    // backgroundColor: Colors.primary,
-    // marginBottom: 20,
-    margin: 10,
-    marginRight: 0,
-    paddingRight: 0,
+    paddingBottom: 20,
   },
 
-  exerciseGraph: {
-    flex: 5,
-    // backgroundColor: Colors.secondary,
-    justifyContent: "center",
-    alignItems: "center",
-    // marginTop: 20,
+  exerciseTextContainer: {
+    margin: 20,
+    marginRight: 10,
+    marginLeft: wp("12%"),
   },
-  chartWrapper: {
-    marginRight: 60,
-    marginTop: 40,
-  },
+
   exerciseTitleText: {
     color: Colors.textPrimary,
-    fontSize: wp("6%"),
+    fontSize: wp("5%"),
     fontWeight: "700",
   },
+
+  setRow: {
+    marginBottom: 3,
+  },
+
   exerciseText: {
     color: Colors.textPrimary,
     fontSize: wp("3%"),
   },
+
+  exerciseGraph: {
+    justifyContent: "center",
+    alignItems: "center",
+  },
+
+  chartWrapper: {
+    alignItems: "center",
+    overflow: "visible",
+  },
+
+  emptyChartText: {
+    color: Colors.textSecondary,
+  },
+
   percentileWidget: {
     position: "absolute",
-    top: 0,
-    right: 5,
+    top: -20,
+    right: 18,
     zIndex: 10,
-    backgroundColor: "#f3e7ff",
+    backgroundColor: Colors.primaryLight,
     borderRadius: 12,
     paddingHorizontal: 5,
     paddingVertical: 4,
     borderWidth: 1,
-    borderColor: "#e5e7eb",
+    borderColor: Colors.border,
     alignItems: "center",
     marginTop: 5,
   },
+
   percentileWidgetValue: {
     fontSize: 13,
     fontWeight: "700",
     color: Colors.primary,
+  },
+
+  messageContainer: {
+    paddingVertical: 30,
+    alignItems: "center",
+  },
+
+  messageText: {
+    color: Colors.textSecondary,
+    fontSize: 16,
   },
 });
