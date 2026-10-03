@@ -23,11 +23,8 @@ import {
 import { Layout } from "../constants/Layout";
 
 // --------------------------------------------------------------------------
-// Chart helpers (y-axis logic matches the progression modal in history.tsx)
-// --------------------------------------------------------------------------
 
-// One point per set done in THIS workout, labelled with the set number.
-// Sets without a weight (bodyweight) can't be plotted, so they are skipped.
+// One point per set done in THIS workout, labelled with the set number
 const buildSetData = (sets: WorkoutExerciseDetail[]) =>
   sets.flatMap((set, index) =>
     set.weight !== null
@@ -35,6 +32,7 @@ const buildSetData = (sets: WorkoutExerciseDetail[]) =>
       : []
   );
 
+// Sets graph to be 2+/- the min/max
 const getYAxisBounds = (values: number[]) => {
   if (values.length === 0) {
     return { min: 0, max: 10 };
@@ -42,8 +40,6 @@ const getYAxisBounds = (values: number[]) => {
 
   const min = Math.min(...values);
   const max = Math.max(...values);
-
-  // Add 2 below the minimum and 2 above the maximum
   return {
     min: min - 2,
     max: max + 2,
@@ -51,9 +47,7 @@ const getYAxisBounds = (values: number[]) => {
 };
 
 // --------------------------------------------------------------------------
-// One exercise card: the sets done in this workout + a chart of those sets
-// --------------------------------------------------------------------------
-
+// Sets done in this workout + a chart of those sets
 type ExerciseCardProps = {
   sets: WorkoutExerciseDetail[];
 };
@@ -61,8 +55,6 @@ type ExerciseCardProps = {
 function ExerciseCard({ sets }: ExerciseCardProps) {
   const firstSet = sets[0];
 
-  // getWorkoutExerciseDetails LEFT JOINs workout_sets, so an exercise with no
-  // logged sets comes back as one row with null set columns. Ignore those.
   const loggedSets = sets.filter((set) => set.workout_set_id !== null);
   const setData = buildSetData(loggedSets);
   const yAxis = getYAxisBounds(setData.map((item) => item.value));
@@ -170,26 +162,6 @@ export default function ShowDetailedWorkoutScreen() {
     loadWorkout();
   }, [workoutId]);
 
-  /*
-   * Group the database rows by exercise.
-   *
-   * The database returns something like:
-   *
-   * [
-   *   { exercise_id: 1, exercise_name: "Bench Press", ... },
-   *   { exercise_id: 1, exercise_name: "Bench Press", ... },
-   *   { exercise_id: 2, exercise_name: "Squat", ... },
-   * ]
-   *
-   * We want:
-   *
-   * Bench Press
-   *   Set 1
-   *   Set 2
-   *
-   * Squat
-   *   Set 1
-   */
   const groupedExercises = exercises.reduce<
     Record<number, WorkoutExerciseDetail[]>
   >((groups, exercise) => {

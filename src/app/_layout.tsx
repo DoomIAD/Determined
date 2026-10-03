@@ -8,14 +8,14 @@ import { initializeDatabase, populateDatabase, resetDatabase } from "../db/schem
 
 
 export default function RootLayout() {
-  // Initializes the DB on app startup
+  // Wipes the DB, creates the tables, and fills with example data
+  // Had to change to await because they were happening out of order
   useEffect(() => {
       async function initializeApp() {
           await resetDatabase();
           await initializeDatabase();
           await populateDatabase();
       }
-
       initializeApp();
   }, []);
   return (

@@ -1,3 +1,4 @@
+// Screen-level imports provide navigation, database access, React state/effects, icons, charts, reusable inputs, and shared styling constants.
 // Expo Router handles navigation between application screens.
 import { router } from "expo-router";
 
@@ -38,12 +39,12 @@ import { Colors } from "../constants/Colors";
 import { Layout } from "../constants/Layout";
 // --------------------------------------------------------------------------
 
-// Placeholder for workout history and progress tracking.
 export default function HistoryScreen() {
   // Navigate to the workout section.
   const handlesHome = () => {
     router.push("/home");
   };
+  // Navigate to the workouts screen.
   const handleWorkouts = () => {
     router.push("/workouts");
   };
@@ -58,8 +59,7 @@ export default function HistoryScreen() {
   };
 
   // set up var for data population
-  const [pastExerciseModalVisible, setPastExerciseModalVisible] =
-    useState(false);
+  const [pastExerciseModalVisible, setPastExerciseModalVisible] = useState(false);
   const [logWeightModalVisible, setLogWeightModalVisible] = useState(false);
 
   // New Weight related variables for the SQL connection
@@ -78,49 +78,55 @@ export default function HistoryScreen() {
   const [selectedExercise, setSelectedExercise] = useState<PastExercise | null>(null);
   const [exerciseSets, setExerciseSets] = useState<WorkoutSet[]>([]);
 
+  // Stores the measured chart width so the weight chart can fit its parent container.
   const [weightChartWidth, setWeightChartWidth] = useState(0);
-  const Y_AXIS_LABEL_WIDTH = 40;
 
-  // replaces: const workoutCount = 12; const daysActiveInWeek = 5;
+  // Replaces hard-coded values for user activity
   const [workoutCount, setWorkoutCount] = useState(0);
   const [daysActiveInWeek, setDaysActiveInWeek] = useState(0);
 
   //--------------------------------------------------------------------
   // Pulls values from DB and places into above
   useEffect(() => {
+// Retrieve all initial history, weight, workout, and activity data from the database.
       async function loadHistory() {
+          // Gets user_id, unless none available
           const userId = await getUserId();
-
           if (userId === null) {
               return;
           }
 
-          // Weight
+          // Gets the goalWeight
           const goalWeight = await getGoalWeight();
           setWeightGoal(goalWeight);
 
+          // Load all recorded weights for the weight chart.
           const history = await getWeightHistory(userId);
           setWeightHistory(history);
 
+          // Load the most recent weight for the current-weight display.
           const current = await getMostRecentWeight(userId);
           setCurrentWeight(current);
 
-          // Workout history
+        // Load the ten most recent completed workouts.
           const workouts = await getRecentWorkouts(10);
-
           setRecentWorkouts(workouts);
 
+          // Load the ten most recent exercises.
           const exercises = await getPastExercises(10);
           setPastExercises(exercises);
 
+          // Load the total number of completed workouts.
           setWorkoutCount(await getCompletedWorkoutCount());
+
+          // Load the number of distinct active days during the last seven days.
           setDaysActiveInWeek(await getActiveDaysLast7());
       }
 
       loadHistory();
   }, []);
-      //--------------------------------------------------------------------
-  // Actually passes
+  //--------------------------------------------------------------------
+  // Navigate to the detailed-workout screen and pass the selected workout ID.
   const handleDetailedWorkouts = (workout: RecentWorkout) => {
       router.push({
           pathname: "/showDetailedWorkout",
@@ -133,12 +139,13 @@ export default function HistoryScreen() {
   // error msg function for log weight modal
   const [weightError, setWeightError] = useState<string>("");
 
-  // log weight
+  // log weight with error handling
   const handleConfirmWeight = async () => {
     if (placeholderWeight <= 0) {
       setWeightError("Weight must be greater than 0.");
       return;
     }
+
     // gets userID (shouldn't really do much just for continuity between cloud and local)
     const userId = await getUserId();
     if (userId === null) {
@@ -146,8 +153,8 @@ export default function HistoryScreen() {
         return;
     }
 
+  // Save the entered weight for the current user.
     const weightKg = placeholderWeight;
-
     await setWeight({
         userId,
         weightKg,
@@ -159,32 +166,24 @@ export default function HistoryScreen() {
     // Gets new most recent weight (the one just entered)
     const current = await getMostRecentWeight(userId);
     setCurrentWeight(current);
-
     setWeightError("");
     setLogWeightModalVisible(false);
   };
 
+  // Past excercises modal handler
   const handlePastExercise = async (exercise: PastExercise) => {
       try {
           setSelectedExercise(exercise);
-
           const [sets, progression] = await Promise.all([
               getExerciseSets(exercise.id),
               getExerciseProgression(exercise.id),
           ]);
-
           setExerciseSets(sets);
           setExerciseProgression(progression);
-
           setPastExerciseModalVisible(true);
       } catch (error) {
           console.error("Failed to load exercise history:", error);
       }
-  };
-
-  const handleCloseModal = () => {
-    setWeightError("");
-    setLogWeightModalVisible(false);
   };
 
   // Function to save new goal within this screen to the attributes table
@@ -197,6 +196,7 @@ export default function HistoryScreen() {
     try {
       await updateGoalWeight(newGoalWeight);
 
+      // Update local state so the new goal appears immediately
       setWeightGoal(newGoalWeight);
       setGoalWeightError("");
       setGoalWeightModalVisible(false);
@@ -206,6 +206,7 @@ export default function HistoryScreen() {
     }
   };
 
+  // Close the exercise-history modal
   const handleClosePastExerciseModal = () => {
       setPastExerciseModalVisible(false);
       setSelectedExercise(null);
@@ -213,12 +214,13 @@ export default function HistoryScreen() {
       setExerciseProgression([]);
   };
 
-  // Uses SQL table data now instead of placeholders
+  // Uses SQL table data now instead of placeholders to cycle through weight data
   const weightData = weightHistory.map((entry) => ({
     value: entry.weightKg,
     date: entry.recordedAt,
   }));
 
+  // Reduce progression records to one maximum-weight point per workout.
   const progressionData = Object.values(
     exerciseProgression.reduce((acc, entry) => {
       const workoutId = String(entry.workout_id);
@@ -229,6 +231,7 @@ export default function HistoryScreen() {
           date: entry.completed_at ?? "",
         };
       } else {
+        // Keeps only the heaviest recordeded set (because it all about those stats baby!)
         acc[workoutId].value = Math.max(
           acc[workoutId].value,
           entry.weight
@@ -240,6 +243,7 @@ export default function HistoryScreen() {
   );
 
 
+  // Find the minimum/maximum recorded value and then sets a min/max for the y_axis
   const getYAxisBounds = (values: number[]) => {
     if (values.length === 0) {
       return { min: 0, max: 10 };
@@ -247,25 +251,22 @@ export default function HistoryScreen() {
 
     const min = Math.min(...values);
     const max = Math.max(...values);
-
-    // Add 5 below the minimum and 5 above the maximum
     return {
       min: min - 2,
       max: max + 2,
     };
   };
 
+  // gets y_axis range for weight graph
   const weightYAxis = getYAxisBounds(
     weightData.map((item) => item.value)
   );
 
+  // gets y_axis range for progression graph
   const progressionYAxis = getYAxisBounds(
     progressionData.map((item) => item.value)
   );
-
-  //   sample data for the line chart, will be replaced with api call in the future for modal
-
-
+//===================================================================================
   return (
     <View style={styles.screen}>
       {/* Main page content.
@@ -310,6 +311,7 @@ export default function HistoryScreen() {
                     }, [] as { workout_id: number; sets: typeof exerciseSets }[])
                     // Get the heaviest set from each workout
                     .map((workout) => {
+                        // Select the heaviest non-null set within the current workout
                         const maxSet = workout.sets.reduce((max, set) => {
                             if (set.weight === null) return max;
                             if (max.weight === null) return set;
@@ -319,9 +321,8 @@ export default function HistoryScreen() {
 
                         return maxSet;
                     })
-                    // Last 3 workouts
+                    // get last 3 workouts
                     .slice(-3)
-                    // Most recent first
                     .reverse()
                     .map((set, index) => (
                         <View key={set.workout_set_id}>
@@ -482,9 +483,8 @@ export default function HistoryScreen() {
         </View>
 
         {/* Charts */}
-
         <View style={styles.firstContainer}>
-          {/* Title & Subtitle */}
+          {/* Title & Subtitle of weight chart */}
           <View style={styles.headerContainer}>
             <Text style={styles.graphSubtitle}>Weight Progress</Text>
             <Text style={styles.graphTitle}>
@@ -562,7 +562,7 @@ export default function HistoryScreen() {
             </Pressable>
           </View>
 
-          {/* Data Cards */}
+          {/* Data Cards for total completed workouts an number of active days in last week */}
           <View style={styles.cardContainer}>
             <View style={styles.dataCard}>
               <View>
@@ -615,8 +615,9 @@ export default function HistoryScreen() {
             </View>
           ))}
         </View>
-        {/* Past exercises list */}
 
+
+        {/* Past exercises list */}
         <View style={styles.listContainer}>
           <Text style={styles.listTitle}>Past Exercises</Text>
           <FlatList
@@ -648,8 +649,7 @@ export default function HistoryScreen() {
           />
         </View>
       </ScrollView>
-
-      {/* -------------------------------------------------------------- */}
+      {/* --------------------------------------------------------------------------- */}
       {/* Bottom Navigation */}
 
       <View style={styles.bottomNavigation}>
@@ -684,7 +684,6 @@ export default function HistoryScreen() {
 }
 
 // --------------------------------------------------------------------------
-
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -707,12 +706,14 @@ const styles = StyleSheet.create({
     paddingVertical: Layout.spacingMd,
   },
 
+// Root screen fills the viewport and uses the app background color.
   // Main screen container.
   screen: {
     flex: 1,
     backgroundColor: Colors.background,
   },
 
+// Scroll content provides page padding and bottom space for the fixed navigation bar.
   // Main scrolling content.
   // Bottom padding keeps the final section above the navigation bar.
   scrollContent: {
@@ -721,6 +722,7 @@ const styles = StyleSheet.create({
     paddingBottom: 110,
   },
 
+// Header keeps the title/greeting on the left and profile shortcut on the right.
   // Header places the page title and profile button side by side.
   header: {
     flexDirection: "row",
@@ -753,6 +755,7 @@ const styles = StyleSheet.create({
     fontSize: 20,
   },
 
+// Generic section spacing retained for reusable screen sections.
   // Standard spacing between Home screen sections.
   section: {
     marginBottom: Layout.spacingXl,
@@ -765,6 +768,7 @@ const styles = StyleSheet.create({
     marginBottom: Layout.spacingMd,
   },
 
+// Shared surface styling for information cards.
   // Reusable information card style.
   card: {
     backgroundColor: Colors.surface,
@@ -785,6 +789,7 @@ const styles = StyleSheet.create({
     marginBottom: Layout.spacingSm,
   },
 
+// Shared primary action-button styling.
   // Main workout action button.
   primaryAction: {
     backgroundColor: Colors.primary,
@@ -800,6 +805,7 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
 
+// Layout for one row in the recent-workout or past-exercise lists.
   // Individual recent activity entry.
   activityRow: {
     flexDirection: "row",
@@ -835,6 +841,7 @@ const styles = StyleSheet.create({
     fontSize: 28,
   },
 
+// Bottom navigation remains fixed while the main content scrolls.
   // Fixed navigation bar displayed at the bottom of the screen.
   bottomNavigation: {
     position: "absolute",
@@ -869,6 +876,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
   },
 
+// Styling for the currently selected History navigation item.
   // Active navigation styling makes it clear
   // that the user is currently on Home.
   activeNavIcon: {
@@ -882,10 +890,12 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "700",
   },
+// Layout for the weight-progress section.
   firstContainer: {
     width: "100%",
     marginBottom: 20,
   },
+// Layout for the chart heading and current value.
   headerContainer: {
     marginBottom: 12,
     width: "100%",
@@ -901,12 +911,14 @@ const styles = StyleSheet.create({
     color: Colors.secondary,
     marginTop: 2,
   },
+// Wrapper used to position chart overlays and measure available width.
   chartWrapper: {
     position: "relative",
     width: "100%",
     alignSelf: "stretch",
     overflow: "visible",
   },
+// Small target-weight overlay positioned above the weight chart.
   goalWidget: {
     position: "absolute",
     top: 10,
@@ -931,6 +943,7 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     color: Colors.primary,
   },
+// Styling for the interactive value label displayed by the chart pointer.
   chartPointerContainer: {
     height: 35,
     width: 80,
@@ -944,11 +957,13 @@ const styles = StyleSheet.create({
   },
 
   //
+// Horizontal container for the workout and active-day summary cards.
   cardContainer: {
     flexDirection: "row",
     justifyContent: "space-between",
     marginTop: Layout.spacingLg,
   },
+// Individual summary-card styling.
   dataCard: {
     borderWidth: 1,
     borderColor: "#e5e7eb",
@@ -969,14 +984,17 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     color: Colors.primary,
   },
+// Container spacing for history/activity lists.
   listContainer: {
     marginTop: Layout.spacingLg,
   },
+// Shared heading style for history/activity lists.
   listTitle: {
     fontSize: 20,
     fontWeight: "700",
     color: Colors.textPrimary,
   },
+// Shared modal overlay and content styles.
   // modal
   centeredView: {
     flex: 1,
@@ -1027,6 +1045,7 @@ const styles = StyleSheet.create({
     marginLeft: 4,
   },
 
+// Layout for the exercise-history modal's text and chart areas.
   // exercise container within modal
   exerciseContainer: {
     flexDirection: "column",
@@ -1047,6 +1066,7 @@ const styles = StyleSheet.create({
     color: Colors.textPrimary,
     fontSize: wp("3%"),
   },
+// Centers the exercise progression chart inside the modal.
   exerciseGraph: {
     // flex: 8,
     justifyContent: "center",
@@ -1054,6 +1074,7 @@ const styles = StyleSheet.create({
     // width:"50%",
   },
 
+// Percentile badge displayed above the exercise chart.
   percentileWidget: {
     position: "absolute",
     top: -20,

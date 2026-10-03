@@ -1,6 +1,6 @@
 import { dbPromise } from "./database";
 
-
+// Wipes all of the tables on app startup
 export async function resetDatabase() {
     const db = await dbPromise;
     await db.execAsync(`
@@ -20,6 +20,7 @@ export async function resetDatabase() {
     `);
 }
 
+// Creates mock DB for cloud exclusive tables. 
 export async function cloudDatabase() {
     const db = await dbPromise;
     await db.execAsync(`
@@ -46,6 +47,10 @@ export async function cloudDatabase() {
     `);
 }
 
+/* 
+Creates tables for all of the local data
+user_attributes & settings are exclusive to the local DB
+*/
 export async function initializeDatabase() {
     await cloudDatabase();
     const db = await dbPromise;
@@ -152,6 +157,8 @@ export async function initializeDatabase() {
     `);
 }
 
+
+// Generated values to review the visuals. These are temp for testing
 export async function populateDatabase() {
     const db = await dbPromise;
 

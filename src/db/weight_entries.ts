@@ -1,11 +1,13 @@
 import { dbPromise } from "./database";
 
+// A user's body weight in kg for a given day (recordedAt defaults to today when saving).
 export type WeightEntry = {
     userId: number;
     weightKg: number;
     recordedAt?: string;
 };
 
+// Saves a weight entry, replacing the existing one if the user already logged a weight for that date.
 export async function setWeight(
     { userId, weightKg, recordedAt }: WeightEntry
 ): Promise<void> {
@@ -29,6 +31,7 @@ export async function setWeight(
     );
 }
 
+// Gets the user's latest weight entry, or null if they haven't logged any.
 export async function getMostRecentWeight(
     userId: number
 ): Promise<WeightEntry | null> {
@@ -60,6 +63,7 @@ export async function getMostRecentWeight(
     };
 }
 
+// Gets all of the user's weight entries, oldest first.
 export async function getWeightHistory(
     userId: number
 ): Promise<WeightEntry[]> {

@@ -1,5 +1,7 @@
 import { dbPromise } from "./database";
+// All of the functions for workouts.tsx & showDetailedWorkout.tsx
 
+// A single logged set (reps and weight) for an exercise within a workout.
 export type WorkoutSet = {
     workout_set_id: number;
     workout_id: number;
@@ -9,25 +11,26 @@ export type WorkoutSet = {
     completed_at: string | null;
 };
 
+// The heaviest weight lifted for an exercise in a workout, used for progression charts.
 export type ExerciseProgression = {
     workout_id: number;
     weight: number;
     completed_at: string | null;
 };
-
+// Summary of a workout for the Recent Workouts list (name, last completed date, exercise count).
 export type RecentWorkout = {
     id: number;
     name: string;
     date: string | null;
     exerciseCount: number;
 };
-
+// An exercise that has been performed, with the date it was last done.
 export type PastExercise = {
     id: number;
     name: string;
     date: string | null;
 };
-
+// One row per logged set of an exercise in a workout (set fields are null if none were logged).
 export type WorkoutExerciseDetail = {
     exercise_id: number;
     exercise_name: string;
@@ -37,6 +40,7 @@ export type WorkoutExerciseDetail = {
     completed_at: string | null;
 };
 
+// Gets every logged set across all workouts, newest first.
 export async function getWorkoutSetAll(): Promise<WorkoutSet[]> {
     const db = await dbPromise;
 
@@ -55,6 +59,7 @@ export async function getWorkoutSetAll(): Promise<WorkoutSet[]> {
     );
 }
 
+// Gets the most recently completed workouts (up to the limit), newest first.
 export async function getRecentWorkouts(
     limit: number = 10
 ): Promise<RecentWorkout[]> {
@@ -84,6 +89,7 @@ export async function getRecentWorkouts(
     return rows;
 }
 
+// Gets the heaviest weight lifted for an exercise in each workout, oldest first.
 export async function getExerciseProgression(
     exerciseId: number
 ): Promise<ExerciseProgression[]> {
@@ -115,6 +121,7 @@ export async function getExerciseProgression(
     );
 }
 
+// Gets exercises that have logged sets, with the date each was last performed, newest first.
 export async function getPastExercises(
     limit: number = 10
 ): Promise<PastExercise[]> {
@@ -139,6 +146,7 @@ export async function getPastExercises(
     );
 }
 
+// Gets every logged set for an exercise across all workouts, oldest first.
 export async function getExerciseSets(
     exerciseId: number
 ): Promise<WorkoutSet[]> {
@@ -161,10 +169,7 @@ export async function getExerciseSets(
     );
 }
 
-// workouts are reusable templates (e.g. "Push Day"), and every time one is
-// performed new rows are added to workout_sets under the same workout_id.
-// There is no session table, so a session is identified by the calendar day
-// of completed_at. This returns the sets from the most recent session only.
+// Gets the exercises and sets from a workout's most recent session (a session is one calendar day of completed_at).
 export async function getWorkoutExerciseDetails(
     workoutId: number
 ): Promise<WorkoutExerciseDetail[]> {
@@ -196,7 +201,7 @@ export async function getWorkoutExerciseDetails(
         workoutId
     );
 }
-
+// Gets the name of a workout, or null if it doesn't exist.
 export async function getWorkoutName(
     workoutId: number
 ): Promise<string | null> {
@@ -214,8 +219,7 @@ export async function getWorkoutName(
     return row?.name ?? null;
 }
 
-// There is no session table, so a completed workout is one workout_id
-// performed on one calendar day (same definition the detail screen uses).
+// Counts completed workouts, where one workout done on one calendar day counts as one.
 export async function getCompletedWorkoutCount(): Promise<number> {
     const db = await dbPromise;
 
@@ -235,8 +239,7 @@ export async function getCompletedWorkoutCount(): Promise<number> {
     return row?.count ?? 0;
 }
 
-// Number of distinct days with at least one logged set in the last 7 days
-// (today and the 6 days before it), so the result is always 0-7.
+// Counts the days (0-7) with at least one logged set in the last 7 days, including today.
 export async function getActiveDaysLast7(): Promise<number> {
     const db = await dbPromise;
 
