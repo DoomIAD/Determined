@@ -5,20 +5,22 @@ import { Stack } from "expo-router";
 // SQLite imports
 import { useEffect } from "react";
 import { initializeDatabase } from "../db/schema";
+import { UserProvider } from "../context/UserContext";
 
 
 export default function RootLayout() {
-  // Initializes the DB on app startup
+  // Keep the existing SQLite initialization.
   useEffect(() => {
     initializeDatabase();
   }, []);
+
   return (
-    <Stack
-      screenOptions={{
-        // We are creating our own screen headers,
-        // Disable Expo's default header.
-        headerShown: false,
-      }}
-    />
+    <UserProvider>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+        }}
+      />
+    </UserProvider>
   );
 }

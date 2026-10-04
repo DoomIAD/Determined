@@ -15,10 +15,15 @@ import {
 import { Colors } from "../constants/Colors";
 import { Layout } from "../constants/Layout";
 
+import { useUser } from "../context/UserContext";
+
 // --------------------------------------------------------------------------
 
 // HomeScreen is the main dashboard users see after completing onboarding.
 export default function HomeScreen() {
+  // Get the account returned by the login endpoint.
+  const { user } = useUser();
+
   // Temporary mock data for Sprint 1.
   // Later, this data will come from the Spring Boot backend.
   const todaysWorkout = {
@@ -82,7 +87,9 @@ export default function HomeScreen() {
 
         <View style={styles.header}>
           <View>
-            <Text style={styles.greeting}>Welcome Back</Text>
+            <Text style={styles.greeting}>
+              Welcome Back{user ? `, ${user.displayName}` : ""}
+            </Text>
             <Text style={styles.title}>Home</Text>
           </View>
 

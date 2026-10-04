@@ -1,9 +1,9 @@
 import type { UserResponse } from "./users";
 
-// Use the backend address already configured in .env.local.
+// Backend URL configured in .env.local.
 const API_URL = process.env.EXPO_PUBLIC_API_URL;
 
-//Send the crdentials to the backend for authentication
+// Authenticate the user and return their account information.
 export async function login(
   email: string,
   password: string
@@ -23,12 +23,10 @@ export async function login(
     }),
   });
 
-  // An incorrect email or password returns HTTP 401.
   if (response.status === 401) {
     throw new Error("Incorrect email or password.");
   }
 
-  // Handle other server errors separately.
   if (!response.ok) {
     throw new Error(`Login failed: HTTP ${response.status}`);
   }

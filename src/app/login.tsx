@@ -7,6 +7,7 @@ import PrimaryButton from "../components/buttons/PrimaryButton";
 import FormInput from "../components/forms/FormInput";
 import { Colors } from "../constants/Colors";
 import { Layout } from "../constants/Layout";
+import { useUser } from "../context/UserContext";
 
 export default function LoginScreen() {
 
@@ -14,7 +15,7 @@ export default function LoginScreen() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-
+  const { setUser } = useUser();
   const [loginError, setLoginError] = useState<string | null>(null);
 
   const handleLogin = async () => {
@@ -31,6 +32,9 @@ export default function LoginScreen() {
       console.log("Attempting login for:", email);
 
       const user = await login(email, password);
+
+      // Make the logged-in user available to other screens.
+      setUser(user);
 
       console.log("Login successful for user ID:", user.userId);
 
