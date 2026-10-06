@@ -18,13 +18,14 @@ export default function RootLayout() {
       }
       initializeApp();
   }, []);
+
   return (
-    <Stack
-      screenOptions={{
-        // We are creating our own screen headers,
-        // Disable Expo's default header.
-        headerShown: false,
-      }}
-    />
+    <UserProvider>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+        }}
+      />
+    </UserProvider>
   );
 }
