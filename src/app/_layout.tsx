@@ -4,14 +4,19 @@ import { Stack } from "expo-router";
 
 // SQLite imports
 import { useEffect } from "react";
-import { initializeDatabase } from "../db/schema";
-import { UserProvider } from "../context/UserContext";
+import { initializeDatabase, populateDatabase, resetDatabase } from "../db/schema";
 
 
 export default function RootLayout() {
-  // Keep the existing SQLite initialization.
+  // Wipes the DB, creates the tables, and fills with example data
+  // Had to change to await because they were happening out of order
   useEffect(() => {
-    initializeDatabase();
+      async function initializeApp() {
+          await resetDatabase();
+          await initializeDatabase();
+          await populateDatabase();
+      }
+      initializeApp();
   }, []);
 
   return (
