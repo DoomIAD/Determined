@@ -29,6 +29,14 @@ public class Workout {
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 
+    // set to curren date on create
+    @PrePersist
+    protected void onCreate() {
+        LocalDateTime now = LocalDateTime.now();
+        this.createdAt = now;
+        this.updatedAt = now;
+    }
+
     // Auto update the update time
     @PreUpdate
     protected void onUpdate() {

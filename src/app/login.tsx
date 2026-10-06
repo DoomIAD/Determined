@@ -1,14 +1,55 @@
 import { router } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
+import { useState } from "react";
+import { login } from "@/api/auth";
 
 import PrimaryButton from "../components/buttons/PrimaryButton";
 import FormInput from "../components/forms/FormInput";
 import { Colors } from "../constants/Colors";
 import { Layout } from "../constants/Layout";
+import { useUser } from "../context/UserContext";
 
 export default function LoginScreen() {
-  const handleLogin = () => {
-    router.push("/home");
+
+  // Store the values entered into the login form.
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const { setUser } = useUser();
+  const [loginError, setLoginError] = useState<string | null>(null);
+
+  const handleLogin = async () => {
+    setLoginError(null);
+
+    if (!email.trim() || !password) {
+      setLoginError("Please enter your email and password.");
+      return;
+    }
+
+    setIsLoading(true);
+
+    try {
+      console.log("Attempting login for:", email);
+
+      const user = await login(email, password);
+
+      // Make the logged-in user available to other screens.
+      setUser(user);
+
+      console.log("Login successful for user ID:", user.userId);
+
+      router.replace("/home");
+    } catch (error) {
+      console.error("Login error:", error);
+
+      setLoginError(
+        error instanceof Error
+          ? error.message
+          : "Unable to log in. Please try again."
+      );
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleSignUp = () => {
@@ -29,24 +70,33 @@ export default function LoginScreen() {
           placeholder="Enter your email"
           keyboardType="email-address"
           autoCapitalize="none"
+          value={email}
+          onChangeText={setEmail}
         />
 
         <FormInput
           label="Password"
           placeholder="Enter your password"
           secureTextEntry
+          value={password}
+          onChangeText={setPassword}
         />
 
         <Text
           style={styles.forgotPassword}
-          onPress={() => router.push("/forgotPassword")}
+          onPress={() => router.push("./forgotPassword")}
         >
           Forgot username or password?
         </Text>
 
+        {loginError && (
+          <Text style={styles.errorText}>
+            {loginError}
+          </Text>
+        )}
         <PrimaryButton
-          title="Log In"
-          onPress={handleLogin}
+          title={isLoading ? "Logging In..." : "Log In"}
+          onPress={isLoading ? () => {} : handleLogin}
           style={styles.loginButton}
         />
 
@@ -68,6 +118,12 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
+    errorText: {
+    color: "#D32F2F",
+    textAlign: "center",
+    marginBottom: Layout.spacingSm,
+  },
+
   container: {
     flex: 1,
     backgroundColor: Colors.background,

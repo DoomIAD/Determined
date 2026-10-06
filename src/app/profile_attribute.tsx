@@ -3,7 +3,7 @@ import { router } from "expo-router";
 // DB access
 import {
     getUserAttributes,
-    setUserAttributes,
+    updateUserAttributes,
 } from "../db/userAttributes";
 // All of the imports
 import { faCircleArrowLeft } from "@fortawesome/free-solid-svg-icons";
@@ -53,8 +53,8 @@ export default function AttributeScreen() {
             setGender(attributes.gender ?? "other");
 
             setHeight(
-                attributes.height !== null
-                    ? String(attributes.height)
+                attributes.height_cm !== null
+                    ? String(attributes.height_cm)
                     : ""
             );
 
@@ -76,12 +76,13 @@ export default function AttributeScreen() {
 
     // Sends user back to settings page AND saves SQL table
     const handleSave = async () => {
-        console.log(`birthdate: ${birthdate}`)
-        console.log(`gender: ${gender}`)
-        console.log(`height: ${height}`)
-        console.log(`neckCircumference: ${neckCircumference}`)
-        console.log(`waistCircumference: ${waistCircumference}`)
-        await setUserAttributes(
+        console.log(`birthdate: ${birthdate}`);
+        console.log(`gender: ${gender}`);
+        console.log(`height: ${height}`);
+        console.log(`neckCircumference: ${neckCircumference}`);
+        console.log(`waistCircumference: ${waistCircumference}`);
+
+        await updateUserAttributes(
             birthdate,
             gender,
             Number(height),
