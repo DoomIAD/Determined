@@ -1,16 +1,18 @@
 // Expo Router is used to move between screens in the app.
-import { router } from "expo-router";
+import { Icon, router } from "expo-router";
 
 // React Native components used to build this screen.
 import {
+    FlatList,
     Pressable,
-    ScrollView,
     StyleSheet,
     Text,
-    View,
+    View
 } from "react-native";
 
 // Shared design constants used throughout the app.
+import { getActiveSchedule, getWorkoutsForSchedule } from "@/db/workouts_main";
+import { useEffect, useState } from "react";
 import { Colors } from "../constants/Colors";
 import { Layout } from "../constants/Layout";
 
@@ -42,109 +44,170 @@ export default function WorkoutsScreen() {
   const handleCoach = () => {
     router.push("/coach");
   };
-  //------------------------------------------------------------
-  /*
-  My design idea:
+  //------------------------------------------------------------  
+  /* 
+  CREATE TABLE IF NOT EXISTS schedules (
+    schedule_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
 
+    name TEXT NOT NULL,
+    recurrence_type INTEGER,
+    is_active INTEGER NOT NULL DEFAULT 1,
+  );
+
+  CREATE TABLE IF NOT EXISTS workouts (
+    workout_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    schedule_id INTEGER,
+    
+    name TEXT NOT NULL,
+    description TEXT,
+
+    day_of_week INTEGER,
+    start_time TEXT,
+    estimated_time INTEGER,
+    icon_id INTEGER,
+
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  );
   */
+  const [scheduleID, setScheduleID] = useState<number | null>(null);
+  const [scheduleName, setScheduleName] = useState<string | null>(null);
+  const [scheduleRecurrenceType, setScheduleRecurrenceType] = useState<number | null>(null);
 
-  // Temporary mock workout data.
-  // Workouts will come from the backend
-  const workouts = [
-    {
-      id: 1,
-      name: "Upper Body",
-      description: "Chest, shoulders, back, and arms",
-      exerciseCount: 4,
-    },
-    {
-      id: 2,
-      name: "Leg Day",
-      description: "Quads, hamstrings, glutes, and calves",
-      exerciseCount: 5,
-    },
-    {
-      id: 3,
-      name: "Full Body",
-      description: "A balanced full-body workout",
-      exerciseCount: 6,
-    },
-  ];
+  const [workouts, setWorkouts] = useState<any[]>([]);
 
-  // Temporary handler for workout selection.
-  // Will need updated later to navigate to a workout detail screen.
+  const workoutIcons = {
+    1: "bicycle-outline",
+    2: "barbell-outline",
+    3: "walk",
+    4: "accessibility-outline",
+  } as const;
+
+  //--------------------------------------------------------------------------------------
+  // Pulls values from DB and places into above variables
+  useEffect(() => {
+    async function loadWorkouts() {
+
+      // If there is an active schedule, load it in
+      const schedule = await getActiveSchedule();
+
+      if (!schedule) {
+        return;
+      }
+
+      if (schedule.schedule_id) {
+        setScheduleID(schedule.schedule_id);
+      }
+
+      if (schedule.name) {
+        setScheduleName(schedule.name);
+      }
+
+      if (schedule.recurrence_type) {
+        setScheduleRecurrenceType(schedule.recurrence_type);
+      }
+
+      // If there is an active schedule, load its workouts
+      if (schedule.schedule_id) {
+        const workouts = await getWorkoutsForSchedule(schedule.schedule_id);
+        setWorkouts(workouts);
+      }
+    }
+
+    loadWorkouts();
+  }, []);
+
+  //-------------------------------------------------------------
+  // old handlers
   const handleWorkoutPress = (workoutId: number) => {
     console.log("Selected workout:", workoutId);
   };
 
-  // Temporary handler for creating a workout.
-  // Will need updated later to navigate to a workout creation screen.
   const handleCreateWorkout = () => {
     console.log("Create workout selected");
   };
+  //------------------------------------------------------------
 
   return (
-    <View style={styles.screen}>
-      {/* ScrollView allows the screen to support more workouts
-          than can fit on a single phone screen. */}
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
-        
-        <View style={styles.header}>
-          <View>
-            <Text style={styles.title}>Workouts</Text>
+  <View style={styles.screen}>
 
-            <Text style={styles.subtitle}>
-              Choose a workout or create your own.
+    <View style={styles.header}>
+      <View>
+        <Text style={styles.title}>Workouts</Text>
+
+        <Text style={styles.subtitle}>
+          This week's scheduled workouts
+        </Text>
+      </View>
+    </View>
+
+    <View style={styles.section}>
+      <Text style={styles.sectionTitle}>
+        {scheduleName}
+      </Text>
+    </View>
+
+    {/* Goes through the workouts in the active schedule and makes them into pretty panels */}
+    <FlatList
+      data={workouts}
+      keyExtractor={(item) => item.workout_id.toString()}
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={styles.scrollContent}
+      renderItem={({ item }) => (
+        <Pressable
+          onPress={() => handleWorkoutPress(item.workout_id)}
+        >
+          <View>
+            <Text style={styles.buttonTextTitle}>
+              {item.day_of_week}
+            </Text>
+
+            <Text style={styles.buttonTextTitle}>
+              {item.start_time}
             </Text>
           </View>
-        </View>
 
+          <View>
+            <Icon
+              name={workoutIcons[item.icon_id as keyof typeof workoutIcons]}
+              type="ionicon"
+              color={Colors.textPrimary}
+              size={20}
+            />
+          </View>
 
-        <Pressable
-          style={styles.createButton}
-          onPress={handleCreateWorkout}
-        >
-          <Text style={styles.createButtonText}>
-            + Create Workout
-          </Text>
+          <View>
+            <Text style={styles.buttonTextTitle}>
+              {item.name}
+            </Text>
+
+            <View>
+              <Icon
+                name="time-outline"
+                type="ionicon"
+                color={Colors.textPrimary}
+                size={20}
+              />
+
+              <Text style={styles.buttonTextSubtitle}>
+                {item.estimated_time}
+              </Text>
+            </View>
+          </View>
+
+          <View>
+            <Icon
+              name="ellipsis-vertical-outline"
+              type="ionicon"
+              color={Colors.textPrimary}
+              size={20}
+            />
+          </View>
         </Pressable>
-
-
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>
-            Your Workouts
-          </Text>
-
-          {/* map() create one workout card for each workout object. */}
-          {workouts.map((workout) => (
-            <Pressable
-              key={workout.id}
-              style={styles.workoutCard}
-              onPress={() => handleWorkoutPress(workout.id)}
-            >
-              <View style={styles.workoutInfo}>
-                <Text style={styles.workoutName}>
-                  {workout.name}
-                </Text>
-
-                <Text style={styles.workoutDescription}>
-                  {workout.description}
-                </Text>
-
-                <Text style={styles.exerciseCount}>
-                  {workout.exerciseCount} exercises
-                </Text>
-              </View>
-
-              {/* Arrow helps indicate that the card is clickable. */}
-              <Text style={styles.arrow}>›</Text>
-            </Pressable>
-          ))}
-        </View>
-      </ScrollView>
+      )}
+    />
 
       
       {/* -------------------------------------------------------------- */}
@@ -183,7 +246,6 @@ export default function WorkoutsScreen() {
 }
 
 // Screen-specific styles.
-
 const styles = StyleSheet.create({
   // Main screen container.
   screen: {
@@ -191,14 +253,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.background,
   },
 
-  // Adds consistent padding around the scrollable content.
-  scrollContent: {
-    paddingHorizontal: Layout.screenPadding,
-    paddingTop: Layout.spacingXl,
-    paddingBottom: Layout.spacingXl,
-  },
-
-  // Header section containing title and subtitle.
+  // Header section.
   header: {
     marginBottom: Layout.spacingLg,
   },
@@ -215,21 +270,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
 
-  // Main Create Workout action.
-  createButton: {
-    backgroundColor: Colors.primary,
-    borderRadius: Layout.borderRadiusMd,
-    paddingVertical: Layout.spacingMd,
-    alignItems: "center",
-    marginBottom: Layout.spacingXl,
-  },
-
-  createButtonText: {
-    color: "#FFFFFF",
-    fontSize: 16,
-    fontWeight: "600",
-  },
-
+  // Schedule section.
   section: {
     marginBottom: Layout.spacingXl,
   },
@@ -241,71 +282,26 @@ const styles = StyleSheet.create({
     marginBottom: Layout.spacingMd,
   },
 
-  // Individual workout card.
-  workoutCard: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-
-    backgroundColor: Colors.surface,
-
-    borderRadius: Layout.borderRadiusLg,
-
-    padding: Layout.spacingLg,
-
-    marginBottom: Layout.spacingMd,
+  // FlatList content.
+  scrollContent: {
+    paddingHorizontal: Layout.screenPadding,
+    paddingTop: Layout.spacingXl,
+    paddingBottom: Layout.spacingXl,
   },
 
-  workoutInfo: {
-    flex: 1,
-  },
-
-  workoutName: {
-    color: Colors.textPrimary,
-    fontSize: 18,
-    fontWeight: "700",
-    marginBottom: Layout.spacingXs,
-  },
-
-  workoutDescription: {
-    color: Colors.textSecondary,
-    fontSize: 14,
-    marginBottom: Layout.spacingSm,
-  },
-
-  exerciseCount: {
-    color: Colors.primary,
-    fontSize: 13,
-    fontWeight: "600",
-  },
-
-  arrow: {
-    color: Colors.textSecondary,
-    fontSize: 30,
-    marginLeft: Layout.spacingMd,
-  },
-
-  // Temporary navigation button back to the dashboard.
-  backButton: {
-    borderWidth: 1,
-    borderColor: Colors.border,
-
-    borderRadius: Layout.borderRadiusMd,
-
-    paddingVertical: Layout.spacingMd,
-
-    alignItems: "center",
-  },
-
-  backButtonText: {
+  // Workout text.
+  buttonTextTitle: {
     color: Colors.textPrimary,
     fontSize: 16,
     fontWeight: "600",
   },
 
+  buttonTextSubtitle: {
+    color: Colors.textSecondary,
+    fontSize: 14,
+  },
 
-  // Navigation bar taken from coach.tsx
-  // Fixed navigation bar displayed at the bottom of the screen.
+  // Bottom navigation.
   bottomNavigation: {
     position: "absolute",
     bottom: 0,
@@ -339,8 +335,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
   },
 
-  // Active navigation styling makes it clear
-  // that the user is currently on Home.
   activeNavIcon: {
     color: Colors.primary,
     fontSize: 24,
