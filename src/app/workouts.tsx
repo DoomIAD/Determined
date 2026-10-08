@@ -43,7 +43,10 @@ export default function WorkoutsScreen() {
     router.push("/coach");
   };
   //------------------------------------------------------------
+  /*
+  My design idea:
 
+  */
 
   // Temporary mock workout data.
   // Workouts will come from the backend
