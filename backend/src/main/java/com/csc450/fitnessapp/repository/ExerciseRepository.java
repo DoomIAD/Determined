@@ -2,16 +2,16 @@ package com.csc450.fitnessapp.repository;
 
 import com.csc450.fitnessapp.model.Exercise;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 
-import java.util.List;
 
+public interface ExerciseRepository extends JpaRepository<Exercise, Integer> { 
 
-public interface ExerciseRepository extends JpaRepository<Exercise, Integer> { // Changed Long to Integer
+Page<Exercise> findByCategoryIgnoreCase(String category, Pageable pageable);
 
-    List<Exercise> findByCategoryIgnoreCase(String category);
+    Page<Exercise> findByLevelIgnoreCase(String level, Pageable pageable);
 
-    List<Exercise> findByLevelIgnoreCase(String level);
-
-    List<Exercise> findByNameContainingIgnoreCase(String name);
+    Page<Exercise> findByNameContainingIgnoreCase(String name, Pageable pageable);
 }

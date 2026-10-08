@@ -1,56 +1,66 @@
 package com.csc450.fitnessapp.service;
 
+import com.csc450.fitnessapp.dto.ExerciseResponse;
 import com.csc450.fitnessapp.model.Exercise;
 import com.csc450.fitnessapp.repository.ExerciseRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 @Service
 public class ExerciseService {
 
     private final ExerciseRepository exerciseRepository;
 
-
     public ExerciseService(ExerciseRepository exerciseRepository) {
         this.exerciseRepository = exerciseRepository;
     }
 
-    public List<Exercise> getAllExercises() {
-        return exerciseRepository.findAll();
+    public Page<ExerciseResponse> getAllExercises(Pageable pageable) {
+        return exerciseRepository.findAll(pageable)
+                .map(ExerciseResponse::new);
     }
 
-    public Optional<Exercise> getExerciseById(Integer id) {
-        return exerciseRepository.findById(id);
+    public Optional<ExerciseResponse> getExerciseById(Integer id) {
+        return exerciseRepository.findById(id)
+                .map(ExerciseResponse::new);
     }
 
-    public List<Exercise> getExercisesByCategory(String category) {
-        return exerciseRepository.findByCategoryIgnoreCase(category);
+    public Page<ExerciseResponse> getExercisesByCategory(String category, Pageable pageable) {
+        return exerciseRepository.findByCategoryIgnoreCase(category, pageable)
+                .map(ExerciseResponse::new);
     }
 
-    public List<Exercise> searchExercisesByName(String name) {
-        return exerciseRepository.findByNameContainingIgnoreCase(name);
+    public Page<ExerciseResponse> searchExercisesByName(String name, Pageable pageable) {
+        return exerciseRepository.findByNameContainingIgnoreCase(name, pageable)
+                .map(ExerciseResponse::new);
     }
 
-    public Exercise createExercise(Exercise exercise) {
-        return exerciseRepository.save(exercise);
+    public ExerciseResponse createExercise(Exercise exercise) {
+        Exercise savedExercise = exerciseRepository.save(exercise);
+        return new ExerciseResponse(savedExercise);
     }
 
-    public Optional<Exercise> updateExercise(Integer id, Exercise exerciseDetails) {
+    public Optional<ExerciseResponse> updateExercise(Integer id, Exercise exerciseDetails) {
         return exerciseRepository.findById(id).map(existingExercise -> {
             existingExercise.setName(exerciseDetails.getName());
-            existingExercise.setEquipment(exerciseDetails.getEquipment());
-            existingExercise.setInstructions(exerciseDetails.getInstructions());
-            existingExercise.setPrimaryMuscles(exerciseDetails.getPrimaryMuscles());
             existingExercise.setForce(exerciseDetails.getForce());
             existingExercise.setLevel(exerciseDetails.getLevel());
             existingExercise.setMechanic(exerciseDetails.getMechanic());
+            existingExercise.setEquipment(exerciseDetails.getEquipment());
             existingExercise.setCategory(exerciseDetails.getCategory());
             existingExercise.setMetValue(exerciseDetails.getMetValue());
+            existingExercise.setPrimaryMuscles(exerciseDetails.getPrimaryMuscles());
             existingExercise.setSecondaryMuscles(exerciseDetails.getSecondaryMuscles());
+            existingExercise.setInstructions(exerciseDetails.getInstructions());
             existingExercise.setImages(exerciseDetails.getImages());
-            return exerciseRepository.save(existingExercise);
+
+            Exercise updatedExercise = exerciseRepository.save(existingExercise);
+            return new ExerciseResponse(updatedExercise);
         });
     }
 
