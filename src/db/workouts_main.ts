@@ -60,3 +60,14 @@ export async function getWorkoutsForSchedule(scheduleID: number) {
 
     return result;
 }
+
+export async function deleteWorkout(workoutID: number) {
+    const db = await dbPromise;
+
+    const result = await db.runAsync(
+        `DELETE FROM workouts WHERE workout_id = ?`,
+        [workoutID]
+    );
+
+    return result;
+}

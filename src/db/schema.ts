@@ -84,7 +84,7 @@ export async function initializeDatabase() {
 
             name TEXT NOT NULL,
             recurrence_type INTEGER,
-            is_active INTEGER NOT NULL DEFAULT 1,
+            is_active INTEGER NOT NULL DEFAULT 0,
 
             FOREIGN KEY (user_id)
                 REFERENCES user_attributes(user_id)
@@ -314,7 +314,7 @@ export async function populateDatabase() {
         ('2026-10-01', 1, 65.9),
         ('2026-10-02', 1, 65.8);
 
-                -- ---------------------------------------------------------
+        -- ---------------------------------------------------------
         -- Test Schedule
         -- ---------------------------------------------------------
 
@@ -324,12 +324,12 @@ export async function populateDatabase() {
             recurrence_type,
             is_active
         )
-        VALUES (
-            1,
-            'The Best Workouts',
-            0,
-            1
-        );
+        VALUES
+            (1, 'The Best Workouts', 0, 1),
+            (1, 'Weekly Fitness', 0, 0),
+            (1, 'Daily Workout Plan', 1, 0),
+            (1, 'Weekend Training', 0, 0),
+            (1, 'Strength Training', 1, 0);
 
         -- ---------------------------------------------------------
         -- Test Workouts

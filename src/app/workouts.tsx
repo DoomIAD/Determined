@@ -4,15 +4,19 @@ import { router } from "expo-router";
 // Expo Router is used to move between screens in the app.
 // React Native components used to build this screen.
 import {
+    Alert,
     FlatList,
+    GestureResponderEvent,
+    Modal,
     Pressable,
     StyleSheet,
     Text,
+    useWindowDimensions,
     View
 } from "react-native";
 
 // Shared design constants used throughout the app.
-import { getActiveSchedule, getWorkoutsForSchedule } from "@/db/workouts_main";
+import { deleteWorkout, getActiveSchedule, getWorkoutsForSchedule } from "@/db/workouts_main";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { useEffect, useState } from "react";
 import { Colors } from "../constants/Colors";
@@ -73,11 +77,17 @@ export default function WorkoutsScreen() {
     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   );
   */
+  // Schedule and workout state management
   const [scheduleID, setScheduleID] = useState<number | null>(null);
   const [scheduleName, setScheduleName] = useState<string | null>(null);
   const [scheduleRecurrenceType, setScheduleRecurrenceType] = useState<number | null>(null);
 
   const [workouts, setWorkouts] = useState<any[]>([]);
+
+  // Elipse button state management
+  const { height: screenHeight } = useWindowDimensions();
+  const [menuWorkoutId, setMenuWorkoutId] = useState<number | null>(null);
+  const [menuTop, setMenuTop] = useState(0);
 
   //------------------------------------------------------------------------
 
@@ -205,11 +215,47 @@ export default function WorkoutsScreen() {
   };
 
   const handleSchedulePress = () => {
-    console.log("Schedule pressed");
+    router.push("/workouts_schedules");
   };
 
-  const handleElipsePress = (workoutId: number) => {
-    console.log("Elipse pressed for workout:", workoutId);
+  // Handles the press on the ellipsis menu for a workout
+  const handleElipsePress = (workoutId: number, event: GestureResponderEvent) => {
+    setMenuTop(Math.min(event.nativeEvent.pageY, screenHeight - 140));
+    setMenuWorkoutId(workoutId);
+  };
+
+  // Closes the workout options menu
+  const closeMenu = () => setMenuWorkoutId(null);
+
+  // navigates user to the workout edit screen
+  const handleEditWorkout = () => {
+    if (menuWorkoutId === null) return;
+    const id = menuWorkoutId;
+    closeMenu();
+    router.push({ pathname: "/workouts_edit", params: { workoutId: id } });
+  };
+
+  // Handles the deletion of a workout with confirmation alert
+  const handleDeleteWorkout = () => {
+    if (menuWorkoutId === null) return;
+    const id = menuWorkoutId;
+    closeMenu();
+
+    setTimeout(() => {
+      Alert.alert("Delete workout", "This can't be undone.", [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            // Deletes selected workout from the database
+            await deleteWorkout(id);
+            // Takes it out of the list immediatley
+            setWorkouts((prev) => prev.filter((w) => w.workout_id !== id));
+          },
+        },
+      ]);
+    }, 300);
   };
   //------------------------------------------------------------
   // Prepares the ordering of the workouts based on day and start time
@@ -325,9 +371,7 @@ return (
             {/* More options */}
             <Pressable
               style={styles.moreButton}
-              onPress={() =>
-                handleElipsePress(item.workout_id)
-              }
+              onPress={(e) => handleElipsePress(item.workout_id, e)}
               hitSlop={10}
             >
               <Ionicons
@@ -389,6 +433,34 @@ return (
           <Text style={styles.navText}>Profile</Text>
         </Pressable>
       </View>
+
+      {/* -------------------------------------------------------------- */}
+      {/* Modals */}
+
+      {/* Workout Options Menu Modal */}
+      <Modal
+        visible={menuWorkoutId !== null}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={closeMenu}
+      >
+        <Pressable style={styles.menuBackdrop} onPress={closeMenu}>
+          <View style={[styles.menu, { top: menuTop }]}>
+            <Pressable style={styles.menuItem} onPress={handleEditWorkout}>
+              <Ionicons name="create-outline" size={20} color={Colors.textPrimary} />
+              <Text style={styles.menuText}>Edit</Text>
+            </Pressable>
+
+            <View style={styles.menuDivider} />
+
+            <Pressable style={styles.menuItem} onPress={handleDeleteWorkout}>
+              <Ionicons name="trash-outline" size={20} color="#D64545" />
+              <Text style={[styles.menuText, { color: "#D64545" }]}>Delete</Text>
+            </Pressable>
+          </View>
+        </Pressable>
+      </Modal>
     </View>
   );
 }
@@ -646,5 +718,45 @@ const styles = StyleSheet.create({
     color: Colors.primary,
     fontSize: 11,
     fontWeight: "700",
+  },
+
+  // Ellipsis menu.
+  menuBackdrop: {
+    flex: 1,
+  },
+
+  menu: {
+    position: "absolute",
+    right: Layout.screenPadding + 10,
+    minWidth: 150,
+    backgroundColor: Colors.background,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#EAF0F7",
+
+    shadowColor: "#243B59",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 10,
+    elevation: 8,
+  },
+
+  menuItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+  },
+
+  menuText: {
+    color: Colors.textPrimary,
+    fontSize: 16,
+    fontWeight: "500",
+  },
+
+  menuDivider: {
+    height: 1,
+    backgroundColor: "#E2E9F2",
   },
 });
