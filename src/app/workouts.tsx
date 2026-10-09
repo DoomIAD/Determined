@@ -1,6 +1,7 @@
 // Expo Router is used to move between screens in the app.
-import { Icon, router } from "expo-router";
-
+import { router } from "expo-router";
+// Expo Router is used to move between screens in the app.
+// Expo Router is used to move between screens in the app.
 // React Native components used to build this screen.
 import {
     FlatList,
@@ -12,12 +13,12 @@ import {
 
 // Shared design constants used throughout the app.
 import { getActiveSchedule, getWorkoutsForSchedule } from "@/db/workouts_main";
+import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { useEffect, useState } from "react";
 import { Colors } from "../constants/Colors";
 import { Layout } from "../constants/Layout";
 
 // --------------------------------------------------------------------------
-
 // WorkoutsScreen is the main landing page for workout management.
 export default function WorkoutsScreen() {
   // Navigation bar functions
@@ -78,12 +79,86 @@ export default function WorkoutsScreen() {
 
   const [workouts, setWorkouts] = useState<any[]>([]);
 
-  const workoutIcons = {
-    1: "bicycle-outline",
-    2: "barbell-outline",
-    3: "walk",
-    4: "accessibility-outline",
-  } as const;
+  //------------------------------------------------------------------------
+
+  // Take the day index and recurrence type to determine the correct day label.
+  // reccurance=0 is fixed; recurrence=1 is based on an order rather than day
+  function findDay(dayIndex: number, reccuranceType: number | null): string {
+    const dayOfWeek = new Date().getDay();
+    const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    if (reccuranceType == 0 || reccuranceType == null) {
+      return days[dayIndex];
+    } else {
+      // Day 1 = today, day 2 = tomorrow, etc.
+      return days[(dayOfWeek + dayIndex - 1 + 7) % 7];
+    }
+  }
+
+  // Takes the icon index to choose icon, FG, and BG
+  function makeIcon(index: number) {
+    const workoutStyles = {
+      1: {
+        workoutIcon: "bicycle-outline",
+        iconColor: "#E67E22",
+        backgroundColor: "#FDF0E3",
+      },
+      2: {
+        workoutIcon: "barbell-outline",
+        iconColor: "#3498DB",
+        backgroundColor: "#E8F4FD",
+      },
+      3: {
+        workoutIcon: "walk-outline",
+        iconColor: "#27AE60",
+        backgroundColor: "#E8F8EF",
+      },
+      4: {
+        workoutIcon: "body-outline",
+        iconColor: "#9B59B6",
+        backgroundColor: "#F3E8F9",
+      },
+      5: {
+        workoutIcon: "fitness-outline",
+        iconColor: "#E74C3C",
+        backgroundColor: "#FDECEA",
+      },
+      6: {
+        workoutIcon: "water-outline",
+        iconColor: "#16A6B6",
+        backgroundColor: "#E5F7FA",
+      },
+      default: {
+        workoutIcon: "fitness-outline",
+        iconColor: "#808080",
+        backgroundColor: "#F0F0F0",
+      }
+    } as const;
+    return workoutStyles[index as keyof typeof workoutStyles] ?? workoutStyles.default;
+  };
+
+  // Formats from military time to 12hr time
+  function formatTime(time: string): string {
+    const [hour, minute] = time.split(":").map(Number);
+    const ampm = hour >= 12 ? "PM" : "AM";
+    const formattedHour = hour % 12 || 12;
+    return `${formattedHour}:${minute.toString().padStart(2, "0")} ${ampm}`;
+  }
+
+  // How many days from today a workout falls (0 = today).
+  function daysFromToday(dayIndex: number, recurrenceType: number | null): number {
+    if (recurrenceType == 0 || recurrenceType == null) {
+      // Fixed schedule: day_of_week is a real weekday (0 = Sunday).
+      return (dayIndex - new Date().getDay() + 7) % 7;
+    }
+    // Order-based schedule: day_of_week is already an offset from today.
+    return dayIndex;
+  }
+
+  // Converts "HH:MM" to minutes so same-day workouts sort by start time.
+  function timeToMinutes(time: string): number {
+    const [hour, minute] = (time ?? "").split(":").map(Number);
+    return (hour || 0) * 60 + (minute || 0);
+  }
 
   //--------------------------------------------------------------------------------------
   // Pulls values from DB and places into above variables
@@ -105,7 +180,7 @@ export default function WorkoutsScreen() {
         setScheduleName(schedule.name);
       }
 
-      if (schedule.recurrence_type) {
+      if (schedule.recurrence_type != null) {
         setScheduleRecurrenceType(schedule.recurrence_type);
       }
 
@@ -128,86 +203,159 @@ export default function WorkoutsScreen() {
   const handleCreateWorkout = () => {
     console.log("Create workout selected");
   };
+
+  const handleSchedulePress = () => {
+    console.log("Schedule pressed");
+  };
+
+  const handleElipsePress = (workoutId: number) => {
+    console.log("Elipse pressed for workout:", workoutId);
+  };
   //------------------------------------------------------------
+  // Prepares the ordering of the workouts based on day and start time
+  const sortedWorkouts = [...workouts].sort((a, b) => {
+    const dayDiff =
+      daysFromToday(a.day_of_week ?? 0, scheduleRecurrenceType) -
+      daysFromToday(b.day_of_week ?? 0, scheduleRecurrenceType);
 
-  return (
+    if (dayDiff !== 0) return dayDiff;
+    return timeToMinutes(a.start_time) - timeToMinutes(b.start_time);
+  });
+
+return (
   <View style={styles.screen}>
-
+    {/* Header */}
     <View style={styles.header}>
       <View>
         <Text style={styles.title}>Workouts</Text>
-
         <Text style={styles.subtitle}>
           This week's scheduled workouts
         </Text>
       </View>
+
+      {/* Allows user to switch between created schedules */}
+      <Pressable
+        style={styles.calendarButton}
+        onPress={() => {
+          handleSchedulePress()
+        }}
+      >
+        <Ionicons
+          name="calendar-outline"
+          color="#172B49"
+          size={30}
+        />
+      </Pressable>
     </View>
 
-    <View style={styles.section}>
-      <Text style={styles.sectionTitle}>
-        {scheduleName}
-      </Text>
-    </View>
+    {scheduleName ? (
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>
+          {scheduleName}
+        </Text>
+      </View>
+    ) : null}
 
-    {/* Goes through the workouts in the active schedule and makes them into pretty panels */}
+    {/* Workout cards */}
     <FlatList
-      data={workouts}
+      data={sortedWorkouts}
       keyExtractor={(item) => item.workout_id.toString()}
       showsVerticalScrollIndicator={false}
       contentContainerStyle={styles.scrollContent}
-      renderItem={({ item }) => (
-        <Pressable
-          onPress={() => handleWorkoutPress(item.workout_id)}
-        >
-          <View>
-            <Text style={styles.buttonTextTitle}>
-              {item.day_of_week}
-            </Text>
+      renderItem={({ item }) => {
+        const { workoutIcon, iconColor, backgroundColor: iconBackground } = makeIcon(item.icon_id);
+        const day = findDay(item.day_of_week ?? 0, scheduleRecurrenceType);
+        const formattedStartTime = formatTime(item.start_time);
+        return (
+          <Pressable
+            style={styles.workoutCard}
+            onPress={() =>
+              handleWorkoutPress(item.workout_id)
+            }
+          >
+            {/* Day and time */}
+            <View style={styles.workoutSchedule}>
+              <Text style={styles.dayText}>
+                {day}
+              </Text>
 
-            <Text style={styles.buttonTextTitle}>
-              {item.start_time}
-            </Text>
-          </View>
-
-          <View>
-            <Icon
-              name={workoutIcons[item.icon_id as keyof typeof workoutIcons]}
-              type="ionicon"
-              color={Colors.textPrimary}
-              size={20}
-            />
-          </View>
-
-          <View>
-            <Text style={styles.buttonTextTitle}>
-              {item.name}
-            </Text>
-
-            <View>
-              <Icon
-                name="time-outline"
-                type="ionicon"
-                color={Colors.textPrimary}
-                size={20}
-              />
-
-              <Text style={styles.buttonTextSubtitle}>
-                {item.estimated_time}
+              <Text style={styles.startTimeText}>
+                {formattedStartTime}
               </Text>
             </View>
-          </View>
 
-          <View>
-            <Icon
-              name="ellipsis-vertical-outline"
-              type="ionicon"
-              color={Colors.textPrimary}
-              size={20}
-            />
-          </View>
-        </Pressable>
-      )}
+            <View style={styles.cardDivider} />
+
+            {/* Workout icon */}
+            <View
+              style={[
+                styles.workoutIconCircle,
+                { backgroundColor: iconBackground },
+              ]}
+              >
+              <Ionicons
+                name={workoutIcon}
+                color={iconColor}
+                size={29}
+              />
+            </View>
+
+            {/* Workout details */}
+            <View style={styles.workoutDetails}>
+              <Text
+                style={styles.workoutName}
+                numberOfLines={2}
+              >
+                {item.name}
+              </Text>
+
+              <View style={styles.durationRow}>
+                <Ionicons
+                  name="time-outline"
+                  color="#71819A"
+                  size={23}
+                />
+
+                <Text style={styles.durationText}>
+                  {item.estimated_time} min
+                </Text>
+              </View>
+            </View>
+
+            {/* More options */}
+            <Pressable
+              style={styles.moreButton}
+              onPress={() =>
+                handleElipsePress(item.workout_id)
+              }
+              hitSlop={10}
+            >
+              <Ionicons
+                name="ellipsis-vertical"
+                color="#5B6D87"
+                size={23}
+              />
+            </Pressable>
+          </Pressable>
+        );
+      }}
     />
+
+    {/* Create new worouts */}
+    <Pressable
+      style={styles.newWorkoutButton}
+      onPress={handleCreateWorkout}
+    >
+      <Ionicons
+        name="add"
+        color="#FFFFFF"
+        size={39}
+      />
+
+      <Text style={styles.newWorkoutText}>
+        New Workout
+      </Text>
+    </Pressable>
 
       
       {/* -------------------------------------------------------------- */}
@@ -247,49 +395,202 @@ export default function WorkoutsScreen() {
 
 // Screen-specific styles.
 const styles = StyleSheet.create({
-  // Main screen container.
   screen: {
     flex: 1,
     backgroundColor: Colors.background,
+    paddingTop: Layout.spacingLg,
   },
 
-  // Header section.
   header: {
-    marginBottom: Layout.spacingLg,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginHorizontal: Layout.screenPadding,
+    marginTop: Layout.spacingXl,
+    marginBottom: Layout.spacingXl,
+    paddingTop: 20,
   },
 
   title: {
     color: Colors.textPrimary,
-    fontSize: 32,
-    fontWeight: "700",
+    fontSize: 38,
+    fontWeight: "800",
+    letterSpacing: -1.2,
     marginBottom: Layout.spacingSm,
   },
 
   subtitle: {
     color: Colors.textSecondary,
-    fontSize: 16,
+    fontSize: 19,
+    fontWeight: "400",
   },
 
-  // Schedule section.
+  calendarButton: {
+    paddingTop: 0,
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
   section: {
-    marginBottom: Layout.spacingXl,
-  },
-
-  sectionTitle: {
-    color: Colors.textPrimary,
-    fontSize: 20,
-    fontWeight: "700",
+    marginHorizontal: Layout.screenPadding,
     marginBottom: Layout.spacingMd,
   },
 
-  // FlatList content.
-  scrollContent: {
-    paddingHorizontal: Layout.screenPadding,
-    paddingTop: Layout.spacingXl,
-    paddingBottom: Layout.spacingXl,
+  sectionTitle: {
+    color: Colors.textSecondary,
+    fontSize: 20,
+    fontWeight: "600",
+    marginBottom: Layout.spacingSm,
   },
 
-  // Workout text.
+  scrollContent: {
+    paddingHorizontal: Layout.screenPadding,
+    paddingTop: Layout.spacingSm,
+    paddingBottom: 140,
+  },
+
+  workoutCard: {
+    minHeight: 158,
+    flexDirection: "row",
+    alignItems: "center",
+
+    backgroundColor: Colors.background,
+    borderRadius: 17,
+    borderWidth: 1,
+    borderColor: "#EAF0F7",
+
+    paddingVertical: 22,
+    paddingHorizontal: 17,
+    marginBottom: 24,
+
+    shadowColor: "#243B59",
+    shadowOffset: {
+      width: 0,
+      height: 3,
+    },
+    shadowOpacity: 0.05,
+    shadowRadius: 9,
+    elevation: 2,
+  },
+
+  workoutSchedule: {
+    width: 96,              
+    alignSelf: "stretch",
+    justifyContent: "center",
+    paddingRight: 8,       
+  },
+
+  dayText: {
+    color: Colors.textSecondary,
+    fontSize: 16,
+    fontWeight: "700",
+    letterSpacing: 0.8,
+    marginBottom: 15,
+  },
+
+  startTimeText: {
+    color: Colors.textPrimary,
+    fontSize: 18,
+    fontWeight: "600",
+    letterSpacing: -0.5,
+  },
+
+  cardDivider: {
+    width: 1,
+    alignSelf: "stretch",
+    backgroundColor: "#E2E9F2",
+    marginRight: 16,
+  },
+
+  // Workout category icon.
+  workoutIconCircle: {
+    width: 63,
+    height: 63,
+    borderRadius: 32,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 17,
+    flexShrink: 0,
+  },
+
+  // Workout details container.
+  workoutDetails: {
+    flex: 1,
+    minWidth: 0,
+    justifyContent: "center",
+    paddingRight: 24,
+  },
+
+  // Workout name.
+  workoutName: {
+    color: Colors.textPrimary,
+    fontSize: 20,
+    fontWeight: "700",
+    letterSpacing: -0.4,
+    lineHeight: 26,
+  },
+
+  // Workout duration row.
+  durationRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: 12,
+    gap: 9,
+  },
+
+  durationText: {
+    color: Colors.textSecondary,
+    fontSize: 17,
+    fontWeight: "400",
+  },
+
+  // Three-dot action button.
+  moreButton: {
+    position: "absolute",
+    top: 12,
+    right: 10,
+    width: 32,
+    height: 32,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  // New Workout button.
+  newWorkoutButton: {
+    position: "absolute",
+    right: Layout.screenPadding,
+    bottom: 100,
+
+    minHeight: 56,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+
+    backgroundColor: Colors.primary,
+    borderRadius: 28,
+
+    paddingHorizontal: 18,
+
+    shadowColor: Colors.primary,
+    shadowOffset: {
+      width: 0,
+      height: 5,
+    },
+    shadowOpacity: 0.18,
+    shadowRadius: 10,
+    elevation: 5,
+  },
+
+  newWorkoutText: {
+    color: "#FFFFFF",
+    fontSize: 17,
+    fontWeight: "600",
+    marginLeft: 13,
+  },
+
+  // Workout text styles retained for compatibility.
   buttonTextTitle: {
     color: Colors.textPrimary,
     fontSize: 16,

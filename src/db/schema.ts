@@ -326,8 +326,8 @@ export async function populateDatabase() {
         )
         VALUES (
             1,
-            'Weekly Training',
-            1,
+            'The Best Workouts',
+            0,
             1
         );
 
@@ -352,7 +352,7 @@ export async function populateDatabase() {
                 SELECT schedule_id
                 FROM schedules
                 WHERE user_id = 1
-                  AND name = 'Weekly Training'
+                  AND name = 'The Best Workouts'
                   AND is_active = 1
                 ORDER BY schedule_id DESC
                 LIMIT 1
@@ -370,7 +370,7 @@ export async function populateDatabase() {
                 SELECT schedule_id
                 FROM schedules
                 WHERE user_id = 1
-                  AND name = 'Weekly Training'
+                  AND name = 'The Best Workouts'
                   AND is_active = 1
                 ORDER BY schedule_id DESC
                 LIMIT 1
@@ -388,7 +388,7 @@ export async function populateDatabase() {
                 SELECT schedule_id
                 FROM schedules
                 WHERE user_id = 1
-                  AND name = 'Weekly Training'
+                  AND name = 'The Best Workouts'
                   AND is_active = 1
                 ORDER BY schedule_id DESC
                 LIMIT 1
@@ -406,17 +406,17 @@ export async function populateDatabase() {
                 SELECT schedule_id
                 FROM schedules
                 WHERE user_id = 1
-                  AND name = 'Weekly Training'
+                  AND name = 'The Best Workouts'
                   AND is_active = 1
                 ORDER BY schedule_id DESC
                 LIMIT 1
             ),
-            'Mobility',
-            'Full body mobility session',
-            7,
+            'Back and Shoulders',
+            'Back and shoulders strength session',
+            2,
             '10:00',
             25,
-            4
+            2
         );
 
     `);
