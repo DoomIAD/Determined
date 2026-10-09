@@ -211,7 +211,16 @@ export default function WorkoutsScreen() {
   };
 
   const handleCreateWorkout = () => {
-    console.log("Create workout selected");
+    if (scheduleID === null || scheduleName === null) return;
+
+    router.push({
+      pathname: "/workouts_create",
+      params: {
+        scheduleId: String(scheduleID),
+        scheduleName,
+        recurrenceType: String(scheduleRecurrenceType ?? 0),
+      },
+    });
   };
 
   const handleSchedulePress = () => {
@@ -232,7 +241,8 @@ export default function WorkoutsScreen() {
     if (menuWorkoutId === null) return;
     const id = menuWorkoutId;
     closeMenu();
-    router.push({ pathname: "/workouts_edit", params: { workoutId: id } });
+    //router.push({ pathname: "/workouts_edit", params: { workoutId: id } });
+    console.log("Editing workout:", id);
   };
 
   // Handles the deletion of a workout with confirmation alert
