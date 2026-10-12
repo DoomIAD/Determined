@@ -3,6 +3,7 @@
 import { Stack } from "expo-router";
 
 // SQLite imports
+import { UserProvider } from "@/context/UserContext";
 import { useEffect } from "react";
 import { initializeDatabase, populateDatabase, resetDatabase } from "../db/schema";
 

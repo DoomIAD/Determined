@@ -1,8 +1,8 @@
 import { router } from "expo-router";
-import { StyleSheet, Text, View } from "react-native";
 import { useState } from "react";
-import { login } from "@/api/auth";
+import { StyleSheet, Text, View } from "react-native";
 
+import { login } from "@/api/auth";
 import PrimaryButton from "../components/buttons/PrimaryButton";
 import FormInput from "../components/forms/FormInput";
 import { Colors } from "../constants/Colors";
@@ -20,9 +20,8 @@ export default function LoginScreen() {
 
   const handleLogin = async () => {
     setLoginError(null);
-
     if (!email.trim() || !password) {
-      setLoginError("Please enter your email and password.");
+      setLoginError("Please enter your email and psetUserassword.");
       return;
     }
 
