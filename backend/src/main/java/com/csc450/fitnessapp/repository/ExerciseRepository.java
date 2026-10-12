@@ -2,18 +2,16 @@ package com.csc450.fitnessapp.repository;
 
 import com.csc450.fitnessapp.model.Exercise;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
-import java.util.List;
-import java.util.Optional;
 
-public interface ExerciseRepository extends JpaRepository<Exercise, Integer> {
 
-    // Find an exercise by name
-    Optional<Exercise> findByName(String name);
+public interface ExerciseRepository extends JpaRepository<Exercise, Integer> { 
 
-    // Search exercises by keyword 
-    List<Exercise> findByNameContainingIgnoreCase(String keyword);
+Page<Exercise> findByCategoryIgnoreCase(String category, Pageable pageable);
 
-    // Check if an exercise with a specific name exists
-    boolean existsByName(String name);
+    Page<Exercise> findByLevelIgnoreCase(String level, Pageable pageable);
+
+    Page<Exercise> findByNameContainingIgnoreCase(String name, Pageable pageable);
 }

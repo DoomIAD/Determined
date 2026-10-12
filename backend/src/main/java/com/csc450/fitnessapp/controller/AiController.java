@@ -13,6 +13,14 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+//implementing Video upload
+import com.csc450.fitnessapp.dto.AiVideoAnalysisResponse;
+import com.csc450.fitnessapp.service.GeminiVideoService;
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.multipart.MultipartFile;
+
 import java.util.Map;
 
 @RestController
@@ -21,13 +29,16 @@ public class AiController {
 
     private final GeminiService geminiService;
     private final AiWorkoutService aiWorkoutService;
+    private final GeminiVideoService geminiVideoService;
 
     public AiController(
             GeminiService geminiService,
-            AiWorkoutService aiWorkoutService
+            AiWorkoutService aiWorkoutService,
+            GeminiVideoService geminiVideoService
     ) {
         this.geminiService = geminiService;
         this.aiWorkoutService = aiWorkoutService;
+        this.geminiVideoService = geminiVideoService;
     }
 
     @GetMapping("/test")
@@ -47,4 +58,16 @@ public class AiController {
     ) {
         return aiWorkoutService.generateWorkoutPlan(request);
     }
+
+    @PostMapping(
+            value = "/analyze-video",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE
+    )
+    public AiVideoAnalysisResponse analyzeVideo(
+            @RequestPart("video") MultipartFile video,
+            @RequestParam("exerciseName") String exerciseName
+    ) {
+        return geminiVideoService.analyze(video, exerciseName);
+    }
+
 }
