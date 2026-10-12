@@ -1,4 +1,6 @@
-CREATE TABLE weight_entries (
+DROP TABLE IF EXISTS weight_entries;
+
+CREATE TABLE IF NOT EXISTS weight_entries (
     entry_date DATE NOT NULL,
     user_id INT NOT NULL,
     weight_kg DECIMAL(5, 2) NOT NULL,

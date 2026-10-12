@@ -1,17 +1,18 @@
 package com.csc450.fitnessapp.service;
 
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import org.springframework.stereotype.Service;
+
 import com.csc450.fitnessapp.dto.AiWorkoutRequest;
 import com.csc450.fitnessapp.dto.AiWorkoutResponse;
 import com.csc450.fitnessapp.model.Exercise;
 import com.csc450.fitnessapp.repository.ExerciseRepository;
 
-import org.springframework.stereotype.Service;
 import tools.jackson.databind.ObjectMapper;
-
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 @Service
 public class AiWorkoutService {
@@ -45,10 +46,13 @@ public class AiWorkoutService {
         // Build the catalog that Gemini can select from.
         String exerciseCatalog = exercises.stream()
                 .map(exercise -> String.format(
-                        "ID: %d, Name: %s, Muscle: %s, Equipment: %s",
+                        "ID: %d, Name: %s, Category: %s, Level: %s, Primary Muscles: %s, Secondary Muscles: %s, Equipment: %s",
                         exercise.getExerciseId(),
                         exercise.getName(),
-                        exercise.getMuscleGroup(),
+                        exercise.getCategory(),
+                        exercise.getLevel(),
+                        exercise.getPrimaryMuscles() != null ? String.join(", ", exercise.getPrimaryMuscles()) : "None",
+                        exercise.getSecondaryMuscles() != null ? String.join(", ", exercise.getSecondaryMuscles()) : "None",
                         exercise.getEquipment()
                 ))
                 .collect(Collectors.joining("\n"));

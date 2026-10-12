@@ -14,7 +14,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/weight-entries")
-
+@CrossOrigin(origins = "*")
 public class WeightEntryController {
 
     private final WeightEntryService weightEntryService;
