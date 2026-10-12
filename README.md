@@ -1,9 +1,7 @@
-# Sprint 5
+# Sprint 6
 
 ## Goals
-- David
-   - Add a local DB to store user created workouts and previous month's weight
-   - Attach the analytic and workout screens to the local DB
+
 
 ============================================================
 ## Guide to Starting App using Expo
