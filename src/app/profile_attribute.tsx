@@ -6,6 +6,7 @@ import {
     updateUserAttributes,
 } from "../db/userAttributes";
 // All of the imports
+import CircumferenceInput from "@/components/forms/CircumferenceInput";
 import HeightInput from "@/components/forms/heightInput";
 import { faCircleArrowLeft } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
@@ -21,7 +22,6 @@ import {
 } from "react-native";
 import PrimaryButton from "../components/buttons/PrimaryButton";
 import DatePicker from "../components/forms/DatePicker";
-import FormInput from "../components/forms/FormInput";
 import ModalDropdown from "../components/forms/ModalDropdown3";
 import { Colors } from "../constants/Colors";
 import { Layout } from "../constants/Layout";
@@ -159,11 +159,9 @@ export default function AttributeScreen() {
                     </Text>
                     <View style={styles.nameRow}>
                         <View style={styles.nameField}>
-                            <FormInput
-                                label=""
-                                placeholder="neck circumference"
-                                value={neckCircumference}
-                                onChangeText={setNeckCircumference}
+                            <CircumferenceInput
+                                circumferance={neckCircumference}
+                                setCircumference={setNeckCircumference}
                             />
                         </View>
                     </View>
@@ -174,11 +172,9 @@ export default function AttributeScreen() {
                     </Text>
                     <View style={styles.nameRow}>
                         <View style={styles.nameField}>
-                            <FormInput
-                                label=""
-                                placeholder="neck circumference"
-                                value={waistCircumference}
-                                onChangeText={setWaistCircumference}
+                            <CircumferenceInput
+                                circumferance={waistCircumference}
+                                setCircumference={setWaistCircumference}
                             />
                         </View>
                     </View>

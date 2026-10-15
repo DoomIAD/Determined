@@ -38,43 +38,42 @@ export default function CircumferanceInput({ circumferance, setCircumference }) 
             const inches = Math.round((circumferance_cm / 2.54) * 2) / 2; // rounds to nearest half inch
             setInches(String(inches));
         }else{
-            const cm = circumferance_cm; // rounds to 100th place
-            setCm(String(cm));
+            setCm(String(circumferance_cm));
         }
     }, [units,circumferance]);
 
 
     // Updates the circumference into cm based on unit type
     function updateCircumference(next = {}) {
-        const i = next.inches ?? inches;
-        const m = next.cm ?? cm;
-        let newCircumferance;
-        if (units === 'imperial') {
-            if (i === '') {
-                newCircumferance = '';
-            } else {
-                const inches_total = (parseFloat(f) || 0) * 12 + (parseFloat(i) || 0);
-                newCircumferance = String(Math.round(inches_total * 2) / 2);
-            }
+    const i = next.inches ?? inches;
+    const m = next.cm ?? cm;
+    let newCircumferance;
+    if (units === 'imperial') {
+        if (i === '') {
+            newCircumferance = '';
         } else {
-            if (m === '') {
-                newCircumferance = '';
-            } else {
-                newCircumferance = String(Math.round((parseFloat(m) || 0) * 1000) / 10);
-            }
+            const cm_total = (parseFloat(i) || 0) * 2.54;
+            newCircumferance = String(Math.round(cm_total * 100) / 100);
         }
-        lastSent.current = newCircumferance;
-        setCircumference(newCircumferance);
+    } else {
+        if (m === '') {
+            newCircumferance = '';
+        } else {
+            newCircumferance = String(Math.round((parseFloat(m) || 0) * 100) / 100);
+        }
+    }
+    lastSent.current = newCircumferance;
+    setCircumference(newCircumferance);
     }
 
 
-    // Both are a single field, but changes what os used to export the circumference
+    // Both are a single field, but changes what is used to export the circumference
     if (units === 'imperial') {
         return (
             <View style={styles.nameField}>
                 <FormInput
                     label=""
-                    placeholder="Height (m)"
+                    placeholder="inches"
                     value={inches}
                     onChangeText={(t) => { setInches(t); updateCircumference({ inches: t }); }}
                     keyboardType="decimal-pad"
@@ -86,7 +85,7 @@ export default function CircumferanceInput({ circumferance, setCircumference }) 
             <View style={styles.nameField}>
                 <FormInput
                     label=""
-                    placeholder="Height (m)"
+                    placeholder="cm"
                     value={cm}
                     onChangeText={(t) => { setCm(t); updateCircumference({ cm: t }); }}
                     keyboardType="decimal-pad"
