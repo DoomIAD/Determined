@@ -275,7 +275,7 @@ export async function populateDatabase() {
             notifications
         )
         VALUES (
-            'metric',
+            'imperial',
             'light',
             1,
             1,

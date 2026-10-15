@@ -6,6 +6,7 @@ import {
     updateUserAttributes,
 } from "../db/userAttributes";
 // All of the imports
+import HeightInput from "@/components/forms/heightInput";
 import { faCircleArrowLeft } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { useEffect, useState } from "react"; // Need for my dropdown menu & DB
@@ -31,7 +32,6 @@ import { Layout } from "../constants/Layout";
 // Right now it creates new variables, but it should pull from local SQL once implemented
 export default function AttributeScreen() {
     const [birthdate, setBirthdate] = useState <Date | null>(null);
-    const [weight, setWeight] = useState("");
     const [height, setHeight] = useState("");
     const [gender, setGender] = useState <"male" | "female" | "other">("other");
     const [neckCircumference,setNeckCircumference] = useState("");
@@ -76,12 +76,6 @@ export default function AttributeScreen() {
 
     // Sends user back to settings page AND saves SQL table
     const handleSave = async () => {
-        console.log(`birthdate: ${birthdate}`);
-        console.log(`gender: ${gender}`);
-        console.log(`height: ${height}`);
-        console.log(`neckCircumference: ${neckCircumference}`);
-        console.log(`waistCircumference: ${waistCircumference}`);
-
         await updateUserAttributes(
             birthdate,
             gender,
@@ -145,20 +139,6 @@ export default function AttributeScreen() {
                             );
                         }}
                     />
-                    {/* Weight Text Field */}
-                    <Text style={styles.label}>
-                        Current Weight
-                    </Text>
-                    <View style={styles.nameRow}>
-                        <View style={styles.nameField}>
-                            <FormInput
-                                label=""
-                                placeholder="Weight"
-                                value={weight}
-                                onChangeText={setWeight}
-                            />
-                        </View>
-                    </View>
 
                     {/* Height Text Field */}
                     <Text style={styles.label}>
@@ -166,11 +146,9 @@ export default function AttributeScreen() {
                     </Text>
                     <View style={styles.nameRow}>
                         <View style={styles.nameField}>
-                            <FormInput
-                                label=""
-                                placeholder="Height"
-                                value={height}
-                                onChangeText={setHeight}
+                            <HeightInput
+                                height={height}
+                                setHeight={setHeight}
                             />
                         </View>
                     </View>

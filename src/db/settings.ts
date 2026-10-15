@@ -99,3 +99,13 @@ export async function updateSettingsNotifications(
         notifications,
     );
 }
+
+export async function getUnits(): Promise<"metric" | "imperial" | null> {
+    const db = await dbPromise;
+
+    const row = await db.getFirstAsync<{ units: "metric" | "imperial" | null }>(
+        "SELECT units FROM settings LIMIT 1"
+    );
+
+    return row?.units ?? null;
+}
