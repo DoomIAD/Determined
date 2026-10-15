@@ -1,5 +1,5 @@
 import { getUnits } from '@/db/settings';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import FormInput from './FormInput';
 
@@ -9,12 +9,13 @@ export default function HeightInput({ height, setHeight }) {
     const [inches, setInches] = useState('');
     const [meters, setMeters] = useState('');
 
+    const lastSent = useRef(null);
+
     // Pulls unit type from DB
     useEffect(() => {
         async function loadUnit() {
             const units = await getUnits();
             setUnits(units ?? 'metric');
-            console.log("Units: ", units);
         }
 
         loadUnit();
@@ -23,6 +24,10 @@ export default function HeightInput({ height, setHeight }) {
     // if the unit is imperial, convert the height from cm to feet/inches (nearest half inch)
     // If the unit is metric, convert the height from cm to meters
     useEffect(() => {
+        // Skips if already updated
+        if (height === lastSent.current) return;
+        lastSent.current = null;
+        
         if (height === '') {
             setFeet('');
             setInches('');
@@ -39,44 +44,69 @@ export default function HeightInput({ height, setHeight }) {
             setFeet(String(feet));
             setInches(String(inches));
         }else{
-            const meters = height_cm / 100;
+            const meters = +(height_cm / 100).toFixed(2); // rounds to 100th place
             setMeters(String(meters));
         }
     }, [units,height]);
 
+
+    // Updates the height in cm based on the values entered in the input fields
+    function updateHeight(next = {}) {
+        const f = next.feet ?? feet;
+        const i = next.inches ?? inches;
+        const m = next.meters ?? meters;
+        let newHeight;
+        if (units === 'imperial') {
+            if (f === '' && i === '') {
+                newHeight = '';
+            } else {
+                const inches_total = (parseFloat(f) || 0) * 12 + (parseFloat(i) || 0);
+                newHeight = String(Math.round(inches_total * 2.54 * 2) / 2);
+            }
+        } else {
+            if (m === '') {
+                newHeight = '';
+            } else {
+                newHeight = String(Math.round((parseFloat(m) || 0) * 1000) / 10);
+            }
+        }
+        lastSent.current = newHeight;
+        setHeight(newHeight);
+    }
+
+
     // Imperial is 2 fields, metric is 1 field
     if (units === 'imperial') {
-    return (
-        <View style={styles.row}>
-        <View style={styles.field}>
-            <FormInput
-            label=""
-            placeholder="Ft"
-            value={feet}
-            onChangeText={setFeet}
-            keyboardType="decimal-pad"
-            />
-        </View>
-        <View style={styles.field}>
-            <FormInput
-            label=""
-            placeholder="In"
-            value={inches}
-            onChangeText={setInches}
-            keyboardType="decimal-pad"
-            />
-        </View>
-        </View>
-    );
+        return (
+            <View style={styles.row}>
+                <View style={styles.field}>
+                    <FormInput
+                    label=""
+                    placeholder="Ft"
+                    value={feet}
+                    onChangeText={(t) => { setFeet(t); updateHeight({ feet: t }); }}
+                    keyboardType="decimal-pad"
+                    />
+                </View>
+                <View style={styles.field}>
+                    <FormInput
+                    label=""
+                    placeholder="In"
+                    value={inches}
+                    onChangeText={(t) => { setInches(t); updateHeight({ inches: t }); }}
+                    keyboardType="decimal-pad"
+                    />
+                </View>
+            </View>
+        );
     } else {
         return (
-            console.log("Loaded form: ", units),
             <View style={styles.nameField}>
                 <FormInput
                     label=""
                     placeholder="Height (m)"
                     value={meters}
-                    onChangeText={setMeters}
+                    onChangeText={(t) => { setMeters(t); updateHeight({ meters: t }); }}
                     keyboardType="decimal-pad"
                 />
             </View>
