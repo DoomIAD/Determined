@@ -1,5 +1,10 @@
 
-const API_BASE_URL = "http://localhost:8080/api/ai";
+import { Platform } from "react-native";
+import type { ImagePickerAsset } from "expo-image-picker";
+import { File as ExpoFile } from "expo-file-system";
+import * as FileSystem from "expo-file-system/legacy";
+
+const API_URL = process.env.EXPO_PUBLIC_API_URL;
 
 export interface AiVideoAnalysisResponse {
   exerciseName: string;
@@ -13,25 +18,73 @@ export interface AiVideoAnalysisResponse {
 }
 
 export async function analyzeExerciseVideo(
-  file: File,
+  video: ImagePickerAsset,
   exerciseName: string
 ): Promise<AiVideoAnalysisResponse> {
-  const formData = new FormData();
+  if (!API_URL) {
+    throw new Error("EXPO_PUBLIC_API_URL is not configured.");
+  }
 
-  formData.append("video", file);
-  formData.append("exerciseName", exerciseName.trim());
+  const name = exerciseName.trim();
 
-  const response = await fetch(`${API_BASE_URL}/analyze-video`, {
-    method: "POST",
-    body: formData,
-  });
+  if (!name) {
+    throw new Error("Please enter an exercise name.");
+  }
 
-  if (!response.ok) {
-    const errorText = await response.text();
+  const url =
+    `${API_URL}/api/ai/analyze-video` +
+    `?exerciseName=${encodeURIComponent(name)}`;
+
+  if (Platform.OS === "web") {
+    if (!video.file) {
+      throw new Error("Unable to access the selected video.");
+    }
+
+    const formData = new FormData();
+    formData.append(
+      "video",
+      video.file,
+      video.fileName ?? "exercise.mp4"
+    );
+
+    const response = await fetch(url, {
+      method: "POST",
+      body: formData,
+    });
+
+    if (!response.ok) {
+      throw new Error(
+        `Video analysis failed (${response.status}): ${await response.text()}`
+      );
+    }
+
+    return (await response.json()) as AiVideoAnalysisResponse;
+  }
+
+  const file = new ExpoFile(video.uri);
+
+  if (!file.exists) {
+    throw new Error("Selected video file could not be found.");
+  }
+
+  // Native upload for Android and iOS.
+  const response = await FileSystem.uploadAsync(
+    url,
+    video.uri,
+    {
+      httpMethod: "POST",
+      uploadType: FileSystem.FileSystemUploadType.MULTIPART,
+      fieldName: "video",
+      mimeType: video.mimeType ?? "video/mp4",
+      parameters: {},
+    }
+  );
+
+  if (response.status < 200 || response.status >= 300) {
     throw new Error(
-      `Video analysis failed (${response.status}): ${errorText}`
+      `Video analysis failed (${response.status}): ${response.body}`
     );
   }
 
-  return (await response.json()) as AiVideoAnalysisResponse;
+  return JSON.parse(response.body) as AiVideoAnalysisResponse;
 }
