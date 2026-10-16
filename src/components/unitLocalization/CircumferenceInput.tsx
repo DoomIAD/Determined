@@ -1,7 +1,7 @@
 import { getUnits } from '@/db/settings';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import FormInput from './FormInput';
+import FormInput from '../forms/FormInput';
 
 export default function CircumferanceInput({ circumferance, setCircumference }) {
     const [units, setUnits] = useState('imperial');
@@ -45,25 +45,25 @@ export default function CircumferanceInput({ circumferance, setCircumference }) 
 
     // Updates the circumference into cm based on unit type
     function updateCircumference(next = {}) {
-    const i = next.inches ?? inches;
-    const m = next.cm ?? cm;
-    let newCircumferance;
-    if (units === 'imperial') {
-        if (i === '') {
-            newCircumferance = '';
+        const i = next.inches ?? inches;
+        const m = next.cm ?? cm;
+        let newCircumferance;
+        if (units === 'imperial') {
+            if (i === '') {
+                newCircumferance = '';
+            } else {
+                const cm_total = (parseFloat(i) || 0) * 2.54;
+                newCircumferance = String(Math.round(cm_total * 100) / 100);
+            }
         } else {
-            const cm_total = (parseFloat(i) || 0) * 2.54;
-            newCircumferance = String(Math.round(cm_total * 100) / 100);
+            if (m === '') {
+                newCircumferance = '';
+            } else {
+                newCircumferance = String(Math.round((parseFloat(m) || 0) * 100) / 100);
+            }
         }
-    } else {
-        if (m === '') {
-            newCircumferance = '';
-        } else {
-            newCircumferance = String(Math.round((parseFloat(m) || 0) * 100) / 100);
-        }
-    }
-    lastSent.current = newCircumferance;
-    setCircumference(newCircumferance);
+        lastSent.current = newCircumferance;
+        setCircumference(newCircumferance);
     }
 
 

@@ -1,25 +1,28 @@
 import { getUnits } from '@/db/settings';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import FormInput from './FormInput';
+import FormInput from '../forms/FormInput';
 
-export default function HeightInput({ height, setHeight }) {
-    const [units, setUnits] = useState('imperial');
+export default function HeightInput({ height, setHeight, unit }) {
+    const [units, setUnits] = useState(unit ?? 'imperial');
     const [feet, setFeet] = useState('');
     const [inches, setInches] = useState('');
     const [meters, setMeters] = useState('');
 
     const lastSent = useRef(null);
 
-    // Pulls unit type from DB
+    // Pulls unit type from DB (only if not passed in)
     useEffect(() => {
-        async function loadUnit() {
-            const units = await getUnits();
-            setUnits(units ?? 'metric');
+        if (unit) { setUnits(unit); return; }
+            async function loadUnit() {
+                const u = await getUnits();
+                setUnits(u ?? 'metric');
         }
-
         loadUnit();
-    }, []);
+    }, [unit]);
+
+
+    useEffect(() => { lastSent.current = null; }, [units]);
 
     // if the unit is imperial, convert the height from cm to feet/inches (nearest half inch)
     // If the unit is metric, convert the height from cm to meters

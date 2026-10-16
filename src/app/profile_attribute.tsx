@@ -6,8 +6,8 @@ import {
     updateUserAttributes,
 } from "../db/userAttributes";
 // All of the imports
-import CircumferenceInput from "@/components/forms/CircumferenceInput";
-import HeightInput from "@/components/forms/heightInput";
+import CircumferenceInput from "@/components/unitLocalization/CircumferenceInput";
+import HeightInput from "@/components/unitLocalization/HeightInput";
 import { faCircleArrowLeft } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { useEffect, useState } from "react"; // Need for my dropdown menu & DB

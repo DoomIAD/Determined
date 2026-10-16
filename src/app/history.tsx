@@ -33,6 +33,7 @@ import FormInput from "../components/forms/FormInput";
 import { Colors } from "../constants/Colors";
 import { Layout } from "../constants/Layout";
 
+import useWeightUnits from "@/components/unitLocalization/useWeightUnits";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { useEffect } from "react";
 import { LineChart } from "react-native-gifted-charts";
@@ -86,6 +87,8 @@ export default function HistoryScreen() {
   // Replaces hard-coded values for user activity
   const [workoutCount, setWorkoutCount] = useState(0);
   const [daysActiveInWeek, setDaysActiveInWeek] = useState(0);
+
+  const { unit, fromKg, toKg } = useWeightUnits();
 
   //--------------------------------------------------------------------
   // Pulls values from DB and places into above
@@ -159,8 +162,8 @@ export default function HistoryScreen() {
         return;
     }
 
-  // Save the entered weight for the current user.
-    const weightKg = placeholderWeight;
+    // Save the entered weight for the current user.
+    const weightKg = toKg(placeholderWeight);
     await setWeight({
         userId,
         weightKg,
@@ -200,10 +203,11 @@ export default function HistoryScreen() {
     }
 
     try {
-      await updateGoalWeight(newGoalWeight);
+      const goalKg = toKg(newGoalWeight);
+      await updateGoalWeight(goalKg);
 
       // Update local state so the new goal appears immediately
-      setWeightGoal(newGoalWeight);
+      setWeightGoal(goalKg);
       setGoalWeightError("");
       setGoalWeightModalVisible(false);
     } catch (error) {
@@ -222,7 +226,7 @@ export default function HistoryScreen() {
 
   // Uses SQL table data now instead of placeholders to cycle through weight data
   const weightData = weightHistory.map((entry) => ({
-    value: entry.weightKg,
+    value: fromKg(entry.weightKg),
     date: entry.recordedAt,
   }));
 
@@ -352,7 +356,7 @@ export default function HistoryScreen() {
 
               <View style={styles.inputContainer}>
                 <FormInput
-                  label="Current Weight"
+                  label={`Current Weight (${unit})`}
                   placeholder="Enter weight"
                   onChangeText={(text) => {
                     const num = parseFloat(text);
@@ -391,7 +395,7 @@ export default function HistoryScreen() {
 
               <View style={styles.inputContainer}>
                 <FormInput
-                  label="Target Weight"
+                  label={`Target Weight (${unit})`}
                   placeholder="Enter goal weight"
                   value={
                     newGoalWeight === 0 ? "" : String(newGoalWeight)
@@ -399,7 +403,7 @@ export default function HistoryScreen() {
                   onChangeText={(text) => {
                     const num = parseFloat(text);
 
-                    setNewGoalWeight(isNaN(num) ? 0 : num);
+                    setNewGoalWeight(isNaN(num) ? 0 : num);   // restore this line
 
                     if (goalWeightError) {
                       setGoalWeightError("");
@@ -448,8 +452,8 @@ export default function HistoryScreen() {
           <View style={styles.headerContainer}>
             <Text style={styles.graphSubtitle}>Weight Progress</Text>
             <Text style={styles.graphTitle}>
-              {currentWeight ? `${currentWeight.weightKg} kg` : "--"}
-          </Text>
+              {currentWeight ? `${fromKg(currentWeight.weightKg)} ${unit}` : "--"}    
+            </Text>
           </View>
 
           {/* Chart Container with goal overlayed on top*/}
@@ -460,14 +464,14 @@ export default function HistoryScreen() {
             <Pressable
               style={styles.goalWidget}
               onPress={() => {
-                setNewGoalWeight(weightGoal ?? 0);
+                setNewGoalWeight(weightGoal !== null ? fromKg(weightGoal) : 0);
                 setGoalWeightError("");
                 setGoalWeightModalVisible(true);
               }}
             >
               <Text style={styles.goalWidgetLabel}>Target</Text>
               <Text style={styles.goalWidgetValue}>
-                {weightGoal !== null ? `${weightGoal} kg` : "--"}
+                {weightGoal !== null ? `${fromKg(weightGoal)} ${unit}` : "--"}
               </Text>
             </Pressable>
 
@@ -504,7 +508,7 @@ export default function HistoryScreen() {
                   pointerLabelComponent: (items: any) => (
                     <View style={styles.chartPointerContainer}>
                       <Text style={styles.chartPointerText}>
-                        {items[0].value.toFixed(1)} kg
+                        {items[0].value.toFixed(1)} {unit}
                       </Text>
                     </View>
                   ),
