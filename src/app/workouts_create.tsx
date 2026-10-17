@@ -2,22 +2,29 @@
 import { router, useLocalSearchParams } from "expo-router";
 // React Native components used to build this screen.
 import {
-    Platform,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    View,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  FlatList,
 } from "react-native";
 
-import DateTimePicker, { DateTimePickerEvent } from "@react-native-community/datetimepicker";
+import DateTimePicker, {
+  DateTimePickerEvent,
+} from "@react-native-community/datetimepicker";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
-import { useState } from "react";
-import WorkoutDropdown, { DropdownOption } from "../components/forms/workoutDropdown";
+import { useState, useEffect } from "react";
+import WorkoutDropdown, {
+  DropdownOption,
+} from "../components/forms/workoutDropdown";
 import { Colors } from "../constants/Colors";
 import { Layout } from "../constants/Layout";
 import { createWorkout } from "../db/workouts_create";
+
+import { ExerciseResponse } from "../api/exercise";
 
 /*
   CREATE TABLE IF NOT EXISTS schedules (
@@ -84,7 +91,9 @@ function makeIcon(index: number) {
       backgroundColor: "#F0F0F0",
     },
   } as const;
-  return workoutStyles[index as keyof typeof workoutStyles] ?? workoutStyles.default;
+  return (
+    workoutStyles[index as keyof typeof workoutStyles] ?? workoutStyles.default
+  );
 }
 
 // Fixed Day Schedules: 0 = Sunday through 6 = Saturday.
@@ -153,13 +162,22 @@ export default function CreateWorkoutScreen() {
   const handleCoach = () => {
     router.push("/coach");
   };
-
+  const handleSelectExercises = () => {
+    // go to selectExercises screen, passing the current selected exercises as a parameter
+    router.push({
+      pathname: "/selectExercises",
+      params: {
+        initialSelected: JSON.stringify(exercises),
+      },
+    });
+  };
   //------------------------------------------------------------
   // Schedule info passed in from the workouts screen
   const params = useLocalSearchParams<{
     scheduleId: string;
     scheduleName: string;
     recurrenceType: string;
+    selectedExercises?: string;
   }>();
   const scheduleID = params.scheduleId ? Number(params.scheduleId) : null;
   const scheduleName = params.scheduleName ?? null;
@@ -226,6 +244,31 @@ export default function CreateWorkoutScreen() {
     }
   };
 
+  // revieved selected exercises from the selectExercises screen
+  const [exercises, setExercises] = useState<ExerciseResponse[]>([]);
+  useEffect(() => {
+    const selectedExercisesParam = params.selectedExercises;
+    if (!selectedExercisesParam) return;
+
+    try {
+      const parsed: ExerciseResponse[] = JSON.parse(selectedExercisesParam);
+
+      // Replace the previous exercise list entirely with the new parsed array
+      setExercises(parsed);
+
+      // Clear parameter to avoid re-parsing on subsequent renders
+      router.setParams({ selectedExercises: undefined });
+    } catch (error) {
+      console.error("Failed to parse selected exercises", error);
+    }
+  }, [params.selectedExercises]);
+
+  const handleDeleteExercise = (id: number) => {
+    setExercises((prev) => prev.filter((item) => item.exerciseId !== id));
+  };
+  const capitalize = (str?: string) =>
+    str ? str.charAt(0).toUpperCase() + str.slice(1).toLowerCase() : "";
+
   //------------------------------------------------------------
 
   return (
@@ -278,7 +321,9 @@ export default function CreateWorkoutScreen() {
           options={isSequential ? SEQUENTIAL_DAYS : DAYS_OF_WEEK}
           value={dayOfWeek}
           isOpen={openDropdown === "day"}
-          onToggle={() => setOpenDropdown(openDropdown === "day" ? null : "day")}
+          onToggle={() =>
+            setOpenDropdown(openDropdown === "day" ? null : "day")
+          }
           onSelect={(value) => {
             setDayOfWeek(value);
             setOpenDropdown(null);
@@ -291,7 +336,11 @@ export default function CreateWorkoutScreen() {
           <Text style={startTime ? styles.fieldText : styles.fieldPlaceholder}>
             {startTime ? formatTimeForDisplay(startTime) : "Select a time"}
           </Text>
-          <Ionicons name="time-outline" color={Colors.textSecondary} size={22} />
+          <Ionicons
+            name="time-outline"
+            color={Colors.textSecondary}
+            size={22}
+          />
         </Pressable>
 
         {showTimePicker && (
@@ -310,11 +359,66 @@ export default function CreateWorkoutScreen() {
           options={ICON_OPTIONS}
           value={iconId}
           isOpen={openDropdown === "icon"}
-          onToggle={() => setOpenDropdown(openDropdown === "icon" ? null : "icon")}
+          onToggle={() =>
+            setOpenDropdown(openDropdown === "icon" ? null : "icon")
+          }
           onSelect={(value) => {
             setIconId(value);
             setOpenDropdown(null);
           }}
+        />
+
+        <Text style={styles.fieldLabel}>Select exercises</Text>
+
+        <View>
+          <Pressable style={styles.fieldBox} onPress={handleSelectExercises}>
+            <Text>Tap to pick exercises</Text>
+            <Ionicons
+              name="chevron-forward"
+              color={Colors.textSecondary}
+              size={22}
+            />
+          </Pressable>
+        </View>
+
+<View style={styles.exerciseCountContainer}>
+        <Text style={styles.exerciseCountText}>
+          {exercises.length} {exercises.length === 1 ? "exercise" : "exercises"}{" "}
+          selected
+        </Text>
+</View>
+        <FlatList
+          data={exercises}
+          scrollEnabled={false}
+          contentContainerStyle={styles.exerciseListContainer}
+          renderItem={({ item }) => (
+            <View style={styles.exerciseItem}>
+              {/* Top Row: Name on the left, Trash button on the top right */}
+              <View style={styles.exerciseHeader}>
+                <Text style={styles.exerciseName}>{item.name}</Text>
+
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.deleteButton,
+                    pressed && styles.deleteButtonPressed,
+                  ]}
+                  onPress={() => handleDeleteExercise(item.exerciseId)}
+                >
+                  <Ionicons name="trash-outline" size={18} color="#FF3B30" />
+                </Pressable>
+              </View>
+
+              {/* Details below the top row */}
+              <Text style={styles.exerciseDetails}>
+                {[
+                  capitalize(item.level ?? undefined),
+                  capitalize(item.category ?? undefined),
+                ]
+                  .filter(Boolean)
+                  .join(" • ")}
+              </Text>
+            </View>
+          )}
         />
 
         {/* Save */}
@@ -471,6 +575,61 @@ const styles = StyleSheet.create({
     color: "#FFFFFF",
     fontSize: 17,
     fontWeight: "600",
+  },
+
+  // for exercise list
+  exerciseListContainer: {
+    paddingVertical: 8,
+    gap: 5,
+  },
+
+  exerciseCountText: {
+    fontSize: 14,
+    fontWeight: "500",
+    color: Colors.textSecondary || "#666",
+  },
+
+  exerciseCountContainer: {
+    alignItems: "flex-end",
+  },
+  exerciseItem: {
+    backgroundColor: "#fff",
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: "#e1e8ed",
+
+    // shadow
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+
+    elevation: 2,
+  },
+
+  exerciseHeader: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+  },
+  exerciseName: {
+    fontSize: 16,
+    fontWeight: "600",
+    color: "#1a1a1a",
+  },
+  deleteButton: {
+    padding: 6,
+    borderRadius: 8,
+    backgroundColor: "#FFE5E5",
+  },
+  deleteButtonPressed: {
+    opacity: 0.6,
+  },
+  exerciseDetails: {
+    fontSize: 13,
+    color: Colors.textSecondary,
   },
 
   // Bottom navigation.
