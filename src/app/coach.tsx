@@ -1,7 +1,7 @@
 // Expo Router handles navigation between application screens.
 import { router } from "expo-router";
 
-import { Pressable, StyleSheet, Text, View, ScrollView, Alert } from "react-native";
+import { Pressable, StyleSheet, Text, View, ScrollView, Alert, TextInput } from "react-native";
 
 import { Colors } from "../constants/Colors";
 import { Layout } from "../constants/Layout";
@@ -10,11 +10,25 @@ import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { faMessage, faCameraRetro } from "@fortawesome/free-solid-svg-icons";
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
-// --------------------------------------------------------------------------
 
-// Placeholder for the AI fitness coach.
-// Video recording and Gemini analysis will be implemented later.
+// Import the AI video analysis function from the API module.
+import { useState } from "react";
+import { ActivityIndicator } from "react-native";
+import { analyzeExerciseVideo, AiVideoAnalysisResponse } from "../api/ai";
+
+
+
 export default function CoachScreen() {
+
+  //state variables for loading and analysis results
+  const [exerciseName, setExerciseName] = useState("");
+  const [analysis, setAnalysis] = useState<AiVideoAnalysisResponse | null>(null);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
+
+
+
+
   // Navigate to the home page.
   const handleHome = () => {
     router.push("/home");
@@ -36,21 +50,66 @@ export default function CoachScreen() {
 
     // Navigate to the user chat screen.
   const handleChat = () => {
-    router.push("/coachChat");
+    router.push("./coachChat");
   };
 
 
   const handlePickVideo = async () => {
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['videos'],
-      quality: 1,
-    });
+    if(!exerciseName.trim()) {
+      Alert.alert("Exercise Name Required", "Please enter an exercise name before uploading a video.");
+      return;
+    }
 
-    if (!result.canceled && result.assets[0]) {
+    try{
+      setErrorMessage("");
+
+      // Launch the image picker to select a video from the device's library.
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["videos"],
+        quality: 1,
+      });
+
+      if (result.canceled || !result.assets[0]) {
+        return;
+      }
+      
       const video = result.assets[0];
-      console.log('Selected Video URI:', video.uri);
+
+      //This is need removed
+      console.log("Video duration:", video.duration);
+      console.log("Video URI:", video.uri);
+
+      const durationSeconds = video.duration != null ? video.duration / 1000 : null;
+
+      if(durationSeconds !== null && (durationSeconds < 5 || durationSeconds > 60)) {
+        Alert.alert("Invalid Video Duration", "Please select a video between 5 and 60 seconds.");
+        return;
+      }
+
+      if (durationSeconds === null) {
+        setErrorMessage("Unable to determine video duration. Please select a valid video.");
+        return;
+      }
+
+      setAnalysis(null);
+      setIsAnalyzing(true);
+
+      const response = await analyzeExerciseVideo(video, exerciseName);
+
+      setAnalysis(response);
+
+    }
+
+    catch (error) {
+      const message = error instanceof Error ? error.message : "Unable to analyze the video. Please try again.";
+      setErrorMessage(message);
+    } finally {
+      setIsAnalyzing(false);
     }
   };
+
+
+
 
   // --------------------------------------------------------------------------
 
@@ -82,6 +141,14 @@ export default function CoachScreen() {
         {/* Quicks actions buttons */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Quick Actions</Text>
+          <TextInput style={styles.exerciseInput} 
+            placeholder="Exercise name (e.g., Squat)"
+            placeholderTextColor={Colors.textSecondary}
+            value={exerciseName}
+            onChangeText={setExerciseName}
+            editable={!isAnalyzing}
+            autoCapitalize="words"
+          />
 
           <View style={styles.quickActionRow}>
             <Pressable
@@ -104,6 +171,7 @@ export default function CoachScreen() {
                 pressed && styles.buttonHovered,
               ]}
               onPress={handlePickVideo}
+              disabled={isAnalyzing}
             >
               <FontAwesomeIcon
                 icon={faCameraRetro}
@@ -113,6 +181,70 @@ export default function CoachScreen() {
             </Pressable>
           </View>
         </View>
+
+        {isAnalyzing && (
+          <View style={styles.analysisCard}>
+            <ActivityIndicator size="large" color={Colors.primary} />
+            <Text style={styles.analysisText}>
+              Analyzing your exercise video. Please wait...
+            </Text>
+            <Text style={styles.analysisText}>
+              This may take a few moments depending on the video length.
+            </Text>
+          </View>
+        )}
+
+        {!!errorMessage && (
+          <View style={styles.analysisCard}>
+            <Text style={styles.errorText}>{errorMessage}</Text>
+          </View>
+        )}
+
+        {analysis && (
+          <View style={styles.analysisCard}>
+            <Text style={styles.sectionTitle}>
+              {analysis.exerciseName} Analysis
+            </Text>
+
+            <Text style={styles.scoreText}>
+              Score: {analysis.score ?? "N/A"} / 100  
+            </Text>
+
+            <Text style={styles.analysisText}>
+              Grade: {analysis.grade}
+            </Text>
+
+            <Text style={styles.analysisText}>
+              {analysis.summary}
+            </Text>
+            
+            <Text style={styles.resultHeading}>Strengths</Text>
+          {analysis.strengths.map((item, index) => (
+            <Text key={`strength-${index}`} style={styles.analysisText}>
+              • {item}
+            </Text>
+          ))}
+
+          <Text style={styles.resultHeading}>Improvements</Text>
+          {analysis.improvements.map((item, index) => (
+            <Text key={`improvement-${index}`} style={styles.analysisText}>
+              • {item}
+            </Text>
+          ))}
+
+          <Text style={styles.resultHeading}>Recommendations</Text>
+          {analysis.recommendations.map((item, index) => (
+            <Text key={`recommendation-${index}`} style={styles.analysisText}>
+              • {item}
+            </Text>
+          ))}
+
+          <Text style={styles.analysisText}>
+            Confidence: {analysis.confidence}
+          </Text>
+        </View>
+      )}
+
 
         {/* AI Insights/Tips */}
         {/* <View style={styles.section}> */}
@@ -346,4 +478,52 @@ const styles = StyleSheet.create({
   buttonHovered: {
     backgroundColor: Colors.primaryLight2,
   },
+
+  exerciseInput: {
+  backgroundColor: Colors.surface,
+  borderColor: Colors.border,
+  borderWidth: 1,
+  borderRadius: Layout.borderRadiusLg,
+  padding: Layout.spacingMd,
+  marginBottom: Layout.spacingMd,
+  color: Colors.textPrimary,
+  fontSize: 16,
+},
+
+analysisCard: {
+  backgroundColor: Colors.surface,
+  borderRadius: Layout.borderRadiusLg,
+  padding: Layout.spacingLg,
+  marginBottom: Layout.spacingXl,
+},
+
+analysisText: {
+  color: Colors.textSecondary,
+  fontSize: 14,
+  lineHeight: 22,
+  marginBottom: Layout.spacingSm,
+},
+
+scoreText: {
+  color: Colors.primary,
+  fontSize: 26,
+  fontWeight: "700",
+  marginBottom: Layout.spacingMd,
+},
+
+resultHeading: {
+  color: Colors.textPrimary,
+  fontSize: 17,
+  fontWeight: "700",
+  marginTop: Layout.spacingMd,
+  marginBottom: Layout.spacingSm,
+},
+
+errorText: {
+  color: "#DC2626",
+  fontSize: 14,
+  lineHeight: 20,
+},
+
+
 });
