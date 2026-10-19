@@ -89,6 +89,7 @@ export async function initializeDatabase() {
             FOREIGN KEY (user_id)
                 REFERENCES user_attributes(user_id)
                 ON DELETE CASCADE
+                ON UPDATE CASCADE
         );
 
         CREATE TABLE IF NOT EXISTS workouts (
@@ -109,7 +110,8 @@ export async function initializeDatabase() {
 
             FOREIGN KEY (user_id)
                 REFERENCES user_attributes(user_id)
-                ON DELETE CASCADE,
+                ON DELETE CASCADE
+                ON UPDATE CASCADE
 
             FOREIGN KEY (schedule_id)
                 REFERENCES schedules(schedule_id)
@@ -154,10 +156,11 @@ export async function initializeDatabase() {
             weight_kg REAL NOT NULL,
 
             PRIMARY KEY (user_id, recorded_at),
-
+            
             FOREIGN KEY (user_id)
                 REFERENCES user_attributes(user_id)
                 ON DELETE CASCADE
+                ON UPDATE CASCADE
         );
     `);
 }
@@ -275,7 +278,7 @@ export async function populateDatabase() {
             notifications
         )
         VALUES (
-            'metric',
+            'imperial',
             'light',
             1,
             1,
