@@ -14,4 +14,10 @@ Page<Exercise> findByCategoryIgnoreCase(String category, Pageable pageable);
     Page<Exercise> findByLevelIgnoreCase(String level, Pageable pageable);
 
     Page<Exercise> findByNameContainingIgnoreCase(String name, Pageable pageable);
+    
+    Page<Exercise> findByCategoryIgnoreCaseAndNameContainingIgnoreCase(
+            String category, 
+            String name, 
+            Pageable pageable
+    );
 }
