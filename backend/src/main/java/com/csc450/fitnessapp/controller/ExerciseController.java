@@ -36,19 +36,28 @@ public class ExerciseController {
             @RequestParam(defaultValue = "exerciseId") String sortBy,
             @RequestParam(defaultValue = "asc") String direction) {
 
-                // determine sort direction based on the provided parameter
+        // determine sort direction based on the provided parameter
         Sort.Direction sortDirection = direction.equalsIgnoreCase("desc") || direction.equalsIgnoreCase("dsc")
-                ? Sort.Direction.DESC 
+                ? Sort.Direction.DESC
                 : Sort.Direction.ASC;
 
         Pageable pageable = PageRequest.of(page, size, Sort.by(sortDirection, sortBy));
 
+        boolean hasCategory = category != null && !category.isBlank();
+        boolean hasSearch = search != null && !search.isBlank();
+        
+        // if both category and search are provided, filter by both
+        if (hasCategory && hasSearch) {
+            return ResponseEntity.ok(exerciseService.getExercisesByCategoryAndName(category, search, pageable));
+        }
 
-        // check if category or search term is provided, and call the appropriate service method
-        if (category != null && !category.isBlank()) {
+        // only category provided
+        if (hasCategory) {
             return ResponseEntity.ok(exerciseService.getExercisesByCategory(category, pageable));
         }
-        if (search != null && !search.isBlank()) {
+
+        // only search provided
+        if (hasSearch) {
             return ResponseEntity.ok(exerciseService.searchExercisesByName(search, pageable));
         }
 

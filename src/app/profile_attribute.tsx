@@ -6,6 +6,8 @@ import {
     updateUserAttributes,
 } from "../db/userAttributes";
 // All of the imports
+import CircumferenceInput from "@/components/unitLocalization/CircumferenceInput";
+import HeightInput from "@/components/unitLocalization/HeightInput";
 import { faCircleArrowLeft } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { useEffect, useState } from "react"; // Need for my dropdown menu & DB
@@ -20,7 +22,6 @@ import {
 } from "react-native";
 import PrimaryButton from "../components/buttons/PrimaryButton";
 import DatePicker from "../components/forms/DatePicker";
-import FormInput from "../components/forms/FormInput";
 import ModalDropdown from "../components/forms/ModalDropdown3";
 import { Colors } from "../constants/Colors";
 import { Layout } from "../constants/Layout";
@@ -31,7 +32,6 @@ import { Layout } from "../constants/Layout";
 // Right now it creates new variables, but it should pull from local SQL once implemented
 export default function AttributeScreen() {
     const [birthdate, setBirthdate] = useState <Date | null>(null);
-    const [weight, setWeight] = useState("");
     const [height, setHeight] = useState("");
     const [gender, setGender] = useState <"male" | "female" | "other">("other");
     const [neckCircumference,setNeckCircumference] = useState("");
@@ -76,12 +76,6 @@ export default function AttributeScreen() {
 
     // Sends user back to settings page AND saves SQL table
     const handleSave = async () => {
-        console.log(`birthdate: ${birthdate}`);
-        console.log(`gender: ${gender}`);
-        console.log(`height: ${height}`);
-        console.log(`neckCircumference: ${neckCircumference}`);
-        console.log(`waistCircumference: ${waistCircumference}`);
-
         await updateUserAttributes(
             birthdate,
             gender,
@@ -145,20 +139,6 @@ export default function AttributeScreen() {
                             );
                         }}
                     />
-                    {/* Weight Text Field */}
-                    <Text style={styles.label}>
-                        Current Weight
-                    </Text>
-                    <View style={styles.nameRow}>
-                        <View style={styles.nameField}>
-                            <FormInput
-                                label=""
-                                placeholder="Weight"
-                                value={weight}
-                                onChangeText={setWeight}
-                            />
-                        </View>
-                    </View>
 
                     {/* Height Text Field */}
                     <Text style={styles.label}>
@@ -166,11 +146,9 @@ export default function AttributeScreen() {
                     </Text>
                     <View style={styles.nameRow}>
                         <View style={styles.nameField}>
-                            <FormInput
-                                label=""
-                                placeholder="Height"
-                                value={height}
-                                onChangeText={setHeight}
+                            <HeightInput
+                                height={height}
+                                setHeight={setHeight}
                             />
                         </View>
                     </View>
@@ -181,11 +159,9 @@ export default function AttributeScreen() {
                     </Text>
                     <View style={styles.nameRow}>
                         <View style={styles.nameField}>
-                            <FormInput
-                                label=""
-                                placeholder="neck circumference"
-                                value={neckCircumference}
-                                onChangeText={setNeckCircumference}
+                            <CircumferenceInput
+                                circumferance={neckCircumference}
+                                setCircumference={setNeckCircumference}
                             />
                         </View>
                     </View>
@@ -196,11 +172,9 @@ export default function AttributeScreen() {
                     </Text>
                     <View style={styles.nameRow}>
                         <View style={styles.nameField}>
-                            <FormInput
-                                label=""
-                                placeholder="neck circumference"
-                                value={waistCircumference}
-                                onChangeText={setWaistCircumference}
+                            <CircumferenceInput
+                                circumferance={waistCircumference}
+                                setCircumference={setWaistCircumference}
                             />
                         </View>
                     </View>

@@ -1,0 +1,72 @@
+// API endpoints for exercise management
+
+export type ExerciseResponse = {
+  exerciseId: number;
+  name: string;
+  force: string | null;
+  level: string | null;
+  mechanic: string | null;
+  equipment: string | null;
+  category: string | null;
+  metValue: number | null;
+  primaryMuscles: string[];
+  secondaryMuscles: string[];
+  instructions: string[];
+  images: string[];
+};
+
+// Represents Spring Boot's Page<T> response structure
+export type PageResponse<T> = {
+  content: T[];
+  totalPages: number;
+  totalElements: number;
+  size: number;
+  number: number; // Current page index (0-based)
+  first: boolean;
+  last: boolean;
+  empty: boolean;
+};
+
+export type GetExercisesParams = {
+  category?: string;
+  search?: string;
+  page?: number;
+  size?: number;
+  sortBy?: string;
+  direction?: 'asc' | 'desc';
+};
+
+const API_URL = process.env.EXPO_PUBLIC_API_URL;
+
+/**
+ * Fetch exercises with optional filtering by category or search term,
+ * alongside pagination and sorting options.
+ */
+export async function getAllExercises(
+  params: GetExercisesParams = {}
+): Promise<PageResponse<ExerciseResponse>> {
+  if (!API_URL) {
+    throw new Error("EXPO_PUBLIC_API_URL is not configured.");
+  }
+
+  // Construct query parameters
+  const queryParams = new URLSearchParams();
+
+  if (params.category) queryParams.append("category", params.category);
+  if (params.search) queryParams.append("search", params.search);
+  if (params.page !== undefined) queryParams.append("page", params.page.toString());
+  if (params.size !== undefined) queryParams.append("size", params.size.toString());
+  if (params.sortBy) queryParams.append("sortBy", params.sortBy);
+  if (params.direction) queryParams.append("direction", params.direction);
+
+  const queryString = queryParams.toString();
+  const endpoint = `${API_URL}/api/exercises/GetAllExercises${queryString ? `?${queryString}` : ""}`;
+
+  const response = await fetch(endpoint);
+
+  if (!response.ok) {
+    throw new Error(`Failed to load exercises: HTTP ${response.status}`);
+  }
+
+  return (await response.json()) as PageResponse<ExerciseResponse>;
+}

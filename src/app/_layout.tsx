@@ -6,7 +6,6 @@ import { Stack } from "expo-router";
 import { UserProvider } from "@/context/UserContext";
 import { useEffect } from "react";
 import { initializeDatabase, populateDatabase, resetDatabase } from "../db/schema";
-import { UserProvider } from "../context/UserContext";
 
 
 export default function RootLayout() {

@@ -27,6 +27,8 @@ export default function ProfileScreen() {
   const [cloudModalVisible, setCloudModalVisible] = useState(false);
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
 
+  const [loaded, setLoaded] = useState(false);
+
 /*================================================================================================*/
   // Pulls values from DB and places into above
     useEffect(() => {
@@ -35,6 +37,7 @@ export default function ProfileScreen() {
 
             if (!settings) {
               console.log("empty")
+              setLoaded(true); 
               return;
             }
 
@@ -57,17 +60,14 @@ export default function ProfileScreen() {
             if (settings.cloud === 0 || settings.cloud === 1) {
               setCloud(settings.cloud);
             }
+
+            setLoaded(true); 
         }
         loadSettings();
     }, []);
 
     // Sends user back to settings page AND saves SQL table
     const handleSave = async () => {
-      console.log(`unit: ${unit}`);
-      console.log(`theme: ${theme}`);
-      console.log(`watch: ${watch}`);
-      console.log(`cloud: ${cloud}`);
-
       await updateSettingsBasic(
         unit,
         theme,
@@ -75,6 +75,12 @@ export default function ProfileScreen() {
         cloud
       );
     };
+
+    // Saves settings to SQL whenever a setting is changed
+    useEffect(() => {
+      if (!loaded) return;
+      handleSave();
+    }, [unit, theme, watch, cloud, loaded]);
 /*================================================================================================*/
 
   const handleBack = async () => {

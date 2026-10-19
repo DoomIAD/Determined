@@ -40,6 +40,11 @@ public class ExerciseService {
                 .map(ExerciseResponse::new);
     }
 
+    public Page<ExerciseResponse> getExercisesByCategoryAndName(String category, String name, Pageable pageable) {
+    return exerciseRepository.findByCategoryIgnoreCaseAndNameContainingIgnoreCase(category, name, pageable)
+            .map(ExerciseResponse::new);
+    }
+
     public ExerciseResponse createExercise(Exercise exercise) {
         Exercise savedExercise = exerciseRepository.save(exercise);
         return new ExerciseResponse(savedExercise);

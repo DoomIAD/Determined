@@ -22,13 +22,20 @@ export async function getUserAttributes(): Promise<UserAttributes | null> {
 
 // Saves the user ID from the cloud users table
 export async function setUserId(userId: number): Promise<void> {
-    const db = await dbPromise;
+  const db = await dbPromise;
 
+  const result = await db.runAsync(
+    `UPDATE user_attributes SET user_id = ?`,
+    userId
+  );
+
+  // No row exists yet (first sign-up), so create it
+  if (result.changes === 0) {
     await db.runAsync(
-        `UPDATE user_attributes
-         SET user_id = ?`,
-        userId
+      `INSERT INTO user_attributes (user_id) VALUES (?)`,
+      userId
     );
+  }
 }
 
 // Update attributes for the profile_attributes screen

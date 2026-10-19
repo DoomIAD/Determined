@@ -99,3 +99,32 @@ export async function updateSettingsNotifications(
         notifications,
     );
 }
+
+export async function getUnits(): Promise<"metric" | "imperial" | null> {
+    const db = await dbPromise;
+
+    const row = await db.getFirstAsync<{ units: "metric" | "imperial" | null }>(
+        "SELECT units FROM settings LIMIT 1"
+    );
+
+    return row?.units ?? null;
+}
+
+export async function updateSettingsUnits(
+  units: "metric" | "imperial",
+): Promise<void> {
+  const db = await dbPromise;
+
+  const result = await db.runAsync(
+    `UPDATE settings SET units = ?`,
+    units
+  );
+
+  if (result.changes === 0) {
+    await db.runAsync(
+      `INSERT INTO settings (units, theme, watch, cloud, widgets, notifications)
+       VALUES (?, 'light', 1, 1, 11111, 111)`,
+      units
+    );
+  }
+}
