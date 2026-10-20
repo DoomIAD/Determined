@@ -1,7 +1,9 @@
-# Sprint 6
+# Sprint 8
 
 ## Goals
-
+- David:
+  - Add working app themes
+  - Create a function to send app notifications at given times
 
 ============================================================
 ## Guide to Starting App using Expo
