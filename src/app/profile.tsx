@@ -1,21 +1,24 @@
 // The import basics
+import { useTheme } from "@/components/theme/GetTheme";
+import { useGlobalStyles } from "@/components/theme/GlobalStyles";
 import { getSettings, updateSettingsBasic } from "@/db/settings";
 import { faCircleArrowLeft } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { Button, Icon } from "@rneui/themed"; // New button lets Icons be used
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, Text, View } from "react-native";
 import ModalDropdown from "../components/forms/ModalDropdown2"; // uses a modified dropdown
-import { Colors } from "../constants/Colors";
-import { Layout } from "../constants/Layout";
+
 
 // --------------------------------------------------------------------------
 
 // Descriptors for all of the buttons that change to match selection
 export default function ProfileScreen() {
+  const { colors: Colors, preference: theme, setPreference: setTheme } = useTheme();
+  const styles = useGlobalStyles(); // shared styles from GlobalStyles.ts
+
   const [unit, setUnit] = useState<"metric" | "imperial">("imperial");
-  const [theme, setTheme] = useState<"dark" | "light" | "default">("dark");
   const [notifications, setNotifications] = useState<number>(0);
   const [watch, setWatch] = useState<0 | 1>(0);
   const [cloud, setCloud] = useState<0 | 1>(0);
@@ -43,10 +46,6 @@ export default function ProfileScreen() {
 
             if (settings.units === "metric" || settings.units === "imperial") {
               setUnit(settings.units);
-            }
-
-            if (settings.theme === "dark" || settings.theme === "light" || settings.theme === "default") {
-              setTheme(settings.theme);
             }
 
             if (settings.notifications !== null) {
@@ -188,7 +187,7 @@ export default function ProfileScreen() {
 
       {/* Leads to screen to modify user's attributes (eg. height, birthdate, neck circumferance, waist circumferance) */}
       <View  style={styles.category}>
-      <Text>PROFILE</Text>
+      <Text style={styles.text}>PROFILE</Text>
         <Button
           title={
             <View style={{ flex: 1, marginLeft: 40, flexDirection: "row", alignItems: "center" }}>
@@ -197,7 +196,7 @@ export default function ProfileScreen() {
                 <Text style={styles.buttonText}>
                   Physical Attributes
                 </Text>
-                <Text>
+                <Text style={styles.text}>
                   height, age, neck circumference, etc
                 </Text>
               </View>
@@ -228,7 +227,7 @@ export default function ProfileScreen() {
       {/* App Apearance category */}
       <View  style={styles.category}>
 
-        <Text>APPEARANCE</Text>
+        <Text style={styles.text}>APPEARANCE</Text>
         {/* Update Visible features (eg. workout screen, weight screen, AI, steps) in a seperate screen */}
         <Button
           title={
@@ -237,7 +236,7 @@ export default function ProfileScreen() {
                 <Text style={styles.buttonText}>
                   Widget Preferences
                 </Text>
-                <Text>
+                <Text style={styles.text}>
                   show/hide screens
                 </Text>
               </View>
@@ -272,13 +271,13 @@ export default function ProfileScreen() {
                 <Text style={styles.buttonText}>
                   Measurement Units
                 </Text>
-                <Text>
+                <Text style={styles.text}>
                   imperial or metric
                 </Text>
               </View>
 
               <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <Text> 
+                <Text style={styles.text}> 
                   {unit === "metric" ? "Metric" : "Imperial"} 
                 </Text>
                 <Icon
@@ -310,13 +309,13 @@ export default function ProfileScreen() {
                 <Text style={styles.buttonText}>
                   App Themes
                 </Text>
-                <Text>
+                <Text style={styles.text}>
                   styling of the app
                 </Text>
               </View>
 
               <View style={{ flexDirection: "row", alignItems: "center" }}>
-              <Text>
+              <Text style={styles.text}>
                 {theme === "default"
                   ? "System Default"
                   : theme === "dark"
@@ -347,7 +346,7 @@ export default function ProfileScreen() {
 
       {/* Permissions category */}
       <View  style={styles.category}>
-        <Text>PERMISSIONS</Text>
+        <Text style={styles.text}>PERMISSIONS</Text>
 
         {/* Leads to a screen to choose notification settings in a seperate screen */}
         <Button
@@ -357,14 +356,14 @@ export default function ProfileScreen() {
                 <Text style={styles.buttonText}>
                   Notifications
                 </Text>
-                <Text>
+                <Text style={styles.text}>
                   recieve reminders
                 </Text>
               </View>
 
               <View style={{ flexDirection: "row", alignItems: "center" }}>
                 {/*Changes text according to notification value*/}
-                <Text>
+                <Text style={styles.text}>
                   {notifications === 111
                     ? "On - all"
                     : notifications === 0
@@ -400,13 +399,13 @@ export default function ProfileScreen() {
                 <Text style={styles.buttonText}>
                   Watch Health Data
                 </Text>
-                <Text>
+                <Text style={styles.text}>
                   get steps and exercise data
                 </Text>
               </View>
 
               <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <Text>{watch ? "On" : "Off"}</Text>
+                <Text style={styles.text}>{watch ? "On" : "Off"}</Text>
                 <Icon
                   name="chevron-forward-outline"
                   type="ionicon"
@@ -436,13 +435,13 @@ export default function ProfileScreen() {
                 <Text style={styles.buttonText}>
                   Cloud Backup
                 </Text>
-                <Text>
+                <Text style={styles.text}>
                   save workouts and user data to the cloud
                 </Text>
               </View>
 
               <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <Text>{cloud ? "On" : "Off"}</Text>
+                <Text style={styles.text}>{cloud ? "On" : "Off"}</Text>
                 <Icon
                   name="chevron-forward-outline"
                   type="ionicon"
@@ -474,7 +473,7 @@ export default function ProfileScreen() {
                 <Text style={styles.buttonText}>
                   Delete Account
                 </Text>
-                <Text>
+                <Text style={styles.text}>
                   permanently deletes your account and data
                 </Text>
               </View>
@@ -608,150 +607,3 @@ export default function ProfileScreen() {
     </View>
   );
 }
-
-// --------------------------------------------------------------------------
-// Styles taken from assessment screen and modified to add new ones for profile.
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-    padding: 20,
-  },
-  title: {
-    color: Colors.textPrimary,
-    fontSize: 30,
-    fontWeight: "700",
-    marginLeft: 10,
-    paddingTop: 10,
-  },
-  description: {
-    color: Colors.textSecondary,
-    fontSize: 16,
-    textAlign: "center",
-    marginBottom: Layout.spacingLg,
-  },
-  backButton: {
-    paddingTop: 12,
-    left: 5,
-  },
-  backButtonText: {
-    color: Colors.primary,
-    fontSize: 30,
-    fontWeight: "600",
-  },
-  category: {
-    width: '100%',
-    marginBottom: 24,
-  },
-  categoryTitle: {
-    marginBottom: 8,
-    fontWeight: 'bold',
-  },
-  profileButton: {
-    width: '100%',
-    padding: 16,
-    borderRadius: 8,
-    backgroundColor: Colors.primary,
-    marginBottom: 4,
-  },
-  buttonText: {
-    fontSize: 16,
-  },
-  titleBar: {
-    marginTop: 5,
-    width: '100%',
-    height: 100,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-
-  // New Styles for the button styling
-  buttonIconContainer: {
-    position: "absolute",
-    left: 7,
-  },
-  buttonTitleStyle: {
-    textAlign: "left",
-    flex: 1,
-    marginLeft: 35,
-    color: Colors.textPrimary,
-  },
-  buttonStyleTop: {
-    backgroundColor: Colors.primary,
-    borderTopLeftRadius: 12,
-    borderTopRightRadius: 12,
-    height: 50,
-  },
-  buttonStyleMid: {
-    backgroundColor: Colors.primary,
-    height: 50,
-  },
-  buttonStyleBot: {
-    backgroundColor: Colors.primary,
-    borderBottomLeftRadius: 12,
-    borderBottomRightRadius: 12,
-    height: 50,
-  },
-  buttonStyleStd: {
-    backgroundColor: Colors.primary,
-    borderRadius: 12,
-    height: 50,
-  },
-
-  // Taken from showDetailedWorkout.tsx
-  backIcon: {
-    color: Colors.primary,
-    marginRight: 8,
-    alignSelf: "center",
-  },
-
-    // Navigation bar taken from coach.tsx
-  // Fixed navigation bar displayed at the bottom of the screen.
-  bottomNavigation: {
-    position: "absolute",
-    bottom: 0,
-    left: 0,
-    right: 0,
-
-    flexDirection: "row",
-    justifyContent: "space-around",
-
-    backgroundColor: Colors.background,
-
-    borderTopWidth: 1,
-    borderTopColor: Colors.border,
-
-    paddingTop: 10,
-    paddingBottom: 18,
-  },
-
-  navItem: {
-    alignItems: "center",
-    minWidth: 55,
-  },
-
-  navIcon: {
-    fontSize: 20,
-    marginBottom: 4,
-  },
-
-  navText: {
-    color: Colors.textSecondary,
-    fontSize: 11,
-  },
-
-  // Active navigation styling makes it clear
-  // that the user is currently on Home.
-  activeNavIcon: {
-    color: Colors.primary,
-    fontSize: 24,
-    marginBottom: 2,
-  },
-
-  activeNavText: {
-    color: Colors.primary,
-    fontSize: 11,
-    fontWeight: "700",
-  },
-});

@@ -1,20 +1,18 @@
 // Expo Router handles navigation between application screens.
 import { router } from "expo-router";
 
-import { Pressable, StyleSheet, Text, View, ScrollView, Alert, TextInput } from "react-native";
+import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
-import { Colors } from "../constants/Colors";
-import { Layout } from "../constants/Layout";
 
+import { faCameraRetro, faMessage } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
-import { faMessage, faCameraRetro } from "@fortawesome/free-solid-svg-icons";
-import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 
 // Import the AI video analysis function from the API module.
 import { useState } from "react";
 import { ActivityIndicator } from "react-native";
-import { analyzeExerciseVideo, AiVideoAnalysisResponse } from "../api/ai";
+import { Layout } from "react-native-reanimated";
+import { AiVideoAnalysisResponse, analyzeExerciseVideo } from "../api/ai";
 
 
 

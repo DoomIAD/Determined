@@ -1,12 +1,43 @@
 // Import Expo Router Stack navigator.
 // Stack gives us simple screen-to-screen navigation.
+import {
+    DarkTheme,
+    DefaultTheme,
+    ThemeProvider as NavigationThemeProvider,
+} from "@react-navigation/native";
 import { Stack } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 
-// SQLite imports
+import { ThemeProvider, useTheme } from "@/components/theme/GetTheme";
 import { UserProvider } from "@/context/UserContext";
 import { useEffect } from "react";
 import { initializeDatabase, populateDatabase, resetDatabase } from "../db/schema";
 
+// Lives inside ThemeProvider so it can read the current theme
+function ThemedStack() {
+  const { colors, isDark } = useTheme();
+
+  // Keeps navigation backgrounds and borders in sync with the app theme
+  const navTheme = {
+    ...(isDark ? DarkTheme : DefaultTheme),
+    colors: {
+      ...(isDark ? DarkTheme : DefaultTheme).colors,
+      background: colors.background,
+      card: colors.background,
+      text: colors.textPrimary,
+      border: colors.border,
+      primary: colors.primary,
+    },
+  };
+
+  return (
+    <NavigationThemeProvider value={navTheme}>
+      {/* Set explicitly so it follows the in-app choice, not just the OS */}
+      <StatusBar style={isDark ? "light" : "dark"} />
+      <Stack screenOptions={{ headerShown: false }} />
+    </NavigationThemeProvider>
+  );
+}
 
 export default function RootLayout() {
   // Wipes the DB, creates the tables, and fills with example data
@@ -22,7 +53,9 @@ export default function RootLayout() {
 
   return (
     <UserProvider>
-      <Stack screenOptions={{ headerShown: false, }}/>
+      <ThemeProvider>
+        <ThemedStack />
+      </ThemeProvider>
     </UserProvider>
   );
 }

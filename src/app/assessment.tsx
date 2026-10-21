@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 
 // All of the imports
+import { useGlobalStyles } from "@/components/theme/GlobalStyles";
 import HeightInput from "@/components/unitLocalization/HeightInput";
 import { updateSettingsUnits } from "@/db/settings";
 import { setUserId, updateUserAttributes } from "@/db/userAttributes";
@@ -25,6 +26,8 @@ import { Layout } from "../constants/Layout";
 
 // Removed the values and form validation just moves to home screen
 export default function AssessmentScreen() {
+    const styles = useGlobalStyles(); // shared styles from GlobalStyles.ts
+    
     const [cloudUserId, setCloudUserId] = useState(105); // PLACEHOLDER ID. Should come from cloud first time
     const [error, setError] = useState("");
 

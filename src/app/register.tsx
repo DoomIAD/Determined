@@ -1,14 +1,13 @@
-import { useState } from "react";
 import { router } from "expo-router";
+import { useState } from "react";
 
 // Basic React Native components used to build and style the screen.
 import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
+    KeyboardAvoidingView,
+    Platform,
+    ScrollView,
+    Text,
+    View
 } from "react-native";
 
 // Reusable components created for the fitness application.
@@ -18,8 +17,9 @@ import FormInput from "../components/forms/FormInput";
 
 // Shared design constants keep spacing and colors consistent
 // throughout the application.
-import { Colors } from "../constants/Colors";
-import { Layout } from "../constants/Layout";
+import { useGlobalStyles } from "@/components/theme/GlobalStyles";
+
+const styles = useGlobalStyles(); // shared styles from GlobalStyles.ts
 
 export default function RegisterScreen() {
   // Store each field entered by the user.
@@ -184,95 +184,3 @@ export default function RegisterScreen() {
     </KeyboardAvoidingView>
   );
 }
-
-const styles = StyleSheet.create({
-  // Fills the available device screen.
-  keyboardView: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
-
-  // Keeps content vertically centered when space allows,
-  // while still allowing the screen to scroll when needed.
-  scrollContent: {
-    flexGrow: 1,
-    justifyContent: "center",
-    paddingVertical: Layout.spacingXl,
-  },
-
-  // Main content container used throughout the form.
-  content: {
-    paddingHorizontal: Layout.screenPadding,
-  },
-
-  // Application name displayed above the form.
-  brand: {
-    textAlign: "center",
-    color: Colors.primary,
-    fontSize: 18,
-    fontWeight: "700",
-    marginBottom: Layout.spacingLg,
-  },
-
-  // Smaller introductory text above the main heading.
-  welcomeText: {
-    textAlign: "center",
-    color: Colors.textSecondary,
-    fontSize: 14,
-    marginBottom: Layout.spacingSm,
-  },
-
-  // Main registration heading.
-  title: {
-    textAlign: "center",
-    color: Colors.textPrimary,
-    fontSize: 30,
-    fontWeight: "700",
-    marginBottom: Layout.spacingXl,
-  },
-
-  // Places first name and last name next to each other.
-  nameRow: {
-    flexDirection: "row",
-  },
-
-  // Allows both name fields to share the available width equally.
-  nameField: {
-    flex: 1,
-  },
-
-  // Creates space between the two name fields.
-  nameSpacer: {
-    width: Layout.spacingMd,
-  },
-
-  // Validation message shown when the form cannot continue.
-  errorText: {
-    color: Colors.error,
-    fontSize: 14,
-    marginBottom: Layout.spacingMd,
-  },
-
-  // Adds some separation between the form and the main button.
-  signUpButton: {
-    marginTop: Layout.spacingSm,
-  },
-
-  // Aligns the login prompt and link on the same row.
-  loginRow: {
-    flexDirection: "row",
-    justifyContent: "center",
-    marginTop: Layout.spacingLg,
-  },
-
-  // Standard text for the existing-account prompt.
-  loginPrompt: {
-    color: Colors.textSecondary,
-  },
-
-  // Clickable text that returns the user to Login.
-  loginLink: {
-    color: Colors.primary,
-    fontWeight: "600",
-  },
-});

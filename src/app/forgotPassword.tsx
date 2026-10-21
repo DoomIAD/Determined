@@ -1,13 +1,14 @@
 import { router } from "expo-router";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
+import { useGlobalStyles } from "@/components/theme/GlobalStyles";
 import { useState } from "react";
 import PrimaryButton from "../components/buttons/PrimaryButton";
 import FormInput from "../components/forms/FormInput";
-import { Colors } from "../constants/Colors";
-import { Layout } from "../constants/Layout";
 
 export default function forgotPasswordScreen() {
+    const styles = useGlobalStyles(); // shared styles from GlobalStyles.ts
+  
     const [email, setEmail] = useState("");
     const [errorMessage, setErrorMessage] = useState("");
     const validEmail = /\S+@\S+\.\S+/.test(email);
@@ -60,67 +61,3 @@ export default function forgotPasswordScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-    justifyContent: "center",
-  },
-
-  content: {
-    paddingHorizontal: Layout.screenPadding,
-  },
-
-  brand: {
-    textAlign: "center",
-    color: Colors.primary,
-    fontSize: 18,
-    fontWeight: "700",
-    marginBottom: Layout.spacingLg,
-  },
-
-  welcome: {
-    textAlign: "center",
-    color: Colors.textSecondary,
-    marginBottom: Layout.spacingSm,
-  },
-
-  title: {
-    textAlign: "center",
-    fontSize: 30,
-    fontWeight: "700",
-    color: Colors.textPrimary,
-    marginBottom: Layout.spacingXl,
-  },
-
-  forgotPassword: {
-    textAlign: "right",
-    color: Colors.primary,
-    marginBottom: Layout.spacingLg,
-  },
-
-  loginButton: {
-    marginTop: Layout.spacingSm,
-  },
-
-  signUpContainer: {
-    flexDirection: "row",
-    justifyContent: "center",
-    marginTop: Layout.spacingLg,
-  },
-
-  accountText: {
-    color: Colors.textSecondary,
-  },
-
-  signUpText: {
-    color: Colors.primary,
-    fontWeight: "600",
-  },
-  // Validation message shown when the form cannot continue.
-  errorText: {
-    color: Colors.error,
-    fontSize: 14,
-    marginBottom: Layout.spacingMd,
-  },
-});

@@ -1,3 +1,4 @@
+import { useGlobalStyles } from "@/components/theme/GlobalStyles";
 import { Colors } from "@/constants/Colors";
 import {
     getWorkoutExerciseDetails,
@@ -11,18 +12,19 @@ import { useEffect, useState } from "react";
 import {
     Pressable,
     ScrollView,
-    StyleSheet,
     Text,
-    View,
+    View
 } from "react-native";
 import { LineChart } from "react-native-gifted-charts";
+import { Layout } from "react-native-reanimated";
 import {
     heightPercentageToDP as hp,
     widthPercentageToDP as wp,
 } from "react-native-responsive-screen";
-import { Layout } from "../constants/Layout";
 
 // --------------------------------------------------------------------------
+
+const styles = useGlobalStyles(); // shared styles from GlobalStyles.ts
 
 // One point per set done in THIS workout, labelled with the set number
 const buildSetData = (sets: WorkoutExerciseDetail[]) =>

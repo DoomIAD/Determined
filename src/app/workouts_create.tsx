@@ -2,28 +2,27 @@
 import { router, useLocalSearchParams } from "expo-router";
 // React Native components used to build this screen.
 import {
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-  FlatList,
+    FlatList,
+    Platform,
+    Pressable,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TextInput,
+    View,
 } from "react-native";
 
-import DateTimePicker, {
-  DateTimePickerEvent,
-} from "@react-native-community/datetimepicker";
+import DateTimePicker, { DateTimePickerEvent } from "@react-native-community/datetimepicker";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import WorkoutDropdown, {
-  DropdownOption,
+    DropdownOption,
 } from "../components/forms/workoutDropdown";
 import { Colors } from "../constants/Colors";
-import { Layout } from "../constants/Layout";
 import { createWorkout } from "../db/workouts_create";
 
+import { useGlobalStyles } from "@/components/theme/GlobalStyles";
+import { Layout } from "react-native-reanimated";
 import { ExerciseResponse } from "../api/exercise";
 
 /*
@@ -192,6 +191,8 @@ export default function CreateWorkoutScreen() {
   const [showTimePicker, setShowTimePicker] = useState(false);
   const [openDropdown, setOpenDropdown] = useState<"day" | "icon" | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+
+  const styles = useGlobalStyles(); // shared styles from GlobalStyles.ts
 
   const canSave =
     title.trim() !== "" &&
@@ -575,61 +576,6 @@ const styles = StyleSheet.create({
     color: "#FFFFFF",
     fontSize: 17,
     fontWeight: "600",
-  },
-
-  // for exercise list
-  exerciseListContainer: {
-    paddingVertical: 8,
-    gap: 5,
-  },
-
-  exerciseCountText: {
-    fontSize: 14,
-    fontWeight: "500",
-    color: Colors.textSecondary || "#666",
-  },
-
-  exerciseCountContainer: {
-    alignItems: "flex-end",
-  },
-  exerciseItem: {
-    backgroundColor: "#fff",
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: "#e1e8ed",
-
-    // shadow
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-
-    elevation: 2,
-  },
-
-  exerciseHeader: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    justifyContent: "space-between",
-  },
-  exerciseName: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: "#1a1a1a",
-  },
-  deleteButton: {
-    padding: 6,
-    borderRadius: 8,
-    backgroundColor: "#FFE5E5",
-  },
-  deleteButtonPressed: {
-    opacity: 0.6,
-  },
-  exerciseDetails: {
-    fontSize: 13,
-    color: Colors.textSecondary,
   },
 
   // Bottom navigation.

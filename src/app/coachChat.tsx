@@ -1,25 +1,25 @@
-import { Color, router } from "expo-router";
+import { router } from "expo-router";
 
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-  ScrollView,
-  TextInput,
-  FlatList
-} from "react-native";
 import { useState } from "react";
+import {
+    FlatList,
+    Pressable,
+    Text,
+    TextInput,
+    View
+} from "react-native";
 
 import { Colors } from "../constants/Colors";
-import { Layout } from "../constants/Layout";
 
-import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
+import { useGlobalStyles } from "@/components/theme/GlobalStyles";
 import {
-  faCircleArrowUp,
-  faCircleArrowLeft,
+    faCircleArrowLeft,
+    faCircleArrowUp,
 } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 export default function coachChat() {
+  const styles = useGlobalStyles(); // shared styles from GlobalStyles.ts
+  
   const [msgBoxInput, setMsgBoxInput] = useState<string>("");
 
   interface MessageItem {
@@ -123,82 +123,3 @@ export default function coachChat() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  //   back btn styles
-  backButtonContainer: {
-    flexDirection: "row",
-    marginTop: 40,
-    marginBottom: 20,
-  },
-
-  backIcon: {
-    color: Colors.primary,
-    marginRight: 8,
-    alignSelf: "center",
-  },
-  backText: {
-    fontSize: 16,
-    color: Colors.primary,
-    alignSelf: "center",
-  },
-
-  //   message container
-  messageContainer: {
-    marginLeft: 10,
-    marginRight: 10,
-    flexDirection: "column",
-  },
-  messages: {
-    width: "85%",
-    marginBottom: 10,
-    padding: 10,
-  },
-  userMessages: {
-    alignSelf: "flex-end",
-    borderRadius: Layout.borderRadiusLg,
-    backgroundColor: Colors.userMessage,
-  },
-  coachMessages: {
-    borderRadius: Layout.borderRadiusLg,
-  },
-
-  // Fixed msg input into bottom of screen
-  bottomNavigation: {
-    position: "absolute",
-    bottom: 0,
-    left: 0,
-    right: 0,
-
-    flexDirection: "row",
-    justifyContent: "space-around",
-
-    backgroundColor: Colors.background,
-
-    borderTopWidth: 1,
-    borderTopColor: Colors.border,
-
-    paddingTop: 10,
-    paddingBottom: 18,
-  },
-  textInput: {
-    minHeight: 40,
-    maxHeight: 120,
-    backgroundColor: Colors.textInput,
-    borderRadius: 20,
-    paddingHorizontal: 16,
-    paddingTop: 10,
-    paddingBottom: 10,
-    fontSize: 16,
-    width: "85%",
-  },
-  sendButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-});
