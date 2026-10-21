@@ -19,9 +19,10 @@ import FormInput from "../components/forms/FormInput";
 // throughout the application.
 import { useGlobalStyles } from "@/components/theme/GlobalStyles";
 
-const styles = useGlobalStyles(); // shared styles from GlobalStyles.ts
-
 export default function RegisterScreen() {
+  const styles = useGlobalStyles(); // shared styles from GlobalStyles.ts
+
+
   // Store each field entered by the user.
   // These values are local only for now.
   // Later, this information will be sent to the Spring Boot backend.

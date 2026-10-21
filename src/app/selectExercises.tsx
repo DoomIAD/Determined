@@ -1,22 +1,23 @@
-import React, { useState, useEffect } from "react";
-import {
-  View,
-  Text,
-  TextInput,
-  FlatList,
-  Pressable,
-  ActivityIndicator,
-  StyleSheet,
-} from "react-native";
-import { useRouter, useLocalSearchParams } from "expo-router";
-import { Ionicons } from "@react-native-vector-icons/ionicons";
-import { getAllExercises, ExerciseResponse } from "../api/exercise";
+import { useGlobalStyles } from "@/components/theme/GlobalStyles";
+import { Colors } from "@/constants/Colors";
 import { faCircleArrowLeft } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
-import { Colors } from "@/constants/Colors";
-import { PaginationControls } from "@/components/ui/paginationControl";
+import { Ionicons } from "@react-native-vector-icons/ionicons";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useEffect, useState } from "react";
+import {
+    ActivityIndicator,
+    FlatList,
+    Pressable,
+    Text,
+    TextInput,
+    View
+} from "react-native";
+import { ExerciseResponse, getAllExercises } from "../api/exercise";
 
 export default function SelectExercisesScreen() {
+  const styles = useGlobalStyles(); // shared styles from GlobalStyles.ts
+  
   const router = useRouter();
   const params = useLocalSearchParams<{ initialSelected?: string }>();
 
@@ -342,176 +343,3 @@ export default function SelectExercisesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, padding: 16, backgroundColor: "#fff" },
-
-  //   back button styles
-  backButtonContainer: {
-    marginBottom: 20,
-    marginTop: 25,
-  },
-
-  backButton: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-
-  backIcon: {
-    color: Colors.primary,
-    marginRight: 8,
-  },
-
-  backText: {
-    fontSize: 16,
-    color: Colors.primary,
-  },
-
-  // search bar styles
-  searchContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#f0f0f0",
-    paddingHorizontal: 12,
-    borderRadius: 8,
-    marginBottom: 16,
-    marginTop: 16,
-  },
-
-  searchInput: { flex: 1, height: 44, marginLeft: 8, fontSize: 16 },
-
-  emptyContainer: {
-    padding: 20,
-    alignItems: "center",
-  },
-  emptyText: {
-    fontSize: 16,
-    color: Colors.textSecondary,
-  },
-
-  list: {
-    flex: 1,
-    marginBottom: 80,
-  },
-
-  //   page control
-
-  pageControlContainer: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    borderTopWidth: 1,
-    borderTopColor: Colors.border,
-  },
-  pageControlButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 8,
-    backgroundColor: Colors.primaryLight,
-  },
-  pageControlButtonDisabled: {
-    backgroundColor: Colors.border,
-  },
-  pageControlButtonText: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: Colors.primary,
-    marginHorizontal: 4,
-  },
-  pageControlButtonTextDisabled: {
-    color: Colors.textSecondary,
-  },
-  pageText: {
-    fontSize: 14,
-    fontWeight: "500",
-    color: Colors.textSecondary,
-  },
-
-  //   exercise list styles
-  exerciseItem: {
-    backgroundColor: "#fff",
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: "#e1e8ed",
-
-    // shadow
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-
-    elevation: 2,
-  },
-
-  exerciseName: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: "#1a1a1a",
-  },
-
-  cardHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  selectArea: {
-    flexDirection: "row",
-    alignItems: "center",
-    flex: 1,
-    marginRight: 8,
-  },
-  checkboxIcon: {
-    marginRight: 12,
-  },
-  expandButton: {
-    padding: 6,
-    borderRadius: 20,
-    backgroundColor: "#f5f5f5",
-  },
-  exerciseDetails: {
-    fontSize: 13,
-    color: Colors.textSecondary,
-    marginTop: 4,
-  },
-
-  //   muscle badge styles
-  muscleContainer: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 6,
-    marginTop: 6,
-  },
-  muscleBadge: {
-    backgroundColor: Colors.primaryLight,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 12,
-    alignSelf: "flex-start",
-  },
-  muscleText: {
-    fontSize: 12,
-    color: Colors.primary,
-    fontWeight: "500",
-  },
-  //   add exercuse button styles
-  confirmButton: {
-    backgroundColor: Colors.primary,
-    padding: 16,
-    borderRadius: 8,
-    alignItems: "center",
-    position: "absolute",
-    bottom: 16,
-    left: 16,
-    right: 16,
-  },
-  confirmButtonText: {
-    color: Colors.primaryLight,
-    fontSize: 16,
-    fontWeight: "bold",
-  },
-});

@@ -1,11 +1,11 @@
 // Import Expo Router Stack navigator.
 // Stack gives us simple screen-to-screen navigation.
+import { Stack } from "expo-router";
 import {
     DarkTheme,
     DefaultTheme,
     ThemeProvider as NavigationThemeProvider,
-} from "@react-navigation/native";
-import { Stack } from "expo-router";
+} from "expo-router/react-navigation";
 import { StatusBar } from "expo-status-bar";
 
 import { ThemeProvider, useTheme } from "@/components/theme/GetTheme";

@@ -5,9 +5,10 @@ import { useGlobalStyles } from "@/components/theme/GlobalStyles";
 import PrimaryButton from "../components/buttons/PrimaryButton";
 import FormInput from "../components/forms/FormInput";
 
-const styles = useGlobalStyles(); // shared styles from GlobalStyles.ts
 
 export default function recoveryCodeScreen() {
+  const styles = useGlobalStyles(); // shared styles from GlobalStyles.ts
+
   const handleEnter = () => {
     router.push("/passwordReset");
   };

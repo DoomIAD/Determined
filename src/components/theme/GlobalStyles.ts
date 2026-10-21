@@ -1,3 +1,4 @@
+import { useTheme } from "@/components/theme/GetTheme";
 import { ThemeColors } from "@/constants/Colors";
 import { Layout } from "@/constants/Layout";
 import { useMemo } from "react";
@@ -5,10 +6,15 @@ import { StyleSheet } from "react-native";
 import {
     widthPercentageToDP as wp
 } from "react-native-responsive-screen";
-import { useTheme } from "./GetTheme";
 
 export const createGlobalStyles = (colors: ThemeColors) =>
   StyleSheet.create({
+    // Global & Screen Container Styles
+    screen: {
+      flex: 1,
+      backgroundColor: colors.background,
+      paddingTop: Layout.spacingLg,
+    },
     container: {
       flex: 1,
       justifyContent: "center",
@@ -17,35 +23,29 @@ export const createGlobalStyles = (colors: ThemeColors) =>
       paddingHorizontal: Layout.screenPadding,
       marginTop: 50,
     },
-    description: {
-      color: colors.textSecondary,
-      fontSize: 16,
-      textAlign: "center",
-      marginBottom: Layout.spacingLg,
-    },
-    backButton: {
-      backgroundColor: colors.primary,
-      borderRadius: Layout.borderRadiusMd,
-      paddingHorizontal: Layout.spacingLg,
-      paddingVertical: Layout.spacingMd,
-      paddingTop: 12,
-      left: 5,
-      flexDirection: "row",
-      alignItems: "center",
-    },
-    screen: {
-      flex: 1,
-      backgroundColor: colors.background,
-      paddingTop: Layout.spacingLg,
-    },
     scrollContent: {
       paddingHorizontal: Layout.screenPadding,
-      paddingTop: Layout.spacingSm,
-      paddingBottom: 140,
+      paddingTop: Layout.spacingXl,
+      paddingBottom: 110,
       flexGrow: 1,
       justifyContent: "center",
       paddingVertical: Layout.spacingXl,
     },
+    content: {
+      paddingHorizontal: Layout.screenPadding,
+    },
+    keyboardView: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    row: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      width: "100%",
+    },
+
+    // Header & Titles
     header: {
       flexDirection: "row",
       justifyContent: "space-between",
@@ -55,6 +55,23 @@ export const createGlobalStyles = (colors: ThemeColors) =>
       marginTop: Layout.spacingXl,
       paddingTop: 20,
     },
+    titleBar: {
+      marginTop: 5,
+      width: "100%",
+      height: 100,
+      flexDirection: "row",
+      alignItems: "center",
+    },
+    headerContainer: {
+      marginBottom: 12,
+      width: "100%",
+      alignItems: "flex-start",
+    },
+    sectionHeaderRow: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+    },
     greeting: {
       color: colors.textSecondary,
       fontSize: 14,
@@ -63,333 +80,13 @@ export const createGlobalStyles = (colors: ThemeColors) =>
       color: colors.textPrimary,
       fontSize: 38,
       fontWeight: "800",
-      textAlign: "center",
-      marginBottom: Layout.spacingSm,
-      paddingTop: 38,
       letterSpacing: -1.2,
-      left: -20,
-    },
-    profileButton: {
-      width: 44,
-      height: 44,
-      borderRadius: 22,
-      backgroundColor: colors.primaryLight,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    profileButtonText: {
-      fontSize: 20,
-    },
-    section: {
-      marginBottom: Layout.spacingMd,
-      marginHorizontal: Layout.screenPadding,
-    },
-    sectionTitle: {
-      color: colors.textSecondary,
-      fontSize: 20,
-      fontWeight: "600",
       marginBottom: Layout.spacingSm,
     },
-    card: {
-      backgroundColor: colors.surface,
-      borderRadius: Layout.borderRadiusLg,
-      padding: Layout.spacingLg,
-    },
-    workoutName: {
-      color: colors.textPrimary,
-      fontSize: 20,
-      fontWeight: "700",
-      marginBottom: Layout.spacingMd,
-      letterSpacing: -0.4,
-      lineHeight: 26,
-    },
-    exerciseText: {
-      color: colors.textPrimary,
-      fontSize: wp("3%"),
-      marginBottom: Layout.spacingSm,
-    },
-    primaryAction: {
-      backgroundColor: colors.primary,
-      borderRadius: Layout.borderRadiusMd,
-      paddingVertical: 14,
-      alignItems: "center",
-      marginTop: Layout.spacingMd,
-    },
-    primaryActionText: {
-      color: "#FFFFFF",
-      fontSize: 16,
-      fontWeight: "600",
-    },
-    activityRow: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      alignItems: "center",
-      paddingVertical: Layout.spacingMd,
-    },
-    activityDivider: {
-      borderBottomWidth: 1,
-      borderBottomColor: colors.border,
-    },
-    activityWorkout: {
-      color: colors.textPrimary,
-      fontSize: 16,
-      fontWeight: "600",
-    },
-    exerciseCount: {
-      color: colors.primary,
-      fontSize: 13,
-      fontWeight: "600",
-    },
-    activityDate: {
+    subtitle: {
       color: colors.textSecondary,
-      fontSize: 13,
-      marginTop: Layout.spacingXs,
-    },
-    activityArrow: {
-      color: colors.textSecondary,
-      fontSize: 28,
-    },
-    bottomNavigation: {
-      position: "absolute",
-      bottom: 0,
-      left: 0,
-      right: 0,
-      flexDirection: "row",
-      justifyContent: "space-around",
-      backgroundColor: colors.background,
-      borderTopWidth: 1,
-      borderTopColor: colors.border,
-      paddingTop: 10,
-      paddingBottom: 18,
-    },
-    navItem: {
-      alignItems: "center",
-      minWidth: 55,
-    },
-    navIcon: {
-      fontSize: 20,
-      marginBottom: 4,
-    },
-    navText: {
-      color: colors.textSecondary,
-      fontSize: 11,
-    },
-    activeNavIcon: {
-      color: colors.primary,
-      fontSize: 24,
-      marginBottom: 2,
-    },
-    activeNavText: {
-      color: colors.primary,
-      fontSize: 11,
-      fontWeight: "700",
-    },
-    firstContainer: {
-      width: "100%",
-      marginBottom: 20,
-    },
-    headerContainer: {
-      marginBottom: 12,
-      width: "100%",
-      alignItems: "flex-start",
-    },
-    graphTitle: {
-      fontSize: 20,
-      fontWeight: "700",
-      color: colors.primary,
-    },
-    graphSubtitle: {
-      fontSize: 14,
-      color: colors.secondary,
-      marginTop: 2,
-    },
-    chartWrapper: {
-      position: "relative",
-      width: "100%",
-      alignSelf: "stretch",
-      overflow: "visible",
-      alignItems: "center",
-    },
-    goalWidget: {
-      position: "absolute",
-      top: 10,
-      right: 15,
-      zIndex: 10,
-      backgroundColor: colors.surface,
-      borderRadius: 12,
-      paddingHorizontal: 10,
-      paddingVertical: 6,
-      borderWidth: 1,
-      borderColor: colors.border,
-      alignItems: "center",
-    },
-    goalWidgetLabel: {
-      fontSize: 10,
-      fontWeight: "500",
-      color: colors.secondary,
-      textTransform: "uppercase",
-    },
-    goalWidgetValue: {
-      fontSize: 13,
-      fontWeight: "700",
-      color: colors.primary,
-    },
-    chartPointerContainer: {
-      height: 35,
-      width: 80,
-      backgroundColor: "#1F2937",
-      borderRadius: 6,
-      justifyContent: "center",
-      alignItems: "center",
-    },
-    chartPointerText: {
-      color: colors.primary,
-    },
-    cardContainer: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      marginTop: Layout.spacingLg,
-    },
-    dataCard: {
-      borderWidth: 1,
-      borderColor: "#e5e7eb",
-      borderRadius: 10,
-      padding: 5,
-      paddingTop: 10,
-      paddingBottom: 10,
-      marginHorizontal: 5,
-      flex: 1,
-    },
-    dataCardTitle: {
-      fontSize: 14,
-      color: colors.secondary,
-      marginTop: 2,
-    },
-    dataCardSubtitle: {
-      fontSize: 16,
-      fontWeight: "600",
-      color: colors.primary,
-    },
-    listContainer: {
-      marginTop: Layout.spacingLg,
-    },
-    listTitle: {
-      fontSize: 20,
-      fontWeight: "700",
-      color: colors.textPrimary,
-    },
-    toggleButton: {
-      paddingVertical: Layout.spacingMd,
-      alignItems: "center",
-      justifyContent: "center",
-      marginTop: Layout.spacingSm,
-    },
-    toggleButtonText: {
-      color: colors.primary,
-      fontSize: 14,
-      fontWeight: "600",
-    },
-    centeredView: {
-      flex: 1,
-      justifyContent: "center",
-      alignItems: "center",
-      backgroundColor: "rgba(0, 0, 0, 0.5)",
-    },
-    modalView: {
-      margin: 20,
-      backgroundColor: "#FFFFFF",
-      borderRadius: 16,
-      padding: 18,
-      alignItems: "center",
-      width: "90%",
-    },
-    modalButtonContainer: {
-      width: "100%",
-    },
-    modalButton: {
-      borderRadius: 28,
-      padding: 10,
-      backgroundColor: colors.primary,
-      minHeight: 56,
-      alignItems: "center",
-      justifyContent: "center",
-      paddingHorizontal: 22,
-    },
-    textStyle: {
-      color: "white",
-      fontWeight: "bold",
-      textAlign: "center",
-    },
-    modalText: {
-      marginBottom: 15,
-      textAlign: "center",
-    },
-    modalTitle: {
-      fontSize: 28,
-      fontWeight: "800",
-      marginBottom: Layout.spacingLg,
-      color: colors.textPrimary,
-      letterSpacing: -0.8,
-    },
-    inputContainer: {
-      width: "100%",
-      marginBottom: 16,
-    },
-    errorText: {
-      color: colors.error,
-      fontSize: 14,
-      marginTop: 4,
-      marginLeft: 4,
-      marginBottom: Layout.spacingMd,
-      textAlign: "center",
-    },
-    modalExerciseContainer: {
-      marginBottom: 10,
-    },
-    modalTitleText: {
-      color: colors.textPrimary,
-      fontSize: wp("5%"),
-      fontWeight: "700",
-      marginBottom: 10,
-    },
-    modalExerciseText: {
-      color: colors.textPrimary,
-      fontSize: wp("3%"),
-      marginBottom: 5,
-    },
-    exerciseGraph: {
-      justifyContent: "center",
-      alignItems: "center",
-    },
-    percentileWidget: {
-      position: "absolute",
-      top: -20,
-      right: 18,
-      zIndex: 10,
-      backgroundColor: colors.primaryLight,
-      borderRadius: 12,
-      paddingHorizontal: 5,
-      paddingVertical: 4,
-      borderWidth: 1,
-      borderColor: colors.border,
-      alignItems: "center",
-      marginTop: 5,
-    },
-    modalExerciseDescription: {
-      color: colors.textPrimary,
-      fontSize: wp("3%"),
-      marginBottom: 15,
-    },
-    boldText: {
-      fontWeight: "700",
-      color: colors.textPrimary,
-    },
-    exerciseImg: {
-      width: 300,
-      height: 300,
-    },
-    content: {
-      paddingHorizontal: Layout.screenPadding,
+      fontSize: 19,
+      fontWeight: "400",
     },
     brand: {
       textAlign: "center",
@@ -403,30 +100,71 @@ export const createGlobalStyles = (colors: ThemeColors) =>
       color: colors.textSecondary,
       marginBottom: Layout.spacingSm,
     },
-    forgotPassword: {
-      textAlign: "right",
-      color: colors.primary,
+    welcomeText: {
+      textAlign: "center",
+      color: colors.textSecondary,
+      fontSize: 14,
+      marginBottom: Layout.spacingSm,
+    },
+    description: {
+      color: colors.textSecondary,
+      fontSize: 16,
+      textAlign: "center",
       marginBottom: Layout.spacingLg,
     },
-    loginButton: {
-      marginTop: Layout.spacingSm,
+
+    // Sectioning & Cards
+    section: {
+      marginBottom: Layout.spacingXl,
+      marginHorizontal: Layout.screenPadding,
     },
-    signUpContainer: {
-      flexDirection: "row",
-      justifyContent: "center",
-      marginTop: Layout.spacingLg,
+    sectionTitle: {
+      color: colors.textPrimary,
+      fontSize: 18,
+      fontWeight: "700",
+      marginBottom: Layout.spacingMd,
     },
-    accountText: {
-      color: colors.textSecondary,
-    },
-    signUpText: {
+    seeAllText: {
       color: colors.primary,
       fontWeight: "600",
+      marginBottom: Layout.spacingMd,
+    },
+    card: {
+      backgroundColor: colors.surface,
+      borderRadius: Layout.borderRadiusLg,
+      padding: Layout.spacingLg,
+    },
+    firstContainer: {
+      width: "100%",
+      marginBottom: 20,
+    },
+
+    // Profile & Back Buttons
+    profileButton: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      backgroundColor: colors.primaryLight,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    profileButtonText: {
+      fontSize: 20,
     },
     backButtonContainer: {
       flexDirection: "row",
-      marginTop: 40,
+      marginTop: 25,
       marginBottom: 20,
+    },
+    backButton: {
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: colors.primary,
+      borderRadius: Layout.borderRadiusMd,
+      paddingHorizontal: Layout.spacingLg,
+      paddingVertical: Layout.spacingMd,
+      paddingTop: 12,
+      left: 5,
     },
     backIcon: {
       color: colors.primary,
@@ -438,44 +176,8 @@ export const createGlobalStyles = (colors: ThemeColors) =>
       color: colors.primary,
       alignSelf: "center",
     },
-    messageContainer: {
-      marginLeft: 10,
-      marginRight: 10,
-      flexDirection: "column",
-      paddingVertical: 30,
-      alignItems: "center",
-    },
-    messages: {
-      width: "85%",
-      marginBottom: 10,
-      padding: 10,
-    },
-    userMessages: {
-      alignSelf: "flex-end",
-      borderRadius: Layout.borderRadiusLg,
-      backgroundColor: colors.userMessage,
-    },
-    coachMessages: {
-      borderRadius: Layout.borderRadiusLg,
-    },
-    textInput: {
-      minHeight: 40,
-      maxHeight: 120,
-      backgroundColor: colors.textInput,
-      borderRadius: 20,
-      paddingHorizontal: 16,
-      paddingTop: 10,
-      paddingBottom: 10,
-      fontSize: 16,
-      width: "85%",
-    },
-    sendButton: {
-      width: 40,
-      height: 40,
-      borderRadius: 20,
-      justifyContent: "center",
-      alignItems: "center",
-    },
+
+    // Action Cards & Quick Actions
     quickActionRow: {
       flexDirection: "row",
       gap: Layout.spacingMd,
@@ -495,6 +197,8 @@ export const createGlobalStyles = (colors: ThemeColors) =>
       color: colors.textPrimary,
       fontWeight: "600",
     },
+
+    // AI Coach
     coachCard: {
       flexDirection: "row",
       backgroundColor: colors.primaryLight,
@@ -522,109 +226,100 @@ export const createGlobalStyles = (colors: ThemeColors) =>
       lineHeight: 20,
       marginBottom: Layout.spacingMd,
     },
-    buttonHovered: {
-      backgroundColor: colors.primaryLight2,
-    },
-    keyboardView: {
-      flex: 1,
-      backgroundColor: colors.background,
-    },
-    dropdownButton: {
-      borderWidth: 1,
-      borderColor: colors.textSecondary,
-      borderRadius: 8,
-      padding: 15,
-      marginBottom: 20,
-    },
-    dropdownButtonText: {
-      color: colors.textPrimary,
-      fontSize: 16,
-    },
-    signUpButton: {
-      marginTop: Layout.spacingSm,
-      paddingHorizontal: Layout.screenPadding,
-      paddingBottom: Layout.spacingXl,
-      paddingTop: Layout.spacingSm,
-    },
-    label: {
-      color: colors.textPrimary,
-      fontSize: 16,
-      marginBottom: Layout.spacingSm,
-    },
-    nameRow: {
-      flexDirection: "row",
-      width: "100%",
-      gap: 0,
-    },
-    nameField: {
-      flex: 1,
-      minWidth: 0,
-    },
-    primaryButton: {
-      backgroundColor: colors.primary,
-    },
-    secondaryButton: {
-      backgroundColor: colors.secondary,
-    },
     coachLink: {
       color: colors.primary,
       fontWeight: "600",
     },
-    sectionHeaderRow: {
+
+    // Search Bar
+    searchContainer: {
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: "#f0f0f0",
+      paddingHorizontal: 12,
+      borderRadius: 8,
+      marginBottom: 16,
+      marginTop: 16,
+    },
+    searchInput: {
+      flex: 1,
+      height: 44,
+      marginLeft: 8,
+      fontSize: 16,
+    },
+
+    // Lists & Pagination
+    list: {
+      flex: 1,
+      marginBottom: 80,
+    },
+    listContainer: {
+      marginTop: Layout.spacingLg,
+    },
+    listTitle: {
+      fontSize: 20,
+      fontWeight: "700",
+      color: colors.textPrimary,
+    },
+    emptyContainer: {
+      padding: 20,
+      alignItems: "center",
+    },
+    emptyText: {
+      fontSize: 16,
+      color: colors.textSecondary,
+    },
+    pageControlContainer: {
       flexDirection: "row",
       justifyContent: "space-between",
       alignItems: "center",
+      paddingVertical: 12,
+      paddingHorizontal: 16,
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
     },
-    seeAllText: {
-      color: colors.primary,
-      fontWeight: "600",
-      marginBottom: Layout.spacingMd,
-    },
-    titleBar: {
-      marginTop: 5,
-      width: '100%',
-      height: 100,
-      flexDirection: 'row',
-      alignItems: 'center',
-    },
-    buttonContainer: {
-      paddingHorizontal: Layout.screenPadding,
-      paddingBottom: 50,
-    },
-    row: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      width: '100%',
-    },
-    categoryText: {
-      paddingTop: 10,
-      justifyContent: 'space-between',
-      width: '100%',
-    },
-    welcomeText: {
-      textAlign: "center",
-      color: colors.textSecondary,
-      fontSize: 14,
-      marginBottom: Layout.spacingSm,
-    },
-    nameSpacer: {
-      width: Layout.spacingMd,
-    },
-    loginRow: {
+    pageControlButton: {
       flexDirection: "row",
-      justifyContent: "center",
-      marginTop: Layout.spacingLg,
+      alignItems: "center",
+      paddingVertical: 8,
+      paddingHorizontal: 12,
+      borderRadius: 8,
+      backgroundColor: colors.primaryLight,
     },
-    loginPrompt: {
+    pageControlButtonDisabled: {
+      backgroundColor: colors.border,
+    },
+    pageControlButtonText: {
+      fontSize: 14,
+      fontWeight: "600",
+      color: colors.primary,
+      marginHorizontal: 4,
+    },
+    pageControlButtonTextDisabled: {
       color: colors.textSecondary,
     },
-    loginLink: {
-      color: colors.primary,
-      fontWeight: "600",
+    pageText: {
+      fontSize: 14,
+      fontWeight: "500",
+      color: colors.textSecondary,
     },
+
+    // Exercises & Workouts
     exerciseList: {
       flexDirection: "column",
+    },
+    exerciseItem: {
+      backgroundColor: "#fff",
+      borderRadius: 12,
+      padding: 16,
+      marginBottom: 12,
+      borderWidth: 1,
+      borderColor: "#e1e8ed",
+      shadowColor: "#000",
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.05,
+      shadowRadius: 4,
+      elevation: 2,
     },
     exerciseContainer: {
       flexDirection: "column",
@@ -640,35 +335,199 @@ export const createGlobalStyles = (colors: ThemeColors) =>
       marginRight: 10,
       marginLeft: wp("12%"),
     },
+    exerciseName: {
+      fontSize: 16,
+      fontWeight: "600",
+      color: "#1a1a1a",
+    },
     exerciseTitleText: {
       color: colors.textPrimary,
       fontSize: wp("5%"),
       fontWeight: "700",
     },
+    exerciseDetails: {
+      fontSize: 13,
+      color: colors.textSecondary,
+      marginTop: 4,
+    },
+    exerciseText: {
+      color: colors.textPrimary,
+      fontSize: wp("3%"),
+      marginBottom: Layout.spacingSm,
+    },
+    exerciseInput: {
+      backgroundColor: colors.surface,
+      borderColor: colors.border,
+      borderWidth: 1,
+      borderRadius: Layout.borderRadiusLg,
+      padding: Layout.spacingMd,
+      marginBottom: Layout.spacingMd,
+      color: colors.textPrimary,
+      fontSize: 16,
+    },
+    exerciseImg: {
+      width: 300,
+      height: 300,
+    },
+    exerciseGraph: {
+      justifyContent: "center",
+      alignItems: "center",
+    },
+    workoutName: {
+      color: colors.textPrimary,
+      fontSize: 20,
+      fontWeight: "700",
+      marginBottom: Layout.spacingMd,
+      letterSpacing: -0.4,
+      lineHeight: 26,
+    },
+    workoutCard: {
+      minHeight: 158,
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: colors.background,
+      borderRadius: 17,
+      borderWidth: 1,
+      borderColor: "#EAF0F7",
+      paddingVertical: 22,
+      paddingHorizontal: 17,
+      marginBottom: 24,
+      shadowColor: "#243B59",
+      shadowOffset: { width: 0, height: 5 },
+      shadowOpacity: 0.05,
+      shadowRadius: 9,
+      elevation: 2,
+    },
+    activeWorkoutCard: {
+      minHeight: 100,
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: colors.primaryLight,
+      borderRadius: 17,
+      borderWidth: 1,
+      borderColor: "#EAF0F7",
+      paddingVertical: 22,
+      paddingHorizontal: 17,
+      marginBottom: 50,
+      shadowColor: "#243B59",
+      shadowOffset: { width: 0, height: 5 },
+      shadowOpacity: 0.05,
+      shadowRadius: 9,
+      elevation: 2,
+    },
+    workoutDetails: {
+      flex: 1,
+      minWidth: 0,
+      justifyContent: "center",
+      paddingRight: 24,
+    },
+    workoutSchedule: {
+      width: 96,
+      alignSelf: "stretch",
+      justifyContent: "center",
+      paddingRight: 8,
+    },
+    workoutIconCircle: {
+      width: 63,
+      height: 63,
+      borderRadius: 32,
+      alignItems: "center",
+      justifyContent: "center",
+      marginRight: 17,
+      flexShrink: 0,
+    },
+    newWorkoutButton: {
+      position: "absolute",
+      right: Layout.screenPadding,
+      bottom: 100,
+      minHeight: 56,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.primary,
+      borderRadius: 28,
+      paddingHorizontal: 18,
+      shadowColor: colors.primary,
+      shadowOffset: { width: 0, height: 5 },
+      shadowOpacity: 0.18,
+      shadowRadius: 10,
+      elevation: 5,
+    },
+    newWorkoutText: {
+      color: "#FFFFFF",
+      fontSize: 17,
+      fontWeight: "600",
+      marginLeft: 13,
+    },
+    exerciseCount: {
+      color: colors.primary,
+      fontSize: 13,
+      fontWeight: "600",
+    },
     setRow: {
       marginBottom: 3,
     },
-    emptyChartText: {
-      color: colors.textSecondary,
+
+    // Muscles & Badges
+    muscleContainer: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: 6,
+      marginTop: 6,
     },
-    percentileWidgetValue: {
-      fontSize: 13,
-      fontWeight: "700",
+    muscleBadge: {
+      backgroundColor: colors.primaryLight,
+      paddingHorizontal: 8,
+      paddingVertical: 2,
+      borderRadius: 12,
+      alignSelf: "flex-start",
+    },
+    muscleText: {
+      fontSize: 12,
       color: colors.primary,
+      fontWeight: "500",
     },
-    messageText: {
+
+    // Analysis & Results
+    analysisCard: {
+      backgroundColor: colors.surface,
+      borderRadius: Layout.borderRadiusLg,
+      padding: Layout.spacingLg,
+      marginBottom: Layout.spacingXl,
+    },
+    analysisText: {
       color: colors.textSecondary,
-      fontSize: 16,
+      fontSize: 14,
+      lineHeight: 22,
+      marginBottom: Layout.spacingSm,
     },
-    subtitle: {
-      color: colors.textSecondary,
-      fontSize: 19,
-      fontWeight: "400",
+    scoreText: {
+      color: colors.primary,
+      fontSize: 26,
+      fontWeight: "700",
+      marginBottom: Layout.spacingMd,
     },
+    resultHeading: {
+      color: colors.textPrimary,
+      fontSize: 17,
+      fontWeight: "700",
+      marginTop: Layout.spacingMd,
+      marginBottom: Layout.spacingSm,
+    },
+    errorText: {
+      color: colors.error,
+      fontSize: 14,
+      marginTop: 4,
+      marginLeft: 4,
+      marginBottom: Layout.spacingMd,
+      textAlign: "center",
+    },
+
+    // Forms & Inputs
     formContent: {
       paddingHorizontal: Layout.screenPadding,
       paddingTop: Layout.spacingSm,
-      paddingBottom: 140, // leaves room for the bottom navigation,
+      paddingBottom: 140,
     },
     fieldLabel: {
       color: colors.textSecondary,
@@ -714,6 +573,40 @@ export const createGlobalStyles = (colors: ThemeColors) =>
       fontSize: 17,
       fontWeight: "400",
     },
+    inputContainer: {
+      width: "100%",
+      marginBottom: 16,
+    },
+    label: {
+      color: colors.textPrimary,
+      fontSize: 16,
+      marginBottom: Layout.spacingSm,
+    },
+    nameRow: {
+      flexDirection: "row",
+      width: "100%",
+      gap: 0,
+    },
+    nameField: {
+      flex: 1,
+      minWidth: 0,
+    },
+    nameSpacer: {
+      width: Layout.spacingMd,
+    },
+    dropdownButton: {
+      borderWidth: 1,
+      borderColor: colors.textSecondary,
+      borderRadius: 8,
+      padding: 15,
+      marginBottom: 20,
+    },
+    dropdownButtonText: {
+      color: colors.textPrimary,
+      fontSize: 16,
+    },
+
+    // Buttons
     saveButton: {
       minHeight: 56,
       alignItems: "center",
@@ -722,10 +615,7 @@ export const createGlobalStyles = (colors: ThemeColors) =>
       borderRadius: 28,
       marginTop: Layout.spacingXl,
       shadowColor: colors.primary,
-      shadowOffset: {
-        width: 0,
-        height: 5,
-      },
+      shadowOffset: { width: 0, height: 5 },
       shadowOpacity: 0.18,
       shadowRadius: 10,
       elevation: 5,
@@ -735,88 +625,81 @@ export const createGlobalStyles = (colors: ThemeColors) =>
       fontSize: 17,
       fontWeight: "600",
     },
-    activeWorkoutCard: {
-      minHeight: 100,
-      flexDirection: "row",
-      alignItems: "center",
-      backgroundColor: colors.primaryLight,
-      borderRadius: 17,
-      borderWidth: 1,
-      borderColor: "#EAF0F7",
-      paddingVertical: 22,
-      paddingHorizontal: 17,
-      marginBottom: 50,
-      shadowColor: "#243B59",
-      shadowOffset: {
-        width: 0,
-        height: 5,
-      },
-      shadowOpacity: 0.05,
-      shadowRadius: 9,
-      elevation: 2,
-    },
-    workoutCard: {
-      minHeight: 158,
-      flexDirection: "row",
-      alignItems: "center",
-      backgroundColor: colors.background,
-      borderRadius: 17,
-      borderWidth: 1,
-      borderColor: "#EAF0F7",
-      paddingVertical: 22,
-      paddingHorizontal: 17,
-      marginBottom: 24,
-      shadowColor: "#243B59",
-      shadowOffset: {
-        width: 0,
-        height: 5,
-      },
-      shadowOpacity: 0.05,
-      shadowRadius: 9,
-      elevation: 2,
-    },
-    workoutDetails: {
-      flex: 1,
-      minWidth: 0,
-      justifyContent: "center",
-      paddingRight: 24,
-    },
-    durationRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      marginTop: 12,
-      gap: 9,
-    },
-    durationText: {
-      color: colors.textSecondary,
-      fontSize: 17,
-      fontWeight: "400",
-    },
-    newWorkoutButton: {
-      position: "absolute",
-      right: Layout.screenPadding,
-      bottom: 100,
-      minHeight: 56,
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "center",
+    confirmButton: {
       backgroundColor: colors.primary,
-      borderRadius: 28,
-      paddingHorizontal: 18,
-      shadowColor: colors.primary,
-      shadowOffset: {
-        width: 0,
-        height: 5,
-      },
-      shadowOpacity: 0.18,
-      shadowRadius: 10,
-      elevation: 5,
+      padding: 16,
+      borderRadius: 8,
+      alignItems: "center",
+      position: "absolute",
+      bottom: 16,
+      left: 16,
+      right: 16,
     },
-    newWorkoutText: {
+    confirmButtonText: {
+      color: colors.primaryLight,
+      fontSize: 16,
+      fontWeight: "bold",
+    },
+    primaryAction: {
+      backgroundColor: colors.primary,
+      borderRadius: Layout.borderRadiusMd,
+      paddingVertical: 14,
+      alignItems: "center",
+      marginTop: Layout.spacingMd,
+    },
+    primaryActionText: {
       color: "#FFFFFF",
-      fontSize: 17,
+      fontSize: 16,
       fontWeight: "600",
-      marginLeft: 13,
+    },
+    primaryButton: {
+      backgroundColor: colors.primary,
+    },
+    secondaryButton: {
+      backgroundColor: colors.secondary,
+    },
+    loginButton: {
+      marginTop: Layout.spacingSm,
+    },
+    signUpButton: {
+      marginTop: Layout.spacingSm,
+      paddingHorizontal: Layout.screenPadding,
+      paddingBottom: Layout.spacingXl,
+      paddingTop: Layout.spacingSm,
+    },
+    buttonHovered: {
+      backgroundColor: colors.primaryLight2,
+    },
+    buttonContainer: {
+      paddingHorizontal: Layout.screenPadding,
+      paddingBottom: 50,
+    },
+    toggleButton: {
+      paddingVertical: Layout.spacingMd,
+      alignItems: "center",
+      justifyContent: "center",
+      marginTop: Layout.spacingSm,
+    },
+    toggleButtonText: {
+      color: colors.primary,
+      fontSize: 14,
+      fontWeight: "600",
+    },
+    calendarButton: {
+      paddingTop: 0,
+      width: 44,
+      height: 44,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    moreButton: {
+      position: "absolute",
+      top: 12,
+      right: 10,
+      width: 32,
+      height: 32,
+      alignItems: "center",
+      justifyContent: "center",
     },
     trashButton: {
       width: 32,
@@ -824,11 +707,210 @@ export const createGlobalStyles = (colors: ThemeColors) =>
       alignItems: "center",
       justifyContent: "center",
     },
+    expandButton: {
+      padding: 6,
+      borderRadius: 20,
+      backgroundColor: "#f5f5f5",
+    },
+
+    // Navigation Bar
+    bottomNavigation: {
+      position: "absolute",
+      bottom: 0,
+      left: 0,
+      right: 0,
+      flexDirection: "row",
+      justifyContent: "space-around",
+      backgroundColor: colors.background,
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+      paddingTop: 10,
+      paddingBottom: 18,
+    },
+    navItem: {
+      alignItems: "center",
+      minWidth: 55,
+    },
+    navIcon: {
+      fontSize: 20,
+      marginBottom: 4,
+    },
+    navText: {
+      color: colors.textSecondary,
+      fontSize: 11,
+    },
+    activeNavIcon: {
+      color: colors.primary,
+      fontSize: 24,
+      marginBottom: 2,
+    },
+    activeNavText: {
+      color: colors.primary,
+      fontSize: 11,
+      fontWeight: "700",
+    },
+
+    // Activity & Rows
+    activityRow: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      paddingVertical: Layout.spacingMd,
+    },
+    activityDivider: {
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+    },
+    activityWorkout: {
+      color: colors.textPrimary,
+      fontSize: 16,
+      fontWeight: "600",
+    },
+    activityDate: {
+      color: colors.textSecondary,
+      fontSize: 13,
+      marginTop: Layout.spacingXs,
+    },
+    activityArrow: {
+      color: colors.textSecondary,
+      fontSize: 28,
+    },
+    cardHeader: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+    },
+    selectArea: {
+      flexDirection: "row",
+      alignItems: "center",
+      flex: 1,
+      marginRight: 8,
+    },
+    checkboxIcon: {
+      marginRight: 12,
+    },
+
+    // Charts & Widgets
+    graphTitle: {
+      fontSize: 20,
+      fontWeight: "700",
+      color: colors.primary,
+    },
+    graphSubtitle: {
+      fontSize: 14,
+      color: colors.secondary,
+      marginTop: 2,
+    },
+    chartWrapper: {
+      position: "relative",
+      width: "100%",
+      alignSelf: "stretch",
+      overflow: "visible",
+      alignItems: "center",
+    },
+    emptyChartText: {
+      color: colors.textSecondary,
+    },
+    goalWidget: {
+      position: "absolute",
+      top: 10,
+      right: 15,
+      zIndex: 10,
+      backgroundColor: colors.surface,
+      borderRadius: 12,
+      paddingHorizontal: 10,
+      paddingVertical: 6,
+      borderWidth: 1,
+      borderColor: colors.border,
+      alignItems: "center",
+    },
+    goalWidgetLabel: {
+      fontSize: 10,
+      fontWeight: "500",
+      color: colors.secondary,
+      textTransform: "uppercase",
+    },
+    goalWidgetValue: {
+      fontSize: 13,
+      fontWeight: "700",
+      color: colors.primary,
+    },
+    percentileWidget: {
+      position: "absolute",
+      top: -20,
+      right: 18,
+      zIndex: 10,
+      backgroundColor: colors.primaryLight,
+      borderRadius: 12,
+      paddingHorizontal: 5,
+      paddingVertical: 4,
+      borderWidth: 1,
+      borderColor: colors.border,
+      alignItems: "center",
+      marginTop: 5,
+    },
+    percentileWidgetValue: {
+      fontSize: 13,
+      fontWeight: "700",
+      color: colors.primary,
+    },
+    chartPointerContainer: {
+      height: 35,
+      width: 80,
+      backgroundColor: "#1F2937",
+      borderRadius: 6,
+      justifyContent: "center",
+      alignItems: "center",
+    },
+    chartPointerText: {
+      color: colors.primary,
+    },
+    cardContainer: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      marginTop: Layout.spacingLg,
+    },
+    dataCard: {
+      borderWidth: 1,
+      borderColor: "#e5e7eb",
+      borderRadius: 10,
+      padding: 5,
+      paddingTop: 10,
+      paddingBottom: 10,
+      marginHorizontal: 5,
+      flex: 1,
+    },
+    dataCardTitle: {
+      fontSize: 14,
+      color: colors.secondary,
+      marginTop: 2,
+    },
+    dataCardSubtitle: {
+      fontSize: 16,
+      fontWeight: "600",
+      color: colors.primary,
+    },
+
+    // Modals
+    centeredView: {
+      flex: 1,
+      justifyContent: "center",
+      alignItems: "center",
+      backgroundColor: "rgba(0, 0, 0, 0.5)",
+    },
     modalOverlay: {
       flex: 1,
-      backgroundColor: "rgba(36, 59, 89, 0.45)", // tinted with your shadow color,
+      backgroundColor: "rgba(36, 59, 89, 0.45)",
       justifyContent: "center",
       paddingHorizontal: Layout.screenPadding,
+    },
+    modalView: {
+      margin: 20,
+      backgroundColor: "#FFFFFF",
+      borderRadius: 16,
+      padding: 18,
+      alignItems: "center",
+      width: "90%",
     },
     modalCard: {
       backgroundColor: colors.background,
@@ -837,13 +919,57 @@ export const createGlobalStyles = (colors: ThemeColors) =>
       borderColor: "#EAF0F7",
       padding: 22,
       shadowColor: "#243B59",
-      shadowOffset: {
-        width: 0,
-        height: 5,
-      },
+      shadowOffset: { width: 0, height: 5 },
       shadowOpacity: 0.05,
       shadowRadius: 9,
       elevation: 2,
+    },
+    modalButtonContainer: {
+      width: "100%",
+    },
+    modalButton: {
+      borderRadius: 28,
+      padding: 10,
+      backgroundColor: colors.primary,
+      minHeight: 56,
+      alignItems: "center",
+      justifyContent: "center",
+      paddingHorizontal: 22,
+    },
+    textStyle: {
+      color: "white",
+      fontWeight: "bold",
+      textAlign: "center",
+    },
+    modalText: {
+      marginBottom: 15,
+      textAlign: "center",
+    },
+    modalTitle: {
+      fontSize: 28,
+      fontWeight: "800",
+      marginBottom: Layout.spacingLg,
+      color: colors.textPrimary,
+      letterSpacing: -0.8,
+    },
+    modalExerciseContainer: {
+      marginBottom: 10,
+    },
+    modalTitleText: {
+      color: colors.textPrimary,
+      fontSize: wp("5%"),
+      fontWeight: "700",
+      marginBottom: 10,
+    },
+    modalExerciseText: {
+      color: colors.textPrimary,
+      fontSize: wp("3%"),
+      marginBottom: 5,
+    },
+    modalExerciseDescription: {
+      color: colors.textPrimary,
+      fontSize: wp("3%"),
+      marginBottom: 15,
     },
     modalInput: {
       minHeight: 56,
@@ -895,10 +1021,7 @@ export const createGlobalStyles = (colors: ThemeColors) =>
     modalSaveButton: {
       backgroundColor: colors.primary,
       shadowColor: colors.primary,
-      shadowOffset: {
-        width: 0,
-        height: 5,
-      },
+      shadowOffset: { width: 0, height: 5 },
       shadowOpacity: 0.18,
       shadowRadius: 10,
       elevation: 5,
@@ -908,18 +1031,87 @@ export const createGlobalStyles = (colors: ThemeColors) =>
       fontSize: 17,
       fontWeight: "600",
     },
-    calendarButton: {
-      paddingTop: 0,
-      width: 44,
-      height: 44,
-      alignItems: "center",
-      justifyContent: "center",
+
+    // Auth & Links
+    forgotPassword: {
+      textAlign: "right",
+      color: colors.primary,
+      marginBottom: Layout.spacingLg,
     },
-    workoutSchedule: {
-      width: 96,
-      alignSelf: "stretch",
+    signUpContainer: {
+      flexDirection: "row",
       justifyContent: "center",
-      paddingRight: 8,
+      marginTop: Layout.spacingLg,
+    },
+    accountText: {
+      color: colors.textSecondary,
+    },
+    signUpText: {
+      color: colors.primary,
+      fontWeight: "600",
+    },
+    loginRow: {
+      flexDirection: "row",
+      justifyContent: "center",
+      marginTop: Layout.spacingLg,
+    },
+    loginPrompt: {
+      color: colors.textSecondary,
+    },
+    loginLink: {
+      color: colors.primary,
+      fontWeight: "600",
+    },
+
+    // Messaging & Chat
+    messageContainer: {
+      marginLeft: 10,
+      marginRight: 10,
+      flexDirection: "column",
+      paddingVertical: 30,
+      alignItems: "center",
+    },
+    messages: {
+      width: "85%",
+      marginBottom: 10,
+      padding: 10,
+    },
+    userMessages: {
+      alignSelf: "flex-end",
+      borderRadius: Layout.borderRadiusLg,
+      backgroundColor: colors.userMessage,
+    },
+    coachMessages: {
+      borderRadius: Layout.borderRadiusLg,
+    },
+    textInput: {
+      minHeight: 40,
+      maxHeight: 120,
+      backgroundColor: colors.textInput,
+      borderRadius: 20,
+      paddingHorizontal: 16,
+      paddingTop: 10,
+      paddingBottom: 10,
+      fontSize: 16,
+      width: "85%",
+    },
+    sendButton: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      justifyContent: "center",
+      alignItems: "center",
+    },
+    messageText: {
+      color: colors.textSecondary,
+      fontSize: 16,
+    },
+
+    // Contextual Text Formatting
+    categoryText: {
+      paddingTop: 10,
+      justifyContent: "space-between",
+      width: "100%",
     },
     dayText: {
       color: colors.textSecondary,
@@ -934,30 +1126,6 @@ export const createGlobalStyles = (colors: ThemeColors) =>
       fontWeight: "600",
       letterSpacing: -0.5,
     },
-    cardDivider: {
-      width: 1,
-      alignSelf: "stretch",
-      backgroundColor: "#E2E9F2",
-      marginRight: 16,
-    },
-    workoutIconCircle: {
-      width: 63,
-      height: 63,
-      borderRadius: 32,
-      alignItems: "center",
-      justifyContent: "center",
-      marginRight: 17,
-      flexShrink: 0,
-    },
-    moreButton: {
-      position: "absolute",
-      top: 12,
-      right: 10,
-      width: 32,
-      height: 32,
-      alignItems: "center",
-      justifyContent: "center",
-    },
     buttonTextTitle: {
       color: colors.textPrimary,
       fontSize: 16,
@@ -966,6 +1134,29 @@ export const createGlobalStyles = (colors: ThemeColors) =>
     buttonTextSubtitle: {
       color: colors.textSecondary,
       fontSize: 14,
+    },
+    boldText: {
+      fontWeight: "700",
+      color: colors.textPrimary,
+    },
+    durationRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      marginTop: 12,
+      gap: 9,
+    },
+    durationText: {
+      color: colors.textSecondary,
+      fontSize: 17,
+      fontWeight: "400",
+    },
+
+    // Contextual Dividers & Menus
+    cardDivider: {
+      width: 1,
+      alignSelf: "stretch",
+      backgroundColor: "#E2E9F2",
+      marginRight: 16,
     },
     menuBackdrop: {
       flex: 1,
@@ -979,10 +1170,7 @@ export const createGlobalStyles = (colors: ThemeColors) =>
       borderWidth: 1,
       borderColor: "#EAF0F7",
       shadowColor: "#243B59",
-      shadowOffset: {
-        width: 0,
-        height: 5,
-      },
+      shadowOffset: { width: 0, height: 5 },
       shadowOpacity: 0.15,
       shadowRadius: 10,
       elevation: 8,
@@ -1003,6 +1191,83 @@ export const createGlobalStyles = (colors: ThemeColors) =>
       height: 1,
       backgroundColor: "#E2E9F2",
     },
+    backButtonText: {
+      color: colors.primary,
+      fontSize: 30,
+      fontWeight: "600",
+    },
+    category: {
+      width: '100%',
+      marginBottom: 24,
+    },
+    categoryTitle: {
+      marginBottom: 8,
+      fontWeight: 'bold',
+    },
+    buttonText: {
+      fontSize: 16,
+    },
+    // New Styles for the button styling
+    buttonIconContainer: {
+      position: "absolute",
+      left: 7,
+    },
+    buttonTitleStyle: {
+      textAlign: "left",
+      flex: 1,
+      marginLeft: 35,
+      color: colors.textPrimary,
+    },
+    buttonStyleTop: {
+      backgroundColor: colors.primary,
+      borderTopLeftRadius: 12,
+      borderTopRightRadius: 12,
+      height: 50,
+    },
+    buttonStyleMid: {
+      backgroundColor: colors.primary,
+      height: 50,
+    },
+    buttonStyleBot: {
+      backgroundColor: colors.primary,
+      borderBottomLeftRadius: 12,
+      borderBottomRightRadius: 12,
+      height: 50,
+    },
+    buttonStyleStd: {
+      backgroundColor: colors.primary,
+      borderRadius: 12,
+      height: 50,
+    },
+
+  // for exercise list
+  exerciseListContainer: {
+    paddingVertical: 8,
+    gap: 5,
+  },
+
+  exerciseCountText: {
+    fontSize: 14,
+    fontWeight: "500",
+    color: colors.textSecondary || "#666",
+  },
+
+  exerciseCountContainer: {
+    alignItems: "flex-end",
+  },
+  exerciseHeader: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+  },
+  deleteButton: {
+    padding: 6,
+    borderRadius: 8,
+    backgroundColor: "#FFE5E5",
+  },
+  deleteButtonPressed: {
+    opacity: 0.6,
+  },
   });
 
 // Use in any screen: const styles = useGlobalStyles();

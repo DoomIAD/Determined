@@ -16,7 +16,6 @@ import {
     View
 } from "react-native";
 import { LineChart } from "react-native-gifted-charts";
-import { Layout } from "react-native-reanimated";
 import {
     heightPercentageToDP as hp,
     widthPercentageToDP as wp,
@@ -24,7 +23,6 @@ import {
 
 // --------------------------------------------------------------------------
 
-const styles = useGlobalStyles(); // shared styles from GlobalStyles.ts
 
 // One point per set done in THIS workout, labelled with the set number
 const buildSetData = (sets: WorkoutExerciseDetail[]) =>
@@ -56,6 +54,7 @@ type ExerciseCardProps = {
 
 function ExerciseCard({ sets }: ExerciseCardProps) {
   const firstSet = sets[0];
+  const styles = useGlobalStyles(); // shared styles from GlobalStyles.ts
 
   const loggedSets = sets.filter((set) => set.workout_set_id !== null);
   const setData = buildSetData(loggedSets);
@@ -126,6 +125,9 @@ export default function ShowDetailedWorkoutScreen() {
   const { workoutId } = useLocalSearchParams<{
     workoutId?: string;
   }>();
+
+  const styles = useGlobalStyles(); // shared styles from GlobalStyles.ts
+
 
   const [exercises, setExercises] = useState<WorkoutExerciseDetail[]>([]);
   const [workoutName, setWorkoutName] = useState<string | null>(null);
@@ -246,137 +248,3 @@ export default function ShowDetailedWorkoutScreen() {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#FFF",
-    // marginTop: 50,
-  },
-
-  scrollContent: {
-    paddingHorizontal: Layout.screenPadding,
-    paddingTop: Layout.spacingXl,
-    paddingBottom: 110,
-  },
-
-  backButtonContainer: {
-    marginBottom: 20,
-    marginTop: 10,
-  },
-
-  backButton: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-
-  backIcon: {
-    color: Colors.primary,
-    marginRight: 8,
-  },
-
-  backText: {
-    fontSize: 16,
-    color: Colors.primary,
-  },
-
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: Layout.spacingXl,
-  },
-
-  greeting: {
-    color: Colors.textSecondary,
-    fontSize: 14,
-  },
-
-  title: {
-    color: Colors.textPrimary,
-    fontSize: 32,
-    fontWeight: "700",
-  },
-
-  exerciseList: {
-    flexDirection: "column",
-  },
-
-  // Exercise card: laid out like the progression modal in history.tsx
-  // (text on top, chart underneath, percentile badge in the top-right).
-  exerciseContainer: {
-    flexDirection: "column",
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: Colors.border,
-    borderRadius: 16,
-    marginBottom: 20,
-    paddingBottom: 20,
-  },
-
-  exerciseTextContainer: {
-    margin: 20,
-    marginRight: 10,
-    marginLeft: wp("12%"),
-  },
-
-  exerciseTitleText: {
-    color: Colors.textPrimary,
-    fontSize: wp("5%"),
-    fontWeight: "700",
-  },
-
-  setRow: {
-    marginBottom: 3,
-  },
-
-  exerciseText: {
-    color: Colors.textPrimary,
-    fontSize: wp("3%"),
-  },
-
-  exerciseGraph: {
-    justifyContent: "center",
-    alignItems: "center",
-  },
-
-  chartWrapper: {
-    alignItems: "center",
-    overflow: "visible",
-  },
-
-  emptyChartText: {
-    color: Colors.textSecondary,
-  },
-
-  percentileWidget: {
-    position: "absolute",
-    top: -20,
-    right: 18,
-    zIndex: 10,
-    backgroundColor: Colors.primaryLight,
-    borderRadius: 12,
-    paddingHorizontal: 5,
-    paddingVertical: 4,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    alignItems: "center",
-    marginTop: 5,
-  },
-
-  percentileWidgetValue: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: Colors.primary,
-  },
-
-  messageContainer: {
-    paddingVertical: 30,
-    alignItems: "center",
-  },
-
-  messageText: {
-    color: Colors.textSecondary,
-    fontSize: 16,
-  },
-});

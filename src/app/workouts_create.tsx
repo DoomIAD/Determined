@@ -6,10 +6,9 @@ import {
     Platform,
     Pressable,
     ScrollView,
-    StyleSheet,
     Text,
     TextInput,
-    View,
+    View
 } from "react-native";
 
 import DateTimePicker, { DateTimePickerEvent } from "@react-native-community/datetimepicker";
@@ -22,7 +21,6 @@ import { Colors } from "../constants/Colors";
 import { createWorkout } from "../db/workouts_create";
 
 import { useGlobalStyles } from "@/components/theme/GlobalStyles";
-import { Layout } from "react-native-reanimated";
 import { ExerciseResponse } from "../api/exercise";
 
 /*
@@ -141,6 +139,8 @@ function formatTimeForDisplay(date: Date): string {
 // --------------------------------------------------------------------------
 // CreateWorkoutScreen lets the user add a workout to a schedule.
 export default function CreateWorkoutScreen() {
+  const styles = useGlobalStyles(); // shared styles from GlobalStyles.ts
+  
   // Navigation bar functions
   const handleHome = () => {
     router.push("/home");
@@ -191,8 +191,6 @@ export default function CreateWorkoutScreen() {
   const [showTimePicker, setShowTimePicker] = useState(false);
   const [openDropdown, setOpenDropdown] = useState<"day" | "icon" | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-
-  const styles = useGlobalStyles(); // shared styles from GlobalStyles.ts
 
   const canSave =
     title.trim() !== "" &&
@@ -464,163 +462,3 @@ export default function CreateWorkoutScreen() {
     </View>
   );
 }
-
-// Screen-specific styles.
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: Colors.background,
-    paddingTop: Layout.spacingLg,
-  },
-
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginHorizontal: Layout.screenPadding,
-    marginTop: Layout.spacingXl,
-    marginBottom: Layout.spacingXl,
-    paddingTop: 20,
-  },
-
-  title: {
-    color: Colors.textPrimary,
-    fontSize: 38,
-    fontWeight: "800",
-    letterSpacing: -1.2,
-    marginBottom: Layout.spacingSm,
-  },
-
-  subtitle: {
-    color: Colors.textSecondary,
-    fontSize: 19,
-    fontWeight: "400",
-  },
-
-  // Form
-  formContent: {
-    paddingHorizontal: Layout.screenPadding,
-    paddingTop: Layout.spacingSm,
-    paddingBottom: 140, // leaves room for the bottom navigation
-  },
-
-  fieldLabel: {
-    color: Colors.textSecondary,
-    fontSize: 15,
-    fontWeight: "600",
-    marginTop: Layout.spacingLg,
-    marginBottom: 8,
-  },
-
-  fieldInput: {
-    minHeight: 56,
-    color: Colors.textPrimary,
-    fontSize: 17,
-    fontWeight: "400",
-    backgroundColor: Colors.background,
-    borderRadius: 17,
-    borderWidth: 1,
-    borderColor: "#EAF0F7",
-    paddingHorizontal: 17,
-  },
-
-  descriptionInput: {
-    minHeight: 100,
-    paddingTop: 16,
-    textAlignVertical: "top",
-  },
-
-  fieldBox: {
-    minHeight: 56,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: Colors.background,
-    borderRadius: 17,
-    borderWidth: 1,
-    borderColor: "#EAF0F7",
-    paddingHorizontal: 17,
-  },
-
-  fieldText: {
-    color: Colors.textPrimary,
-    fontSize: 17,
-    fontWeight: "400",
-  },
-
-  fieldPlaceholder: {
-    color: Colors.textSecondary,
-    fontSize: 17,
-    fontWeight: "400",
-  },
-
-  saveButton: {
-    minHeight: 56,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: Colors.primary,
-    borderRadius: 28,
-    marginTop: Layout.spacingXl,
-
-    shadowColor: Colors.primary,
-    shadowOffset: {
-      width: 0,
-      height: 5,
-    },
-    shadowOpacity: 0.18,
-    shadowRadius: 10,
-    elevation: 5,
-  },
-
-  saveButtonText: {
-    color: "#FFFFFF",
-    fontSize: 17,
-    fontWeight: "600",
-  },
-
-  // Bottom navigation.
-  bottomNavigation: {
-    position: "absolute",
-    bottom: 0,
-    left: 0,
-    right: 0,
-
-    flexDirection: "row",
-    justifyContent: "space-around",
-
-    backgroundColor: Colors.background,
-
-    borderTopWidth: 1,
-    borderTopColor: Colors.border,
-
-    paddingTop: 10,
-    paddingBottom: 18,
-  },
-
-  navItem: {
-    alignItems: "center",
-    minWidth: 55,
-  },
-
-  navIcon: {
-    fontSize: 20,
-    marginBottom: 4,
-  },
-
-  navText: {
-    color: Colors.textSecondary,
-    fontSize: 11,
-  },
-
-  activeNavIcon: {
-    color: Colors.primary,
-    fontSize: 24,
-    marginBottom: 2,
-  },
-
-  activeNavText: {
-    color: Colors.primary,
-    fontSize: 11,
-    fontWeight: "700",
-  },
-});

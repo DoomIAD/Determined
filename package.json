@@ -12,6 +12,7 @@
     "@react-native-picker/picker": "2.11.4",
     "@react-native-vector-icons/fontawesome": "^13.1.3",
     "@react-native-vector-icons/ionicons": "^13.1.4",
+    "@react-navigation/native": "^7.5.1",
     "@rneui/base": "^5.0.0",
     "@rneui/themed": "^5.0.0",
     "expo": "~57.0.24",
