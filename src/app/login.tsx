@@ -3,13 +3,13 @@ import { useState } from "react";
 import { Text, View } from "react-native";
 
 import { login } from "@/api/auth";
-import { useGlobalStyles } from "@/components/theme/GlobalStyles";
+import { useLoginStyles } from "@/components/theme/loginThemes";
 import PrimaryButton from "../components/buttons/PrimaryButton";
 import FormInput from "../components/forms/FormInput";
 import { useUser } from "../context/UserContext";
 
 export default function LoginScreen() {
-  const styles = useGlobalStyles(); // shared styles from GlobalStyles.ts
+  const styles = useLoginStyles(); // shared styles from GlobalStyles.ts
 
   // Store the values entered into the login form.
   const [email, setEmail] = useState("");
@@ -57,13 +57,13 @@ export default function LoginScreen() {
   };
 
   return (
-    <View style={styles.loginContainer}>
+    <View style={styles.container}>
       <View style={styles.content}>
         <Text style={styles.brand}>FitFitness</Text>
 
         <Text style={styles.welcome}>Welcome Back</Text>
 
-        <Text style={styles.loginTitle}>Log In</Text>
+        <Text style={styles.title}>Log In</Text>
 
         <FormInput
           label="Email"

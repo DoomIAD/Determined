@@ -1,4 +1,4 @@
-import { useGlobalStyles } from "@/components/theme/GlobalStyles";
+import { useLoginStyles } from "@/components/theme/loginThemes";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Text, View } from "react-native";
@@ -6,7 +6,7 @@ import PrimaryButton from "../components/buttons/PrimaryButton";
 import FormInput from "../components/forms/FormInput";
 
 export default function passwordResetScreen() {
-    const styles = useGlobalStyles(); // shared styles from GlobalStyles.ts
+    const styles = useLoginStyles(); // shared styles from GlobalStyles.ts
   
     const [errorMessage, setErrorMessage] = useState("");
     const [password, setPassword] = useState("");
@@ -30,10 +30,10 @@ export default function passwordResetScreen() {
     };
 
   return (
-    <View style={styles.loginContainer}>
+    <View style={styles.container}>
       <View style={styles.content}>
         <Text style={styles.brand}>FitFitness</Text>
-        <Text style={styles.loginTitle}>Reset Password</Text>
+        <Text style={styles.title}>Reset Password</Text>
 
         <FormInput
             label="Password"

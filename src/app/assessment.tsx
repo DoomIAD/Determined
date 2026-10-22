@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 
 // All of the imports
-import { useGlobalStyles } from "@/components/theme/GlobalStyles";
+import { useLoginStyles } from "@/components/theme/loginThemes";
 import HeightInput from "@/components/unitLocalization/HeightInput";
 import { updateSettingsUnits } from "@/db/settings";
 import { setUserId, updateUserAttributes } from "@/db/userAttributes";
@@ -24,7 +24,7 @@ import { Colors } from "../constants/Colors";
 
 // Removed the values and form validation just moves to home screen
 export default function AssessmentScreen() {
-    const styles = useGlobalStyles(); // shared styles from GlobalStyles.ts
+    const styles = useLoginStyles(); // shared styles from GlobalStyles.ts
     
     const [cloudUserId, setCloudUserId] = useState(105); // PLACEHOLDER ID. Should come from cloud first time
     const [error, setError] = useState("");
@@ -91,13 +91,13 @@ export default function AssessmentScreen() {
         >
             {/* ScrollView ensures the form remains usable on smaller screens. */}
             <ScrollView
-                contentContainerStyle={styles.scrollContentLogin}
+                contentContainerStyle={styles.scrollContent}
                 keyboardShouldPersistTaps="handled"
             >
 
                 <View style={styles.content}>
                     {/* Assessment heading */}
-                    <Text style={styles.loginTitle}>
+                    <Text style={styles.title}>
                         Getting Started
                     </Text>
 
@@ -215,7 +215,7 @@ export default function AssessmentScreen() {
                     <PrimaryButton
                         title="Sign Up"
                         onPress={handleSignUp}
-                        style={styles.signUpButton2}
+                        style={styles.signUpButton}
                     />
 
                 </View>

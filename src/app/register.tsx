@@ -17,10 +17,10 @@ import FormInput from "../components/forms/FormInput";
 
 // Shared design constants keep spacing and colors consistent
 // throughout the application.
-import { useGlobalStyles } from "@/components/theme/GlobalStyles";
+import { useLoginStyles } from "@/components/theme/loginThemes";
 
 export default function RegisterScreen() {
-  const styles = useGlobalStyles(); // shared styles from GlobalStyles.ts
+  const styles = useLoginStyles(); // shared styles from GlobalStyles.ts
 
 
   // Store each field entered by the user.
@@ -83,7 +83,7 @@ export default function RegisterScreen() {
     >
       {/* ScrollView ensures the form remains usable on smaller screens. */}
       <ScrollView
-        contentContainerStyle={styles.scrollContentLogin}
+        contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.content}>
@@ -92,7 +92,7 @@ export default function RegisterScreen() {
 
           {/* Registration heading */}
           <Text style={styles.welcomeText}>Welcome to FitFitness</Text>
-          <Text style={styles.loginTitle}>Sign Up</Text>
+          <Text style={styles.title}>Sign Up</Text>
 
           {/* First and last name fields */}
           <View style={styles.nameRow}>
@@ -167,7 +167,7 @@ export default function RegisterScreen() {
           <PrimaryButton
             title="Sign Up"
             onPress={handleSignUp}
-            style={styles.signUpButton2}
+            style={styles.signUpButton}
           />
 
           {/* Navigation back to the Login screen */}
