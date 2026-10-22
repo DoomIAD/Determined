@@ -1,6 +1,6 @@
 // The import basics
 import { useTheme } from "@/components/theme/GetTheme";
-import { useGlobalStyles } from "@/components/theme/GlobalStyles";
+import { useProfileStyles } from "@/components/theme/profileThemes";
 import { getSettings, updateSettingsBasic } from "@/db/settings";
 import { faCircleArrowLeft } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
@@ -16,7 +16,7 @@ import ModalDropdown from "../components/forms/ModalDropdown2"; // uses a modifi
 // Descriptors for all of the buttons that change to match selection
 export default function ProfileScreen() {
   const { colors: Colors, preference: theme, setPreference: setTheme } = useTheme();
-  const styles = useGlobalStyles(); // shared styles from GlobalStyles.ts
+  const styles = useProfileStyles(); // shared styles from GlobalStyles.ts
 
   const [unit, setUnit] = useState<"metric" | "imperial">("imperial");
   const [notifications, setNotifications] = useState<number>(0);
@@ -168,12 +168,12 @@ export default function ProfileScreen() {
   */
   
   return (
-    <View style={styles.pagesContainer}>
+    <View style={styles.container}>
 
       {/* Back button and title */}
-      <View style={styles.pagesTitleBar}>
+      <View style={styles.titleBar}>
         <Pressable
-          style={styles.pagesBackButton}
+          style={styles.backButton}
           onPress={handleBack}
         >
           <FontAwesomeIcon
@@ -182,12 +182,12 @@ export default function ProfileScreen() {
             size={30}
           />
         </Pressable>
-        <Text style={styles.pagesTitle}>Settings</Text>
+        <Text style={styles.title}>Settings</Text>
       </View>
 
       {/* Leads to screen to modify user's attributes (eg. height, birthdate, neck circumferance, waist circumferance) */}
       <View  style={styles.category}>
-      <Text style={styles.categoryTitle}>PROFILE</Text>
+      <Text>PROFILE</Text>
         <Button
           title={
             <View style={{ flex: 1, marginLeft: 40, flexDirection: "row", alignItems: "center" }}>
@@ -196,7 +196,7 @@ export default function ProfileScreen() {
                 <Text style={styles.buttonText}>
                   Physical Attributes
                 </Text>
-                <Text style={styles.buttonTextSub}>
+                <Text>
                   height, age, neck circumference, etc
                 </Text>
               </View>
@@ -227,7 +227,7 @@ export default function ProfileScreen() {
       {/* App Apearance category */}
       <View  style={styles.category}>
 
-        <Text style={styles.categoryTitle}>APPEARANCE</Text>
+        <Text>APPEARANCE</Text>
         {/* Update Visible features (eg. workout screen, weight screen, AI, steps) in a seperate screen */}
         <Button
           title={
@@ -236,7 +236,7 @@ export default function ProfileScreen() {
                 <Text style={styles.buttonText}>
                   Widget Preferences
                 </Text>
-                <Text style={styles.buttonTextSub}>
+                <Text>
                   show/hide screens
                 </Text>
               </View>
@@ -271,13 +271,13 @@ export default function ProfileScreen() {
                 <Text style={styles.buttonText}>
                   Measurement Units
                 </Text>
-                <Text style={styles.buttonTextSub}>
+                <Text>
                   imperial or metric
                 </Text>
               </View>
 
               <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <Text style={styles.buttonText}> 
+                <Text> 
                   {unit === "metric" ? "Metric" : "Imperial"} 
                 </Text>
                 <Icon
@@ -309,13 +309,13 @@ export default function ProfileScreen() {
                 <Text style={styles.buttonText}>
                   App Themes
                 </Text>
-                <Text style={styles.buttonTextSub}>
+                <Text>
                   styling of the app
                 </Text>
               </View>
 
               <View style={{ flexDirection: "row", alignItems: "center" }}>
-              <Text style={styles.buttonText}>
+              <Text>
                 {theme === "default"
                   ? "System Default"
                   : theme === "dark"
@@ -346,7 +346,7 @@ export default function ProfileScreen() {
 
       {/* Permissions category */}
       <View  style={styles.category}>
-        <Text style={styles.categoryTitle}>PERMISSIONS</Text>
+        <Text>PERMISSIONS</Text>
 
         {/* Leads to a screen to choose notification settings in a seperate screen */}
         <Button
@@ -356,14 +356,14 @@ export default function ProfileScreen() {
                 <Text style={styles.buttonText}>
                   Notifications
                 </Text>
-                <Text style={styles.buttonTextSub}>
+                <Text>
                   recieve reminders
                 </Text>
               </View>
 
               <View style={{ flexDirection: "row", alignItems: "center" }}>
-                {/*Changes textStyle according to notification value*/}
-                <Text style={styles.buttonText}>
+                {/*Changes text according to notification value*/}
+                <Text>
                   {notifications === 111
                     ? "On - all"
                     : notifications === 0
@@ -399,13 +399,13 @@ export default function ProfileScreen() {
                 <Text style={styles.buttonText}>
                   Watch Health Data
                 </Text>
-                <Text style={styles.buttonTextSub}>
+                <Text>
                   get steps and exercise data
                 </Text>
               </View>
 
               <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <Text style={styles.buttonText}>{watch ? "On" : "Off"}</Text>
+                <Text>{watch ? "On" : "Off"}</Text>
                 <Icon
                   name="chevron-forward-outline"
                   type="ionicon"
@@ -435,13 +435,13 @@ export default function ProfileScreen() {
                 <Text style={styles.buttonText}>
                   Cloud Backup
                 </Text>
-                <Text style={styles.buttonTextSub}>
+                <Text>
                   save workouts and user data to the cloud
                 </Text>
               </View>
 
               <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <Text style={styles.buttonText}>{cloud ? "On" : "Off"}</Text>
+                <Text>{cloud ? "On" : "Off"}</Text>
                 <Icon
                   name="chevron-forward-outline"
                   type="ionicon"
@@ -466,15 +466,14 @@ export default function ProfileScreen() {
       </View>
 
       {/* Logs out user and deletes their account from the cloud (with confirmation dialog) via alert menu and update description.delete*/}
-      <View  style={styles.category}>
-        <Button
+      <Button
           title={
             <View style={{ flex: 1, marginLeft: 40, flexDirection: "row", alignItems: "center" }}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.buttonText}>
                   Delete Account
                 </Text>
-                <Text style={styles.buttonTextSub}>
+                <Text>
                   permanently deletes your account and data
                 </Text>
               </View>
@@ -500,7 +499,6 @@ export default function ProfileScreen() {
           buttonStyle={styles.buttonStyleStd}
           onPress={showDeleteMenu}
         />
-      </View>
 
       {/* =============== Modal Dropdowns ================================*/}
 

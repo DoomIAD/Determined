@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 
 // All of the imports
-import { useGlobalStyles } from "@/components/theme/GlobalStyles";
+import { useProfileStyles } from "@/components/theme/profileThemes";
 import { getSettings, updateSettingsWidgets } from "@/db/settings";
 import { faCircleArrowLeft } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
@@ -10,6 +10,7 @@ import {
     KeyboardAvoidingView,
     Platform,
     Pressable,
+    ScrollView,
     Switch,
     Text,
     View
@@ -26,7 +27,7 @@ export default function WidgetScreen() {
     const [stepsWidget, setStepsWidget] = useState(true);
     const [adviceWidget, setAdviceWidget] = useState(true);
 
-    const styles = useGlobalStyles(); // shared styles from GlobalStyles.ts
+    const styles = useProfileStyles(); // shared styles from GlobalStyles.ts
 
 
     // Pulls values from DB and places into above
@@ -77,12 +78,18 @@ export default function WidgetScreen() {
             style={styles.keyboardView}
             behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
-                <View style={styles.pagesContainer}>
+            {/* ScrollView ensures the form remains usable on smaller screens. */}
+            <ScrollView
+                contentContainerStyle={styles.scrollContent}
+                keyboardShouldPersistTaps="handled"
+            >
+
+                <View style={styles.content}>
 
                     {/* Back button and title */}
-                    <View style={styles.pagesTitleBar}>
+                    <View style={styles.titleBar}>
                         <Pressable
-                        style={styles.pagesBackButton}
+                        style={styles.backButton}
                         onPress={() => router.back()}
                         >
                         <FontAwesomeIcon
@@ -91,7 +98,7 @@ export default function WidgetScreen() {
                             size={30}
                         />
                         </Pressable>
-                        <Text style={styles.pagesTitle}>Visible Screens & Widgets</Text>
+                        <Text style={styles.title}>Visible Screens & Widgets</Text>
                     </View>
 
                     {/* ----------- SCREENS --------------------*/}
@@ -174,6 +181,7 @@ export default function WidgetScreen() {
                         />
                     </View>
                 </View>
+            </ScrollView>
 
             {/* Primary action */}
             <View style={styles.buttonContainer}>

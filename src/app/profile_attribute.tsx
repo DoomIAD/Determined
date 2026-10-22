@@ -6,7 +6,7 @@ import {
     updateUserAttributes,
 } from "../db/userAttributes";
 // All of the imports
-import { useGlobalStyles } from "@/components/theme/GlobalStyles";
+import { useProfileStyles } from "@/components/theme/profileThemes";
 import CircumferenceInput from "@/components/unitLocalization/CircumferenceInput";
 import HeightInput from "@/components/unitLocalization/HeightInput";
 import { faCircleArrowLeft } from "@fortawesome/free-solid-svg-icons";
@@ -16,6 +16,7 @@ import {
     KeyboardAvoidingView,
     Platform,
     Pressable,
+    ScrollView,
     Text,
     View
 } from "react-native";
@@ -28,7 +29,7 @@ import ModalDropdown from "../components/forms/ModalDropdown3";
 // NEED TO REPLACE!!!
 // Right now it creates new variables, but it should pull from local SQL once implemented
 export default function AttributeScreen() {
-    const styles = useGlobalStyles(); // shared styles from GlobalStyles.ts
+    const styles = useProfileStyles(); // shared styles from GlobalStyles.ts
     
     const [birthdate, setBirthdate] = useState <Date | null>(null);
     const [height, setHeight] = useState("");
@@ -93,11 +94,17 @@ export default function AttributeScreen() {
             style={styles.keyboardView}
             behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
-                <View style={styles.pagesContainer}>
+            {/* ScrollView ensures the form remains usable on smaller screens. */}
+            <ScrollView
+                contentContainerStyle={styles.scrollContent}
+                keyboardShouldPersistTaps="handled"
+            >
+
+                <View style={styles.content}>
                     {/* Back button and title */}
-                    <View style={styles.pagesTitleBar}>
+                    <View style={styles.titleBar}>
                         <Pressable
-                        style={styles.pagesBackButton}
+                        style={styles.backButton}
                         onPress={() => router.back()}
                         >
                         <FontAwesomeIcon
@@ -106,7 +113,7 @@ export default function AttributeScreen() {
                             size={30}
                         />
                         </Pressable>
-                        <Text style={styles.pagesTitle}>Physical Attributes</Text>
+                        <Text style={styles.title}>Physical Attributes</Text>
                     </View>
 
                     {/* Birthdate DatePicker */}
@@ -172,6 +179,7 @@ export default function AttributeScreen() {
                         </View>
                     </View>
                 </View>
+            </ScrollView>
 
             {/* Primary action */}
             <View style={styles.buttonContainer}>

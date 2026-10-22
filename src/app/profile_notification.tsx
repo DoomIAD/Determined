@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 
 // All of the imports
-import { useGlobalStyles } from "@/components/theme/GlobalStyles";
+import { useProfileStyles } from "@/components/theme/profileThemes";
 import { getSettings, updateSettingsNotifications } from "@/db/settings";
 import { faCircleArrowLeft } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
@@ -21,7 +21,7 @@ import { Colors } from "../constants/Colors";
 // --------------------------------------------------------------------------
 
 export default function NotificationScreen() {
-    const styles = useGlobalStyles(); // shared styles from GlobalStyles.ts
+    const styles = useProfileStyles(); // shared styles from GlobalStyles.ts
     
     const [workoutReminder, setWorkoutReminder] = useState(false);
     const [weightReminder, setWeightReminder] = useState(false);
@@ -84,7 +84,7 @@ export default function NotificationScreen() {
                     {/* Back button and title */}
                     <View style={styles.titleBar}>
                         <Pressable
-                        style={styles.pagesBackButton}
+                        style={styles.backButton}
                         onPress={() => router.back()}
                         >
                         <FontAwesomeIcon
