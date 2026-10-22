@@ -31,10 +31,10 @@ export default function forgotPasswordScreen() {
     };
 
   return (
-    <View style={styles.container}>
+    <View style={styles.loginContainer}>
       <View style={styles.content}>
         <Text style={styles.brand}>FitFitness</Text>
-        <Text style={styles.title}>Forgot Password</Text>
+        <Text style={styles.loginTitle}>Forgot Password</Text>
 
         <FormInput
             label="Email"

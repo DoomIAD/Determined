@@ -159,7 +159,7 @@ return (
     {/* Back button and title */}
     <View style={styles.header}>
         <Pressable
-        style={styles.backButton}
+        style={styles.pagesBackButton}
         onPress={() => router.push("/workouts")}
         >
         <FontAwesomeIcon

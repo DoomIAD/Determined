@@ -16,7 +16,6 @@ import {
     KeyboardAvoidingView,
     Platform,
     Pressable,
-    ScrollView,
     Text,
     View
 } from "react-native";
@@ -94,17 +93,11 @@ export default function AttributeScreen() {
             style={styles.keyboardView}
             behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
-            {/* ScrollView ensures the form remains usable on smaller screens. */}
-            <ScrollView
-                contentContainerStyle={styles.scrollContent}
-                keyboardShouldPersistTaps="handled"
-            >
-
-                <View style={styles.content}>
+                <View style={styles.pagesContainer}>
                     {/* Back button and title */}
-                    <View style={styles.titleBar}>
+                    <View style={styles.pagesTitleBar}>
                         <Pressable
-                        style={styles.backButton}
+                        style={styles.pagesBackButton}
                         onPress={() => router.back()}
                         >
                         <FontAwesomeIcon
@@ -113,7 +106,7 @@ export default function AttributeScreen() {
                             size={30}
                         />
                         </Pressable>
-                        <Text style={styles.title}>Physical Attributes</Text>
+                        <Text style={styles.pagesTitle}>Physical Attributes</Text>
                     </View>
 
                     {/* Birthdate DatePicker */}
@@ -179,7 +172,6 @@ export default function AttributeScreen() {
                         </View>
                     </View>
                 </View>
-            </ScrollView>
 
             {/* Primary action */}
             <View style={styles.buttonContainer}>

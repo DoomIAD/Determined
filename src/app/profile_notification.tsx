@@ -84,7 +84,7 @@ export default function NotificationScreen() {
                     {/* Back button and title */}
                     <View style={styles.titleBar}>
                         <Pressable
-                        style={styles.backButton}
+                        style={styles.pagesBackButton}
                         onPress={() => router.back()}
                         >
                         <FontAwesomeIcon

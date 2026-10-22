@@ -91,13 +91,13 @@ export default function AssessmentScreen() {
         >
             {/* ScrollView ensures the form remains usable on smaller screens. */}
             <ScrollView
-                contentContainerStyle={styles.scrollContent}
+                contentContainerStyle={styles.scrollContentLogin}
                 keyboardShouldPersistTaps="handled"
             >
 
                 <View style={styles.content}>
                     {/* Assessment heading */}
-                    <Text style={styles.title}>
+                    <Text style={styles.loginTitle}>
                         Getting Started
                     </Text>
 
@@ -215,7 +215,7 @@ export default function AssessmentScreen() {
                     <PrimaryButton
                         title="Sign Up"
                         onPress={handleSignUp}
-                        style={styles.signUpButton}
+                        style={styles.signUpButton2}
                     />
 
                 </View>

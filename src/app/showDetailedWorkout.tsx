@@ -181,15 +181,15 @@ export default function ShowDetailedWorkoutScreen() {
   const exerciseGroups = Object.values(groupedExercises);
 
   return (
-    <View style={styles.container}>
+    <View style={styles.pagesContainer}>
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={styles.scrollContentWorkout}
         showsVerticalScrollIndicator={false}
       >
         {/* Back button */}
         <View style={styles.backButtonContainer}>
           <Pressable onPress={() => router.back()}>
-            <View style={styles.backButton}>
+            <View style={styles.pagesBackButton}>
               <FontAwesomeIcon
                 icon={faCircleArrowLeft}
                 style={styles.backIcon}
@@ -202,11 +202,11 @@ export default function ShowDetailedWorkoutScreen() {
         </View>
 
         {/* Header */}
-        <View style={styles.header}>
+        <View style={styles.header2}>
           <View>
             <Text style={styles.greeting}>Workout</Text>
 
-            <Text style={styles.title}>{workoutName ?? "Workout"}</Text>
+            <Text style={styles.workoutTitle}>{workoutName ?? "Workout"}</Text>
           </View>
         </View>
 

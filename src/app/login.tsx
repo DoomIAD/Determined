@@ -57,13 +57,13 @@ export default function LoginScreen() {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={styles.loginContainer}>
       <View style={styles.content}>
         <Text style={styles.brand}>FitFitness</Text>
 
         <Text style={styles.welcome}>Welcome Back</Text>
 
-        <Text style={styles.title}>Log In</Text>
+        <Text style={styles.loginTitle}>Log In</Text>
 
         <FormInput
           label="Email"

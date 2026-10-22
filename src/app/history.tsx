@@ -433,7 +433,7 @@ export default function HistoryScreen() {
 
         <View style={styles.header}>
           <View>
-            <Text style={styles.title}>Analytics</Text>
+            <Text style={styles.workoutTitle}>Analytics</Text>
             <Text style={styles.greeting}>Your fitness & progress log</Text>
           </View>
 
@@ -515,10 +515,10 @@ export default function HistoryScreen() {
             )}
 
             <Pressable
-              style={styles.primaryAction}
+              style={styles.primaryAction2}
               onPress={() => setLogWeightModalVisible(true)}
             >
-              <Text style={styles.primaryActionText}>
+              <Text style={styles.primaryActionText2}>
                 Log Today's Weight
               </Text>
             </Pressable>

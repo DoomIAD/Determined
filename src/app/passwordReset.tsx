@@ -30,10 +30,10 @@ export default function passwordResetScreen() {
     };
 
   return (
-    <View style={styles.container}>
+    <View style={styles.loginContainer}>
       <View style={styles.content}>
         <Text style={styles.brand}>FitFitness</Text>
-        <Text style={styles.title}>Reset Password</Text>
+        <Text style={styles.loginTitle}>Reset Password</Text>
 
         <FormInput
             label="Password"

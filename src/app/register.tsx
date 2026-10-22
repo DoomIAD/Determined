@@ -83,7 +83,7 @@ export default function RegisterScreen() {
     >
       {/* ScrollView ensures the form remains usable on smaller screens. */}
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={styles.scrollContentLogin}
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.content}>
@@ -92,7 +92,7 @@ export default function RegisterScreen() {
 
           {/* Registration heading */}
           <Text style={styles.welcomeText}>Welcome to FitFitness</Text>
-          <Text style={styles.title}>Sign Up</Text>
+          <Text style={styles.loginTitle}>Sign Up</Text>
 
           {/* First and last name fields */}
           <View style={styles.nameRow}>
@@ -167,7 +167,7 @@ export default function RegisterScreen() {
           <PrimaryButton
             title="Sign Up"
             onPress={handleSignUp}
-            style={styles.signUpButton}
+            style={styles.signUpButton2}
           />
 
           {/* Navigation back to the Login screen */}

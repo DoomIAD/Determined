@@ -53,7 +53,7 @@ export default function coachChat() {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={styles.pagesContainer}>
       {/* Back button and title */}
       <View style={styles.backButtonContainer}>
         <Pressable onPress={() => router.back()}>

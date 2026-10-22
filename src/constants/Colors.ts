@@ -22,6 +22,9 @@ export type ThemeColors = {
   // colors for chat page
   textInput: string;
   userMessage: string;
+  
+  //New ones
+  textSubtitle: string;
 };
 
 export const lightColors: ThemeColors = {
@@ -48,6 +51,7 @@ export const lightColors: ThemeColors = {
   // colors for chat page
   textInput: "#F3F4F6",
   userMessage: "#6b96f1",
+  textSubtitle: "#353535",
 };
 
 export const darkColors: ThemeColors = {
@@ -75,6 +79,7 @@ export const darkColors: ThemeColors = {
   // colors for chat page
   textInput: "#1E293B", // changed: was a near-white input background
   userMessage: "#6b96f1",
+  textSubtitle: "#353434",
 };
 
 // Legacy export: screens that still do `import { Colors } from "../constants/Colors"`

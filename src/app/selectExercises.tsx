@@ -161,7 +161,7 @@ export default function SelectExercisesScreen() {
       {/* back button to return */}
       <View style={styles.backButtonContainer}>
         <Pressable onPress={handleBacktrack}>
-          <View style={styles.backButton}>
+          <View style={styles.pagesBackButton}>
             <FontAwesomeIcon
               icon={faCircleArrowLeft}
               style={styles.backIcon}

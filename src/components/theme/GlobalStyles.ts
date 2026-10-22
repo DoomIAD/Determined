@@ -15,13 +15,46 @@ export const createGlobalStyles = (colors: ThemeColors) =>
       backgroundColor: colors.background,
       paddingTop: Layout.spacingLg,
     },
+    loginContainer: {
+      flex: 1,
+      backgroundColor: colors.background,
+      justifyContent: "center",
+    },
     container: {
       flex: 1,
       justifyContent: "center",
       alignItems: "center",
-      backgroundColor: "#FFF",
+      backgroundColor: colors.surface,
       paddingHorizontal: Layout.screenPadding,
       marginTop: 50,
+    },
+    pagesContainer: {
+      flex: 1,
+      backgroundColor: colors.background,
+      padding: 20,
+    },
+    scrollContentLogin: {
+      flexGrow: 1,
+      justifyContent: "center",
+      paddingVertical: Layout.spacingXl,
+    },
+    scrollContentWorkout: {
+      paddingHorizontal: Layout.screenPadding,
+      paddingTop: 0,
+      paddingBottom: 140,
+    },
+    primaryAction2: {
+      backgroundColor: colors.primary,
+      borderRadius: Layout.borderRadiusMd,
+      paddingVertical: 14,
+      alignItems: "center",
+      marginTop: Layout.spacingMd,
+    },
+
+    primaryActionText2: {
+      color: colors.textPrimary,
+      fontSize: 16,
+      fontWeight: "600",
     },
     scrollContent: {
       paddingHorizontal: Layout.screenPadding,
@@ -55,6 +88,13 @@ export const createGlobalStyles = (colors: ThemeColors) =>
       marginTop: Layout.spacingXl,
       paddingTop: 20,
     },
+
+    header2: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      marginBottom: Layout.spacingXl,
+    },
     titleBar: {
       marginTop: 5,
       width: "100%",
@@ -76,12 +116,26 @@ export const createGlobalStyles = (colors: ThemeColors) =>
       color: colors.textSecondary,
       fontSize: 14,
     },
-    title: {
+    workoutTitle: {
       color: colors.textPrimary,
       fontSize: 38,
       fontWeight: "800",
       letterSpacing: -1.2,
       marginBottom: Layout.spacingSm,
+    },
+    loginTitle: {
+      color: colors.textPrimary,
+      textAlign: "center",
+      fontSize: 30,
+      fontWeight: "700",
+      marginBottom: Layout.spacingXl,
+    },
+    title: {
+      textAlign: "center",
+      fontSize: 30,
+      fontWeight: "700",
+      color: colors.textPrimary,
+      marginBottom: Layout.spacingXl,
     },
     subtitle: {
       color: colors.textSecondary,
@@ -155,6 +209,10 @@ export const createGlobalStyles = (colors: ThemeColors) =>
       flexDirection: "row",
       marginTop: 25,
       marginBottom: 20,
+    },
+    pagesBackButton: {
+      paddingTop: 12,
+      left: 5,
     },
     backButton: {
       flexDirection: "row",
@@ -661,6 +719,9 @@ export const createGlobalStyles = (colors: ThemeColors) =>
     loginButton: {
       marginTop: Layout.spacingSm,
     },
+    signUpButton2: {
+      marginTop: Layout.spacingSm,
+    },
     signUpButton: {
       marginTop: Layout.spacingSm,
       paddingHorizontal: Layout.screenPadding,
@@ -691,6 +752,17 @@ export const createGlobalStyles = (colors: ThemeColors) =>
       height: 44,
       alignItems: "center",
       justifyContent: "center",
+      transform: [{ translateY: -14 }],
+    },
+    workoutSection: {
+      marginHorizontal: Layout.screenPadding,
+      marginBottom: Layout.spacingMd,
+    },
+    sectionWorkoutTitle: {
+      color: colors.textSecondary,
+      fontSize: 25,
+      fontWeight: "600",
+      marginBottom: Layout.spacingSm,
     },
     moreButton: {
       position: "absolute",
@@ -806,7 +878,7 @@ export const createGlobalStyles = (colors: ThemeColors) =>
       width: "100%",
       alignSelf: "stretch",
       overflow: "visible",
-      alignItems: "center",
+      //alignItems: "center",
     },
     emptyChartText: {
       color: colors.textSecondary,
@@ -1200,12 +1272,32 @@ export const createGlobalStyles = (colors: ThemeColors) =>
       width: '100%',
       marginBottom: 24,
     },
+    pagesTitle: {
+      color: colors.textPrimary,
+      fontSize: 30,
+      fontWeight: "700",
+      marginLeft: 10,
+      paddingTop: 10,
+    },
+    pagesTitleBar: {
+      marginTop: 5,
+      width: '100%',
+      height: 100,
+      flexDirection: 'row',
+      alignItems: 'center',
+    },
     categoryTitle: {
-      marginBottom: 8,
-      fontWeight: 'bold',
+      color: colors.textPrimary,
+      marginBottom: 2,
+      //fontWeight: 'bold',
     },
     buttonText: {
       fontSize: 16,
+      color: colors.textPrimary,
+    },
+    buttonTextSub: {
+      fontSize: 14,
+      color: colors.textSubtitle,
     },
     // New Styles for the button styling
     buttonIconContainer: {

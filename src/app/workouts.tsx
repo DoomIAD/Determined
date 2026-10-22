@@ -284,7 +284,7 @@ return (
     {/* Header */}
     <View style={styles.header}>
       <View>
-        <Text style={styles.title}>Workouts</Text>
+        <Text style={styles.workoutTitle}>Workouts</Text>
         <Text style={styles.subtitle}>
           This week's scheduled workouts
         </Text>
@@ -306,8 +306,8 @@ return (
     </View>
 
     {scheduleName ? (
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>
+      <View style={styles.workoutSection}>
+        <Text style={styles.sectionWorkoutTitle}>
           {scheduleName}
         </Text>
       </View>
@@ -318,7 +318,7 @@ return (
       data={sortedWorkouts}
       keyExtractor={(item) => item.workout_id.toString()}
       showsVerticalScrollIndicator={false}
-      contentContainerStyle={styles.scrollContent}
+      contentContainerStyle={styles.scrollContentWorkout}
       renderItem={({ item }) => {
         const { workoutIcon, iconColor, backgroundColor: iconBackground } = makeIcon(item.icon_id);
         const day = findDay(item.day_of_week ?? 0, scheduleRecurrenceType);

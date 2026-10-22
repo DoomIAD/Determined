@@ -10,7 +10,6 @@ import {
     KeyboardAvoidingView,
     Platform,
     Pressable,
-    ScrollView,
     Switch,
     Text,
     View
@@ -78,18 +77,12 @@ export default function WidgetScreen() {
             style={styles.keyboardView}
             behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
-            {/* ScrollView ensures the form remains usable on smaller screens. */}
-            <ScrollView
-                contentContainerStyle={styles.scrollContent}
-                keyboardShouldPersistTaps="handled"
-            >
-
-                <View style={styles.content}>
+                <View style={styles.pagesContainer}>
 
                     {/* Back button and title */}
-                    <View style={styles.titleBar}>
+                    <View style={styles.pagesTitleBar}>
                         <Pressable
-                        style={styles.backButton}
+                        style={styles.pagesBackButton}
                         onPress={() => router.back()}
                         >
                         <FontAwesomeIcon
@@ -98,7 +91,7 @@ export default function WidgetScreen() {
                             size={30}
                         />
                         </Pressable>
-                        <Text style={styles.title}>Visible Screens & Widgets</Text>
+                        <Text style={styles.pagesTitle}>Visible Screens & Widgets</Text>
                     </View>
 
                     {/* ----------- SCREENS --------------------*/}
@@ -181,7 +174,6 @@ export default function WidgetScreen() {
                         />
                     </View>
                 </View>
-            </ScrollView>
 
             {/* Primary action */}
             <View style={styles.buttonContainer}>

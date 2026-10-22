@@ -14,10 +14,10 @@ export default function recoveryCodeScreen() {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={styles.loginContainer}>
       <View style={styles.content}>
         <Text style={styles.brand}>FitFitness</Text>
-        <Text style={styles.title}>Forgot Password</Text>
+        <Text style={styles.loginTitle}>Forgot Password</Text>
 
         <Text style={styles.welcome}>Please enter your verification code</Text>
         <Text style={styles.welcome}>We've sent a code to your email. It should arrive in under 3 minutes</Text>
