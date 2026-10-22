@@ -1,4 +1,4 @@
-import { useGlobalStyles } from "@/components/theme/GlobalStyles";
+import { useDetailedWorkoutStyles } from "@/components/theme/detailedworkoutThemes";
 import { Colors } from "@/constants/Colors";
 import {
     getWorkoutExerciseDetails,
@@ -22,7 +22,6 @@ import {
 } from "react-native-responsive-screen";
 
 // --------------------------------------------------------------------------
-
 
 // One point per set done in THIS workout, labelled with the set number
 const buildSetData = (sets: WorkoutExerciseDetail[]) =>
@@ -53,8 +52,8 @@ type ExerciseCardProps = {
 };
 
 function ExerciseCard({ sets }: ExerciseCardProps) {
+  const styles = useDetailedWorkoutStyles(); // shared styles from GlobalStyles.ts
   const firstSet = sets[0];
-  const styles = useGlobalStyles(); // shared styles from GlobalStyles.ts
 
   const loggedSets = sets.filter((set) => set.workout_set_id !== null);
   const setData = buildSetData(loggedSets);
@@ -122,12 +121,10 @@ function ExerciseCard({ sets }: ExerciseCardProps) {
 // --------------------------------------------------------------------------
 
 export default function ShowDetailedWorkoutScreen() {
+  const styles = useDetailedWorkoutStyles(); // shared styles from GlobalStyles.ts
   const { workoutId } = useLocalSearchParams<{
     workoutId?: string;
   }>();
-
-  const styles = useGlobalStyles(); // shared styles from GlobalStyles.ts
-
 
   const [exercises, setExercises] = useState<WorkoutExerciseDetail[]>([]);
   const [workoutName, setWorkoutName] = useState<string | null>(null);
@@ -181,15 +178,15 @@ export default function ShowDetailedWorkoutScreen() {
   const exerciseGroups = Object.values(groupedExercises);
 
   return (
-    <View style={styles.pagesContainer}>
+    <View style={styles.container}>
       <ScrollView
-        contentContainerStyle={styles.scrollContentWorkout}
+        contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
         {/* Back button */}
         <View style={styles.backButtonContainer}>
           <Pressable onPress={() => router.back()}>
-            <View style={styles.pagesBackButton}>
+            <View style={styles.backButton}>
               <FontAwesomeIcon
                 icon={faCircleArrowLeft}
                 style={styles.backIcon}
@@ -202,11 +199,11 @@ export default function ShowDetailedWorkoutScreen() {
         </View>
 
         {/* Header */}
-        <View style={styles.header2}>
+        <View style={styles.header}>
           <View>
             <Text style={styles.greeting}>Workout</Text>
 
-            <Text style={styles.workoutTitle}>{workoutName ?? "Workout"}</Text>
+            <Text style={styles.title}>{workoutName ?? "Workout"}</Text>
           </View>
         </View>
 

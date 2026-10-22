@@ -31,7 +31,7 @@ import {
 import FormInput from "../components/forms/FormInput";
 import { Colors } from "../constants/Colors";
 
-import { useGlobalStyles } from "@/components/theme/GlobalStyles";
+import { useHistoryStyles } from "@/components/theme/historyThemes";
 import useWeightUnits from "@/components/unitLocalization/useWeightUnits";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { useEffect } from "react";
@@ -39,7 +39,7 @@ import { LineChart } from "react-native-gifted-charts";
 // --------------------------------------------------------------------------
 
 export default function HistoryScreen() {
-  const styles = useGlobalStyles(); // shared styles from GlobalStyles.ts
+  const styles = useHistoryStyles(); // shared styles from GlobalStyles.ts
   
   // Navigate to the workout section.
   const handlesHome = () => {
@@ -433,7 +433,7 @@ export default function HistoryScreen() {
 
         <View style={styles.header}>
           <View>
-            <Text style={styles.workoutTitle}>Analytics</Text>
+            <Text style={styles.title}>Analytics</Text>
             <Text style={styles.greeting}>Your fitness & progress log</Text>
           </View>
 
@@ -515,10 +515,10 @@ export default function HistoryScreen() {
             )}
 
             <Pressable
-              style={styles.primaryAction2}
+              style={styles.primaryAction}
               onPress={() => setLogWeightModalVisible(true)}
             >
-              <Text style={styles.primaryActionText2}>
+              <Text style={styles.primaryActionText}>
                 Log Today's Weight
               </Text>
             </Pressable>
