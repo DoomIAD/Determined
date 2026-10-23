@@ -21,7 +21,7 @@ export default function LoginScreen() {
   const handleLogin = async () => {
     setLoginError(null);
     if (!email.trim() || !password) {
-      setLoginError("Please enter your email and psetUserassword.");
+      setLoginError("Please enter your email and password.");
       return;
     }
 

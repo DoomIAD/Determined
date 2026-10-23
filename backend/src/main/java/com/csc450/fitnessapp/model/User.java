@@ -22,11 +22,11 @@ public class User {
     private String email;
 
     //Password
-    @Column(nullable = false, unique = true, length = 255)
+    @Column(nullable = false, length = 255)
     private String password;
 
     //Display name
-    @Column(nullable = false, unique = true, length = 255)
+    @Column(name = "display_name", nullable = false, length = 120)
     private String displayName;
 
     //User Height in cm
