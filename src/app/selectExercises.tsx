@@ -1,4 +1,4 @@
-import { useGlobalStyles } from "@/components/theme/GlobalStyles";
+import { useWorkoutStyles } from "@/components/theme/workoutThemes";
 import { Colors } from "@/constants/Colors";
 import { faCircleArrowLeft } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
@@ -16,8 +16,7 @@ import {
 import { ExerciseResponse, getAllExercises } from "../api/exercise";
 
 export default function SelectExercisesScreen() {
-  const styles = useGlobalStyles(); // shared styles from GlobalStyles.ts
-  
+  const styles = useWorkoutStyles();
   const router = useRouter();
   const params = useLocalSearchParams<{ initialSelected?: string }>();
 
@@ -159,15 +158,15 @@ export default function SelectExercisesScreen() {
   return (
     <View style={styles.screen}>
       {/* back button to return */}
-      <View style={styles.backButtonContainer}>
+      <View style={styles.exercisesBackButtonContainer}>
         <Pressable onPress={handleBacktrack}>
-          <View style={styles.pagesBackButton}>
+          <View style={styles.exercisesBackButton}>
             <FontAwesomeIcon
               icon={faCircleArrowLeft}
-              style={styles.backIcon}
+              style={styles.exercisesBackIcon}
               size={30}
             />
-            <Text style={styles.backText}>Go Back</Text>
+            <Text style={styles.exercisesBackText}>Go Back</Text>
           </View>
         </Pressable>
       </View>

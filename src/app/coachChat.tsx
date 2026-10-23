@@ -11,14 +11,14 @@ import {
 
 import { Colors } from "../constants/Colors";
 
-import { useGlobalStyles } from "@/components/theme/GlobalStyles";
+import { useCoachStyles } from "@/components/theme/coachThemes";
 import {
     faCircleArrowLeft,
     faCircleArrowUp,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 export default function coachChat() {
-  const styles = useGlobalStyles(); // shared styles from GlobalStyles.ts
+  const styles = useCoachStyles(); // shared styles from GlobalStyles.ts
   
   const [msgBoxInput, setMsgBoxInput] = useState<string>("");
 
@@ -53,7 +53,7 @@ export default function coachChat() {
   };
 
   return (
-    <View style={styles.pagesContainer}>
+    <View style={styles.container}>
       {/* Back button and title */}
       <View style={styles.backButtonContainer}>
         <Pressable onPress={() => router.back()}>

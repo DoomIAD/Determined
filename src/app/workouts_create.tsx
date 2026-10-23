@@ -11,7 +11,9 @@ import {
     View
 } from "react-native";
 
-import DateTimePicker, { DateTimePickerEvent } from "@react-native-community/datetimepicker";
+import DateTimePicker, {
+    DateTimePickerEvent,
+} from "@react-native-community/datetimepicker";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { useEffect, useState } from "react";
 import WorkoutDropdown, {
@@ -20,7 +22,7 @@ import WorkoutDropdown, {
 import { Colors } from "../constants/Colors";
 import { createWorkout } from "../db/workouts_create";
 
-import { useGlobalStyles } from "@/components/theme/GlobalStyles";
+import { useWorkoutStyles } from "@/components/theme/workoutThemes";
 import { ExerciseResponse } from "../api/exercise";
 
 /*
@@ -139,8 +141,7 @@ function formatTimeForDisplay(date: Date): string {
 // --------------------------------------------------------------------------
 // CreateWorkoutScreen lets the user add a workout to a schedule.
 export default function CreateWorkoutScreen() {
-  const styles = useGlobalStyles(); // shared styles from GlobalStyles.ts
-  
+  const styles = useWorkoutStyles();
   // Navigation bar functions
   const handleHome = () => {
     router.push("/home");
@@ -462,3 +463,4 @@ export default function CreateWorkoutScreen() {
     </View>
   );
 }
+

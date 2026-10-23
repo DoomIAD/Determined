@@ -10,7 +10,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import * as ImagePicker from 'expo-image-picker';
 
 // Import the AI video analysis function from the API module.
-import { useGlobalStyles } from "@/components/theme/GlobalStyles";
+import { useCoachStyles } from "@/components/theme/coachThemes";
 import { useState } from "react";
 import { ActivityIndicator } from "react-native";
 import { AiVideoAnalysisResponse, analyzeExerciseVideo } from "../api/ai";
@@ -18,7 +18,7 @@ import { AiVideoAnalysisResponse, analyzeExerciseVideo } from "../api/ai";
 
 
 export default function CoachScreen() {
-  const styles = useGlobalStyles(); // shared styles from GlobalStyles.ts
+  const styles = useCoachStyles(); // shared styles from GlobalStyles.ts
   const { colors: Colors, preference: theme, setPreference: setTheme } = useTheme();
 
   //state variables for loading and analysis results
@@ -293,7 +293,7 @@ export default function CoachScreen() {
         <Pressable style={styles.navItem}>
           <Text style={styles.activeNavIcon}>✨</Text>
           <Text style={styles.activeNavText}>Coach</Text>
-        </Pressable>
+        </Pressable>history
 
         <Pressable style={styles.navItem} onPress={handleHistory}>
           <Text style={styles.navIcon}>📊</Text>

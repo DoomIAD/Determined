@@ -15,7 +15,7 @@ import {
 } from "react-native";
 
 // Shared design constants used throughout the app.
-import { useGlobalStyles } from "@/components/theme/GlobalStyles";
+import { useWorkoutStyles } from "@/components/theme/workoutThemes";
 import { deleteWorkout, getActiveSchedule, getWorkoutsForSchedule } from "@/db/workouts_main";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { useEffect, useState } from "react";
@@ -24,6 +24,7 @@ import { Colors } from "../constants/Colors";
 // --------------------------------------------------------------------------
 // WorkoutsScreen is the main landing page for workout management.
 export default function WorkoutsScreen() {
+  const styles = useWorkoutStyles();
   // Navigation bar functions
   // Navigate to the home page.
   const handleHome = () => {
@@ -88,8 +89,6 @@ export default function WorkoutsScreen() {
   const [menuWorkoutId, setMenuWorkoutId] = useState<number | null>(null);
   const [menuTop, setMenuTop] = useState(0);
 
-
-  const styles = useGlobalStyles(); // shared styles from GlobalStyles.ts
   //------------------------------------------------------------------------
 
   // Take the day index and recurrence type to determine the correct day label.
@@ -284,7 +283,7 @@ return (
     {/* Header */}
     <View style={styles.header}>
       <View>
-        <Text style={styles.workoutTitle}>Workouts</Text>
+        <Text style={styles.title}>Workouts</Text>
         <Text style={styles.subtitle}>
           This week's scheduled workouts
         </Text>
@@ -306,8 +305,8 @@ return (
     </View>
 
     {scheduleName ? (
-      <View style={styles.workoutSection}>
-        <Text style={styles.sectionWorkoutTitle}>
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>
           {scheduleName}
         </Text>
       </View>
@@ -318,7 +317,7 @@ return (
       data={sortedWorkouts}
       keyExtractor={(item) => item.workout_id.toString()}
       showsVerticalScrollIndicator={false}
-      contentContainerStyle={styles.scrollContentWorkout}
+      contentContainerStyle={styles.scrollContent}
       renderItem={({ item }) => {
         const { workoutIcon, iconColor, backgroundColor: iconBackground } = makeIcon(item.icon_id);
         const day = findDay(item.day_of_week ?? 0, scheduleRecurrenceType);
@@ -475,3 +474,4 @@ return (
     </View>
   );
 }
+

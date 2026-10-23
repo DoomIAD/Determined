@@ -11,7 +11,7 @@ import {
 } from "react-native";
 
 // Shared design constants used throughout the app.
-import { useGlobalStyles } from "@/components/theme/GlobalStyles";
+import { useWorkoutStyles } from "@/components/theme/workoutThemes";
 import { createSchedule, deleteSchedule, getSchedules, updateActiveSchedule } from "@/db/workouts_schedules";
 import { faCircleArrowLeft } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
@@ -22,6 +22,7 @@ import { Colors } from "../constants/Colors";
 // --------------------------------------------------------------------------
 // WorkoutsScreen is the main landing page for workout management.
 export default function WorkoutsScreen() {
+  const styles = useWorkoutStyles();
   // Navigation bar functions
   // Navigate to the home page.
   const handleHome = () => {
@@ -71,8 +72,6 @@ export default function WorkoutsScreen() {
   const [isModalVisible, setIsModalVisible] = useState(false);
   const [newTitle, setNewTitle] = useState("");
   const [newRecurrenceType, setNewRecurrenceType] = useState<0 | 1 | null>(null);
-
-  const styles = useGlobalStyles(); // shared styles from GlobalStyles.ts
 
   //------------------------------------------------------------------------
 
@@ -159,7 +158,7 @@ return (
     {/* Back button and title */}
     <View style={styles.header}>
         <Pressable
-        style={styles.pagesBackButton}
+        style={styles.backButton}
         onPress={() => router.push("/workouts")}
         >
         <FontAwesomeIcon
@@ -339,3 +338,4 @@ return (
     </View>
   );
 }
+
