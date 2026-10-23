@@ -8,6 +8,7 @@ import {
 } from "expo-router/react-navigation";
 import { StatusBar } from "expo-status-bar";
 
+import { cancelAllNotifications, setupNotifications } from "@/components/notis/notifications";
 import { ThemeProvider, useTheme } from "@/components/theme/GetTheme";
 import { UserProvider } from "@/context/UserContext";
 import { useEffect } from "react";
@@ -40,15 +41,20 @@ function ThemedStack() {
 }
 
 export default function RootLayout() {
+  // Sets upm notifications and notification channels for Android. This is done at the root level so it runs once when the app starts.
+  useEffect(() => {
+    setupNotifications().catch(console.error);
+  }, []);
   // Wipes the DB, creates the tables, and fills with example data
   // Had to change to await because they were happening out of order
   useEffect(() => {
-      async function initializeApp() {
-          await resetDatabase();
-          await initializeDatabase();
-          await populateDatabase();
-      }
-      initializeApp();
+    async function initializeApp() {
+        await cancelAllNotifications();
+        await resetDatabase();
+        await initializeDatabase();
+        await populateDatabase();
+    }
+    initializeApp();
   }, []);
 
   return (

@@ -6,7 +6,7 @@
   - Create a function to send app notifications at given times
 
 ============================================================
-## Guide to Starting App using Expo
+## Guide to Starting App using Expo Go
 
 1. Install dependencies
 
@@ -20,9 +20,25 @@
    npx expo start
    ```
 
-In the output, you'll find options to open the app in a
+In the output, you'll find options to open the app with 'a'
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+============================================================
+
+## Guide to Starting App using Expo Developmental (Sprint8+)
+
+1. Start the app
+
+   ```bash
+   npx expo start --dev-client
+   ```
+
+2. Download the app
+
+   ```bash
+   npx expo run:android
+   ```
+
+3. Open the app in your emulator! (must uninstall and rebuild between updates)
+
+
+

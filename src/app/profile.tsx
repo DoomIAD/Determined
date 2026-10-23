@@ -1,4 +1,5 @@
 // The import basics
+import { scheduleNotification } from "@/components/notis/notifications";
 import { useTheme } from "@/components/theme/GetTheme";
 import { useProfileStyles } from "@/components/theme/profileThemes";
 import { getSettings, updateSettingsBasic } from "@/db/settings";
@@ -498,6 +499,18 @@ export default function ProfileScreen() {
           titleStyle={styles.buttonTitleStyle}
           buttonStyle={styles.buttonStyleStd}
           onPress={showDeleteMenu}
+        />
+
+        <Button
+          title="Test notification"
+          onPress={async () => {
+            const result = await scheduleNotification(
+              new Date(Date.now() + 60 * 1000),
+              'Workout time',
+              'Your session starts now.'
+            );
+            console.log(result);
+          }}
         />
 
       {/* =============== Modal Dropdowns ================================*/}
