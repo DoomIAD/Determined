@@ -501,17 +501,20 @@ export default function ProfileScreen() {
           onPress={showDeleteMenu}
         />
 
+
         <Button
-          title="Test notification"
+          title="Test Notifications"
           onPress={async () => {
             const result = await scheduleNotification(
-              new Date(Date.now() + 60 * 1000),
-              'Workout time',
-              'Your session starts now.'
+              new Date(Date.now() + 1 * 60000),
+              'Test Notification',
+              'I\'m a notification!',
+              { type: 'daily' }
             );
             console.log(result);
           }}
-        />
+          />
+      
 
       {/* =============== Modal Dropdowns ================================*/}
 

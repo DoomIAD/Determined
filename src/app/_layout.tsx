@@ -8,10 +8,15 @@ import {
 } from "expo-router/react-navigation";
 import { StatusBar } from "expo-status-bar";
 
-import { cancelAllNotifications, setupNotifications } from "@/components/notis/notifications";
+import {
+    cancelAllNotifications,
+    refreshNotifications,
+    setupNotifications,
+} from "@/components/notis/notifications";
 import { ThemeProvider, useTheme } from "@/components/theme/GetTheme";
 import { UserProvider } from "@/context/UserContext";
 import { useEffect } from "react";
+import { AppState } from "react-native";
 import { initializeDatabase, populateDatabase, resetDatabase } from "../db/schema";
 
 // Lives inside ThemeProvider so it can read the current theme
@@ -41,20 +46,31 @@ function ThemedStack() {
 }
 
 export default function RootLayout() {
-  // Sets upm notifications and notification channels for Android. This is done at the root level so it runs once when the app starts.
   useEffect(() => {
-    setupNotifications().catch(console.error);
-  }, []);
-  // Wipes the DB, creates the tables, and fills with example data
-  // Had to change to await because they were happening out of order
-  useEffect(() => {
+    // Becomes true once startup finishes, so a foreground refresh
+    // can't run while the database is still being rebuilt.
+    let ready = false;
+
+    // Wipes the DB, creates the tables, and fills with example data
+    // Had to change to await because they were happening out of order
     async function initializeApp() {
-        await cancelAllNotifications();
-        await resetDatabase();
-        await initializeDatabase();
-        await populateDatabase();
+      await setupNotifications();
+      await cancelAllNotifications(); // dev only: remove along with the DB reset
+      await resetDatabase();
+      await initializeDatabase();
+      await populateDatabase();
+      await refreshNotifications();
+      ready = true;
     }
-    initializeApp();
+    initializeApp().catch(console.error);
+
+    // Re-sync notifications every time the app returns to the foreground
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active" && ready) {
+        refreshNotifications().catch(console.error);
+      }
+    });
+    return () => sub.remove();
   }, []);
 
   return (
