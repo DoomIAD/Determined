@@ -422,5 +422,28 @@ export async function populateDatabase() {
             2
         );
 
+
+        -- ---------------------------------------------------------
+        -- Test Schedule
+        -- ---------------------------------------------------------
+        INSERT INTO workout_exercises (workout_id, exercise_id, sort_order, sets_target, reps_target)
+        VALUES 
+            (2, 1, 1, 1, 1),
+            (2, 3, 2, 0, 0),
+            (2, 4,  3, 0, 0),
+            (2, 5, 4, 0, 0);
+
+
+
+        -- ---------------------------------------------------------
+        -- Test Schedule
+        -- ---------------------------------------------------------
+            INSERT INTO workout_sets (workout_id, exercise_id, reps, weight, completed_at)
+        VALUES 
+        -- Bench Press
+        (2, 1, 8, 225.0, '2026-10-21 08:35:00'),
+        (2, 1, 8, 225.0, '2026-10-21 08:38:00'),
+        (2, 1, 6, 235.0, '2026-10-21 08:41:00');
+
     `);
 }

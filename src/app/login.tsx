@@ -53,7 +53,6 @@ export default function LoginScreen() {
 
   const handleSignUp = () => {
     router.push("/register");
-    //router.push("/home");
   };
 
   return (

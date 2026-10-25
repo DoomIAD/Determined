@@ -5,11 +5,14 @@ import com.csc450.fitnessapp.model.Exercise;
 import com.csc450.fitnessapp.repository.ExerciseRepository;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+import jakarta.persistence.criteria.Predicate;
 
 @Service
 public class ExerciseService {
@@ -41,8 +44,53 @@ public class ExerciseService {
     }
 
     public Page<ExerciseResponse> getExercisesByCategoryAndName(String category, String name, Pageable pageable) {
-    return exerciseRepository.findByCategoryIgnoreCaseAndNameContainingIgnoreCase(category, name, pageable)
-            .map(ExerciseResponse::new);
+        return exerciseRepository.findByCategoryIgnoreCaseAndNameContainingIgnoreCase(category, name, pageable)
+                .map(ExerciseResponse::new);
+    }
+
+    private ExerciseResponse convertToExerciseResponse(Exercise exercise) {
+        ExerciseResponse response = new ExerciseResponse();
+        response.setExerciseId(exercise.getExerciseId());
+        response.setName(exercise.getName());
+        response.setCategory(exercise.getCategory());
+        response.setLevel(exercise.getLevel());
+        response.setForce(exercise.getForce());
+        response.setMechanic(exercise.getMechanic());
+        response.setPrimaryMuscles(exercise.getPrimaryMuscles());
+        response.setInstructions(exercise.getInstructions());
+        return response;
+    }
+
+    public Page<ExerciseResponse> getFilteredExercises(
+            String category, String search, String level, String force, String mechanic, Pageable pageable) {
+
+        Specification<Exercise> spec = (root, query, criteriaBuilder) -> {
+            List<Predicate> predicates = new ArrayList<>();
+
+            if (category != null && !category.isBlank()) {
+                predicates.add(
+                        criteriaBuilder.equal(criteriaBuilder.lower(root.get("category")), category.toLowerCase()));
+            }
+            if (search != null && !search.isBlank()) {
+                predicates.add(criteriaBuilder.like(criteriaBuilder.lower(root.get("name")),
+                        "%" + search.toLowerCase() + "%"));
+            }
+            if (level != null && !level.isBlank()) {
+                predicates.add(criteriaBuilder.equal(criteriaBuilder.lower(root.get("level")), level.toLowerCase()));
+            }
+            if (force != null && !force.isBlank()) {
+                predicates.add(criteriaBuilder.equal(criteriaBuilder.lower(root.get("force")), force.toLowerCase()));
+            }
+            if (mechanic != null && !mechanic.isBlank()) {
+                predicates.add(
+                        criteriaBuilder.equal(criteriaBuilder.lower(root.get("mechanic")), mechanic.toLowerCase()));
+            }
+
+            return criteriaBuilder.and(predicates.toArray(new Predicate[0]));
+        };
+
+        return exerciseRepository.findAll(spec, pageable)
+                .map(this::convertToExerciseResponse);
     }
 
     public ExerciseResponse createExercise(Exercise exercise) {
