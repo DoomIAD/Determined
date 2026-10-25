@@ -249,7 +249,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#FFF",
-    // marginTop: 50,
+    marginTop: 50,
   },
 
   scrollContent: {
@@ -260,7 +260,6 @@ const styles = StyleSheet.create({
 
   backButtonContainer: {
     marginBottom: 20,
-    marginTop: 10,
   },
 
   backButton: {

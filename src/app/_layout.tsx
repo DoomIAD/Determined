@@ -7,7 +7,6 @@ import { UserProvider } from "@/context/UserContext";
 import { useEffect } from "react";
 import { initializeDatabase, populateDatabase, resetDatabase } from "../db/schema";
 
-
 export default function RootLayout() {
   // Wipes the DB, creates the tables, and fills with example data
   // Had to change to await because they were happening out of order
