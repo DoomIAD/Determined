@@ -156,7 +156,7 @@ export default function SelectExercisesScreen() {
     str ? str.charAt(0).toUpperCase() + str.slice(1).toLowerCase() : "";
 
   // keep track filter modal visibility
-  const [isFilterVisible, setIsFilterVisible] = useState(true);
+  const [isFilterVisible, setIsFilterVisible] = useState(false);
 
   const handleCloseFilterModal = () => {
     setIsFilterVisible(false);
