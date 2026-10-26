@@ -1,5 +1,4 @@
 // The import basics
-import { scheduleNotification } from "@/components/notis/notifications";
 import { useTheme } from "@/components/theme/GetTheme";
 import { useProfileStyles } from "@/components/theme/profileThemes";
 import { getSettings, updateSettingsBasic } from "@/db/settings";
@@ -500,20 +499,6 @@ export default function ProfileScreen() {
           buttonStyle={styles.buttonStyleStd}
           onPress={showDeleteMenu}
         />
-
-
-        <Button
-          title="Test Notifications"
-          onPress={async () => {
-            const result = await scheduleNotification(
-              new Date(Date.now() + 1 * 60000),
-              'Test Notification',
-              'I\'m a notification!',
-              { type: 'daily' }
-            );
-            console.log(result);
-          }}
-          />
       
 
       {/* =============== Modal Dropdowns ================================*/}
