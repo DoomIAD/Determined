@@ -19,7 +19,8 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.anonymous.fitnessapp"
+      "package": "com.anonymous.fitnessapp",
+      "permissions": ["android.permission.SCHEDULE_EXACT_ALARM"]
     },
     "web": {
       "output": "single",
@@ -39,7 +40,14 @@
       "expo-image",
       "expo-web-browser",
       "expo-sqlite",
-      "expo-secure-store"
+      [
+        "expo-notifications",
+        {
+          //"icon": "./assets/images/notification-icon.png",
+          "color": "#208AEF",
+          //"sounds": ["./assets/sounds/notification-sound.wav"]
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

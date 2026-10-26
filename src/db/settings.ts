@@ -128,3 +128,33 @@ export async function updateSettingsUnits(
     );
   }
 }
+
+export async function getTheme(): Promise<"dark" | "light" | "default" | null> {
+    const db = await dbPromise;
+
+    const row = await db.getFirstAsync<{ theme: "dark" | "light" | "default" | null }>(
+        "SELECT theme FROM settings LIMIT 1"
+    );
+
+    return row?.theme ?? null;
+}
+
+
+export async function updateTheme(
+  theme: "dark" | "light" | "default"
+): Promise<void> {
+  const db = await dbPromise;
+
+  const result = await db.runAsync(
+    `UPDATE settings SET theme = ?`,
+    theme
+  );
+
+  if (result.changes === 0) {
+    await db.runAsync(
+      `INSERT INTO settings (units, theme, watch, cloud, widgets, notifications)
+       VALUES ('imperial', ?, 1, 1, 11111, 111)`,
+      theme
+    );
+  }
+}

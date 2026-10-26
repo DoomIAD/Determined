@@ -28,6 +28,7 @@ import WorkoutDropdown, {
 } from "../components/forms/workoutDropdown";
 
 export default function SelectExercisesScreen() {
+  const styles = useWorkoutStyles();
   const router = useRouter();
   const params = useLocalSearchParams<{ initialSelected?: string }>();
 
@@ -233,15 +234,15 @@ export default function SelectExercisesScreen() {
   return (
     <View style={styles.screen}>
       {/* back button to return */}
-      <View style={styles.backButtonContainer}>
+      <View style={styles.exercisesBackButtonContainer}>
         <Pressable onPress={handleBacktrack}>
-          <View style={styles.backButton}>
+          <View style={styles.exercisesBackButton}>
             <FontAwesomeIcon
               icon={faCircleArrowLeft}
-              style={styles.backIcon}
+              style={styles.exercisesBackIcon}
               size={30}
             />
-            <Text style={styles.backText}>Go Back</Text>
+            <Text style={styles.exercisesBackText}>Go Back</Text>
           </View>
         </Pressable>
       </View>

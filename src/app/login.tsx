@@ -1,16 +1,16 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { login } from "@/api/auth";
+import { useLoginStyles } from "@/components/theme/loginThemes";
 import PrimaryButton from "../components/buttons/PrimaryButton";
 import FormInput from "../components/forms/FormInput";
-import { Colors } from "../constants/Colors";
-import { Layout } from "../constants/Layout";
 import { useUser } from "../context/UserContext";
 import * as SecureStore from "expo-secure-store";
 
 export default function LoginScreen() {
+  const styles = useLoginStyles(); // shared styles from GlobalStyles.ts
 
   // Store the values entered into the login form.
   const [email, setEmail] = useState("");
@@ -121,68 +121,3 @@ export default function LoginScreen() {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-    errorText: {
-    color: "#D32F2F",
-    textAlign: "center",
-    marginBottom: Layout.spacingSm,
-  },
-
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-    justifyContent: "center",
-  },
-
-  content: {
-    paddingHorizontal: Layout.screenPadding,
-  },
-
-  brand: {
-    textAlign: "center",
-    color: Colors.primary,
-    fontSize: 18,
-    fontWeight: "700",
-    marginBottom: Layout.spacingLg,
-  },
-
-  welcome: {
-    textAlign: "center",
-    color: Colors.textSecondary,
-    marginBottom: Layout.spacingSm,
-  },
-
-  title: {
-    textAlign: "center",
-    fontSize: 30,
-    fontWeight: "700",
-    color: Colors.textPrimary,
-    marginBottom: Layout.spacingXl,
-  },
-
-  forgotPassword: {
-    textAlign: "right",
-    color: Colors.primary,
-    marginBottom: Layout.spacingLg,
-  },
-
-  loginButton: {
-    marginTop: Layout.spacingSm,
-  },
-
-  signUpContainer: {
-    flexDirection: "row",
-    justifyContent: "center",
-    marginTop: Layout.spacingLg,
-  },
-
-  accountText: {
-    color: Colors.textSecondary,
-  },
-
-  signUpText: {
-    color: Colors.primary,
-    fontWeight: "600",
-  },
-});

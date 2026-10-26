@@ -24,11 +24,11 @@ import {
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { useEffect, useState } from "react";
 import { Colors } from "../constants/Colors";
-import { Layout } from "../constants/Layout";
 
 // --------------------------------------------------------------------------
 // WorkoutsScreen is the main landing page for workout management.
 export default function WorkoutsScreen() {
+  const styles = useWorkoutStyles();
   // Navigation bar functions
   // Navigate to the home page.
   const handleHome = () => {
