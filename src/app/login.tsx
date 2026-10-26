@@ -8,6 +8,7 @@ import FormInput from "../components/forms/FormInput";
 import { Colors } from "../constants/Colors";
 import { Layout } from "../constants/Layout";
 import { useUser } from "../context/UserContext";
+import * as SecureStore from "expo-secure-store";
 
 export default function LoginScreen() {
 
@@ -30,14 +31,19 @@ export default function LoginScreen() {
     try {
       console.log("Attempting login for:", email);
 
-      const user = await login(email, password);
+      
+      const result = await login(email, password);
 
-      // Make the logged-in user available to other screens.
-      setUser(user);
+      // Store the session token securely on the device.
+      await SecureStore.setItemAsync("fitness_session_token", result.token);
 
-      console.log("Login successful for user ID:", user.userId);
+      // Store the user's profile in application state.
+      setUser(result.user);
+
+      console.log("Login successful for user ID:", result.user.userId);
 
       router.replace("/home");
+
     } catch (error) {
       console.error("Login error:", error);
 

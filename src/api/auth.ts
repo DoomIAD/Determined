@@ -1,5 +1,10 @@
 import type { UserResponse } from "./users";
 
+export type LoginResponse = {
+  user: UserResponse;
+  token: string;
+};
+
 // Backend URL configured in .env.local.
 const API_URL = process.env.EXPO_PUBLIC_API_URL;
 
@@ -7,7 +12,7 @@ const API_URL = process.env.EXPO_PUBLIC_API_URL;
 export async function login(
   email: string,
   password: string
-): Promise<UserResponse> {
+): Promise<LoginResponse> {
   if (!API_URL) {
     throw new Error("EXPO_PUBLIC_API_URL is not configured.");
   }
@@ -31,7 +36,7 @@ export async function login(
     throw new Error(`Login failed: HTTP ${response.status}`);
   }
 
-  return (await response.json()) as UserResponse;
+  return (await response.json()) as LoginResponse;
 }
 
 export type RegisterRequest = {
