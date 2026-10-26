@@ -4,19 +4,23 @@ import { router } from "expo-router";
 // Expo Router is used to move between screens in the app.
 // React Native components used to build this screen.
 import {
-    Alert,
-    FlatList,
-    GestureResponderEvent,
-    Modal,
-    Pressable,
-    Text,
-    useWindowDimensions,
-    View
+  Alert,
+  FlatList,
+  GestureResponderEvent,
+  Modal,
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
 } from "react-native";
 
 // Shared design constants used throughout the app.
-import { useWorkoutStyles } from "@/components/theme/workoutThemes";
-import { deleteWorkout, getActiveSchedule, getWorkoutsForSchedule } from "@/db/workouts_main";
+import {
+  deleteWorkout,
+  getActiveSchedule,
+  getWorkoutsForSchedule,
+} from "@/db/workouts_main";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { useEffect, useState } from "react";
 import { Colors } from "../constants/Colors";
@@ -45,11 +49,11 @@ export default function WorkoutsScreen() {
     router.push("/profile");
   };
 
-    // Navigate to the AI Coach screen
+  // Navigate to the AI Coach screen
   const handleCoach = () => {
     router.push("/coach");
   };
-  //------------------------------------------------------------  
+  //------------------------------------------------------------
   /* 
   CREATE TABLE IF NOT EXISTS schedules (
     schedule_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -80,7 +84,9 @@ export default function WorkoutsScreen() {
   // Schedule and workout state management
   const [scheduleID, setScheduleID] = useState<number | null>(null);
   const [scheduleName, setScheduleName] = useState<string | null>(null);
-  const [scheduleRecurrenceType, setScheduleRecurrenceType] = useState<number | null>(null);
+  const [scheduleRecurrenceType, setScheduleRecurrenceType] = useState<
+    number | null
+  >(null);
 
   const [workouts, setWorkouts] = useState<any[]>([]);
 
@@ -141,10 +147,13 @@ export default function WorkoutsScreen() {
         workoutIcon: "fitness-outline",
         iconColor: "#808080",
         backgroundColor: "#F0F0F0",
-      }
+      },
     } as const;
-    return workoutStyles[index as keyof typeof workoutStyles] ?? workoutStyles.default;
-  };
+    return (
+      workoutStyles[index as keyof typeof workoutStyles] ??
+      workoutStyles.default
+    );
+  }
 
   // Formats from military time to 12hr time
   function formatTime(time: string): string {
@@ -155,7 +164,10 @@ export default function WorkoutsScreen() {
   }
 
   // How many days from today a workout falls (0 = today).
-  function daysFromToday(dayIndex: number, recurrenceType: number | null): number {
+  function daysFromToday(
+    dayIndex: number,
+    recurrenceType: number | null,
+  ): number {
     if (recurrenceType == 0 || recurrenceType == null) {
       // Fixed schedule: day_of_week is a real weekday (0 = Sunday).
       return (dayIndex - new Date().getDay() + 7) % 7;
@@ -174,7 +186,6 @@ export default function WorkoutsScreen() {
   // Pulls values from DB and places into above variables
   useEffect(() => {
     async function loadWorkouts() {
-
       // If there is an active schedule, load it in
       const schedule = await getActiveSchedule();
 
@@ -208,6 +219,10 @@ export default function WorkoutsScreen() {
   // old handlers
   const handleWorkoutPress = (workoutId: number) => {
     console.log("Selected workout:", workoutId);
+    router.push({
+      pathname: "/viewActiveWorkout",
+      params: { workoutId: String(workoutId) },
+    });
   };
 
   const handleCreateWorkout = () => {
@@ -228,7 +243,10 @@ export default function WorkoutsScreen() {
   };
 
   // Handles the press on the ellipsis menu for a workout
-  const handleElipsePress = (workoutId: number, event: GestureResponderEvent) => {
+  const handleElipsePress = (
+    workoutId: number,
+    event: GestureResponderEvent,
+  ) => {
     setMenuTop(Math.min(event.nativeEvent.pageY, screenHeight - 140));
     setMenuWorkoutId(workoutId);
   };
@@ -278,140 +296,105 @@ export default function WorkoutsScreen() {
     return timeToMinutes(a.start_time) - timeToMinutes(b.start_time);
   });
 
-return (
-  <View style={styles.screen}>
-    {/* Header */}
-    <View style={styles.header}>
-      <View>
-        <Text style={styles.title}>Workouts</Text>
-        <Text style={styles.subtitle}>
-          This week's scheduled workouts
-        </Text>
+  return (
+    <View style={styles.screen}>
+      {/* Header */}
+      <View style={styles.header}>
+        <View>
+          <Text style={styles.title}>Workouts</Text>
+          <Text style={styles.subtitle}>This week's scheduled workouts</Text>
+        </View>
+
+        {/* Allows user to switch between created schedules */}
+        <Pressable
+          style={styles.calendarButton}
+          onPress={() => {
+            handleSchedulePress();
+          }}
+        >
+          <Ionicons name="calendar-outline" color="#172B49" size={30} />
+        </Pressable>
       </View>
 
-      {/* Allows user to switch between created schedules */}
-      <Pressable
-        style={styles.calendarButton}
-        onPress={() => {
-          handleSchedulePress()
-        }}
-      >
-        <Ionicons
-          name="calendar-outline"
-          color="#172B49"
-          size={30}
-        />
-      </Pressable>
-    </View>
+      {scheduleName ? (
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>{scheduleName}</Text>
+        </View>
+      ) : null}
 
-    {scheduleName ? (
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>
-          {scheduleName}
-        </Text>
-      </View>
-    ) : null}
-
-    {/* Workout cards */}
-    <FlatList
-      data={sortedWorkouts}
-      keyExtractor={(item) => item.workout_id.toString()}
-      showsVerticalScrollIndicator={false}
-      contentContainerStyle={styles.scrollContent}
-      renderItem={({ item }) => {
-        const { workoutIcon, iconColor, backgroundColor: iconBackground } = makeIcon(item.icon_id);
-        const day = findDay(item.day_of_week ?? 0, scheduleRecurrenceType);
-        const formattedStartTime = formatTime(item.start_time);
-        return (
-          <Pressable
-            style={styles.workoutCard}
-            onPress={() =>
-              handleWorkoutPress(item.workout_id)
-            }
-          >
-            {/* Day and time */}
-            <View style={styles.workoutSchedule}>
-              <Text style={styles.dayText}>
-                {day}
-              </Text>
-
-              <Text style={styles.startTimeText}>
-                {formattedStartTime}
-              </Text>
-            </View>
-
-            <View style={styles.cardDivider} />
-
-            {/* Workout icon */}
-            <View
-              style={[
-                styles.workoutIconCircle,
-                { backgroundColor: iconBackground },
-              ]}
-              >
-              <Ionicons
-                name={workoutIcon}
-                color={iconColor}
-                size={29}
-              />
-            </View>
-
-            {/* Workout details */}
-            <View style={styles.workoutDetails}>
-              <Text
-                style={styles.workoutName}
-                numberOfLines={2}
-              >
-                {item.name}
-              </Text>
-
-              <View style={styles.durationRow}>
-                <Ionicons
-                  name="time-outline"
-                  color="#71819A"
-                  size={23}
-                />
-
-                <Text style={styles.durationText}>
-                  {item.estimated_time} min
-                </Text>
-              </View>
-            </View>
-
-            {/* More options */}
+      {/* Workout cards */}
+      <FlatList
+        data={sortedWorkouts}
+        keyExtractor={(item) => item.workout_id.toString()}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}
+        renderItem={({ item }) => {
+          const {
+            workoutIcon,
+            iconColor,
+            backgroundColor: iconBackground,
+          } = makeIcon(item.icon_id);
+          const day = findDay(item.day_of_week ?? 0, scheduleRecurrenceType);
+          const formattedStartTime = formatTime(item.start_time);
+          return (
             <Pressable
-              style={styles.moreButton}
-              onPress={(e) => handleElipsePress(item.workout_id, e)}
-              hitSlop={10}
+              style={styles.workoutCard}
+              onPress={() => handleWorkoutPress(item.workout_id)}
             >
-              <Ionicons
-                name="ellipsis-vertical"
-                color="#5B6D87"
-                size={23}
-              />
-            </Pressable>
-          </Pressable>
-        );
-      }}
-    />
+              {/* Day and time */}
+              <View style={styles.workoutSchedule}>
+                <Text style={styles.dayText}>{day}</Text>
 
-    {/* Create new worouts */}
-    <Pressable
-      style={styles.newWorkoutButton}
-      onPress={handleCreateWorkout}
-    >
-      <Ionicons
-        name="add"
-        color="#FFFFFF"
-        size={39}
+                <Text style={styles.startTimeText}>{formattedStartTime}</Text>
+              </View>
+
+              <View style={styles.cardDivider} />
+
+              {/* Workout icon */}
+              <View
+                style={[
+                  styles.workoutIconCircle,
+                  { backgroundColor: iconBackground },
+                ]}
+              >
+                <Ionicons name={workoutIcon} color={iconColor} size={29} />
+              </View>
+
+              {/* Workout details */}
+              <View style={styles.workoutDetails}>
+                <Text style={styles.workoutName} numberOfLines={2}>
+                  {item.name}
+                </Text>
+
+                <View style={styles.durationRow}>
+                  <Ionicons name="time-outline" color="#71819A" size={23} />
+
+                  <Text style={styles.durationText}>
+                    {item.estimated_time} min
+                  </Text>
+                </View>
+              </View>
+
+              {/* More options */}
+              <Pressable
+                style={styles.moreButton}
+                onPress={(e) => handleElipsePress(item.workout_id, e)}
+                hitSlop={10}
+              >
+                <Ionicons name="ellipsis-vertical" color="#5B6D87" size={23} />
+              </Pressable>
+            </Pressable>
+          );
+        }}
       />
 
-      <Text style={styles.newWorkoutText}>
-        New Workout
-      </Text>
-    </Pressable>
+      {/* Create new worouts */}
+      <Pressable style={styles.newWorkoutButton} onPress={handleCreateWorkout}>
+        <Ionicons name="add" color="#FFFFFF" size={39} />
 
-      
+        <Text style={styles.newWorkoutText}>New Workout</Text>
+      </Pressable>
+
       {/* -------------------------------------------------------------- */}
       {/* Bottom Navigation */}
 
@@ -458,7 +441,11 @@ return (
         <Pressable style={styles.menuBackdrop} onPress={closeMenu}>
           <View style={[styles.menu, { top: menuTop }]}>
             <Pressable style={styles.menuItem} onPress={handleEditWorkout}>
-              <Ionicons name="create-outline" size={20} color={Colors.textPrimary} />
+              <Ionicons
+                name="create-outline"
+                size={20}
+                color={Colors.textPrimary}
+              />
               <Text style={styles.menuText}>Edit</Text>
             </Pressable>
 
@@ -466,7 +453,9 @@ return (
 
             <Pressable style={styles.menuItem} onPress={handleDeleteWorkout}>
               <Ionicons name="trash-outline" size={20} color="#D64545" />
-              <Text style={[styles.menuText, { color: "#D64545" }]}>Delete</Text>
+              <Text style={[styles.menuText, { color: "#D64545" }]}>
+                Delete
+              </Text>
             </Pressable>
           </View>
         </Pressable>
@@ -475,3 +464,298 @@ return (
   );
 }
 
+// Screen-specific styles.
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: Colors.background,
+    paddingTop: Layout.spacingLg,
+  },
+
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginHorizontal: Layout.screenPadding,
+    marginTop: Layout.spacingXl,
+    marginBottom: Layout.spacingXl,
+    paddingTop: 20,
+  },
+
+  title: {
+    color: Colors.textPrimary,
+    fontSize: 38,
+    fontWeight: "800",
+    letterSpacing: -1.2,
+    marginBottom: Layout.spacingSm,
+  },
+
+  subtitle: {
+    color: Colors.textSecondary,
+    fontSize: 19,
+    fontWeight: "400",
+  },
+
+  calendarButton: {
+    paddingTop: 0,
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  section: {
+    marginHorizontal: Layout.screenPadding,
+    marginBottom: Layout.spacingMd,
+  },
+
+  sectionTitle: {
+    color: Colors.textSecondary,
+    fontSize: 20,
+    fontWeight: "600",
+    marginBottom: Layout.spacingSm,
+  },
+
+  scrollContent: {
+    paddingHorizontal: Layout.screenPadding,
+    paddingTop: Layout.spacingSm,
+    paddingBottom: 140,
+  },
+
+  workoutCard: {
+    minHeight: 158,
+    flexDirection: "row",
+    alignItems: "center",
+
+    backgroundColor: Colors.background,
+    borderRadius: 17,
+    borderWidth: 1,
+    borderColor: "#EAF0F7",
+
+    paddingVertical: 22,
+    paddingHorizontal: 17,
+    marginBottom: 24,
+
+    shadowColor: "#243B59",
+    shadowOffset: {
+      width: 0,
+      height: 3,
+    },
+    shadowOpacity: 0.05,
+    shadowRadius: 9,
+    elevation: 2,
+  },
+
+  workoutSchedule: {
+    width: 96,
+    alignSelf: "stretch",
+    justifyContent: "center",
+    paddingRight: 8,
+  },
+
+  dayText: {
+    color: Colors.textSecondary,
+    fontSize: 16,
+    fontWeight: "700",
+    letterSpacing: 0.8,
+    marginBottom: 15,
+  },
+
+  startTimeText: {
+    color: Colors.textPrimary,
+    fontSize: 18,
+    fontWeight: "600",
+    letterSpacing: -0.5,
+  },
+
+  cardDivider: {
+    width: 1,
+    alignSelf: "stretch",
+    backgroundColor: "#E2E9F2",
+    marginRight: 16,
+  },
+
+  // Workout category icon.
+  workoutIconCircle: {
+    width: 63,
+    height: 63,
+    borderRadius: 32,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 17,
+    flexShrink: 0,
+  },
+
+  // Workout details container.
+  workoutDetails: {
+    flex: 1,
+    minWidth: 0,
+    justifyContent: "center",
+    paddingRight: 24,
+  },
+
+  // Workout name.
+  workoutName: {
+    color: Colors.textPrimary,
+    fontSize: 20,
+    fontWeight: "700",
+    letterSpacing: -0.4,
+    lineHeight: 26,
+  },
+
+  // Workout duration row.
+  durationRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: 12,
+    gap: 9,
+  },
+
+  durationText: {
+    color: Colors.textSecondary,
+    fontSize: 17,
+    fontWeight: "400",
+  },
+
+  // Three-dot action button.
+  moreButton: {
+    position: "absolute",
+    top: 12,
+    right: 10,
+    width: 32,
+    height: 32,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  // New Workout button.
+  newWorkoutButton: {
+    position: "absolute",
+    right: Layout.screenPadding,
+    bottom: 100,
+
+    minHeight: 56,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+
+    backgroundColor: Colors.primary,
+    borderRadius: 28,
+
+    paddingHorizontal: 18,
+
+    shadowColor: Colors.primary,
+    shadowOffset: {
+      width: 0,
+      height: 5,
+    },
+    shadowOpacity: 0.18,
+    shadowRadius: 10,
+    elevation: 5,
+  },
+
+  newWorkoutText: {
+    color: "#FFFFFF",
+    fontSize: 17,
+    fontWeight: "600",
+    marginLeft: 13,
+  },
+
+  // Workout text styles retained for compatibility.
+  buttonTextTitle: {
+    color: Colors.textPrimary,
+    fontSize: 16,
+    fontWeight: "600",
+  },
+
+  buttonTextSubtitle: {
+    color: Colors.textSecondary,
+    fontSize: 14,
+  },
+
+  // Bottom navigation.
+  bottomNavigation: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+
+    flexDirection: "row",
+    justifyContent: "space-around",
+
+    backgroundColor: Colors.background,
+
+    borderTopWidth: 1,
+    borderTopColor: Colors.border,
+
+    paddingTop: 10,
+    paddingBottom: 18,
+  },
+
+  navItem: {
+    alignItems: "center",
+    minWidth: 55,
+  },
+
+  navIcon: {
+    fontSize: 20,
+    marginBottom: 4,
+  },
+
+  navText: {
+    color: Colors.textSecondary,
+    fontSize: 11,
+  },
+
+  activeNavIcon: {
+    color: Colors.primary,
+    fontSize: 24,
+    marginBottom: 2,
+  },
+
+  activeNavText: {
+    color: Colors.primary,
+    fontSize: 11,
+    fontWeight: "700",
+  },
+
+  // Ellipsis menu.
+  menuBackdrop: {
+    flex: 1,
+  },
+
+  menu: {
+    position: "absolute",
+    right: Layout.screenPadding + 10,
+    minWidth: 150,
+    backgroundColor: Colors.background,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#EAF0F7",
+
+    shadowColor: "#243B59",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 10,
+    elevation: 8,
+  },
+
+  menuItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+  },
+
+  menuText: {
+    color: Colors.textPrimary,
+    fontSize: 16,
+    fontWeight: "500",
+  },
+
+  menuDivider: {
+    height: 1,
+    backgroundColor: "#E2E9F2",
+  },
+});

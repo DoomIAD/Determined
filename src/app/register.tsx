@@ -19,6 +19,8 @@ import FormInput from "../components/forms/FormInput";
 // throughout the application.
 import { useLoginStyles } from "@/components/theme/loginThemes";
 
+import { register } from "../api/auth";
+
 export default function RegisterScreen() {
   const styles = useLoginStyles(); // shared styles from GlobalStyles.ts
 
@@ -36,11 +38,13 @@ export default function RegisterScreen() {
   // Temporary validation message displayed when something
   // prevents the user from continuing.
   const [errorMessage, setErrorMessage] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
 
   // This function runs when the user presses the Sign Up button.
   // Validating the form locally.
   // Actual account creation will be added when the backend is implemented.
-  const handleSignUp = () => {
+  const handleSignUp = async () => {
+    if (isLoading) return; // Prevent multiple submissions while loading
     // Make sure the required fields contain something before continuing.
     if (
       !firstName.trim() ||
@@ -60,13 +64,32 @@ export default function RegisterScreen() {
       return;
     }
 
+    if(password.length < 8) {
+      setErrorMessage("Password must be at least 8 characters long.");
+      return;
+    }
+
     // Clear any previous error message after validation succeeds.
     setErrorMessage("");
+    setIsLoading(true); // Set loading state to true
 
-    // Navigate to the assessment screen.
-    // This will eventually happen after the backend successfully
-    // creates the user's account.
-    router.push("/assessment");
+    try{
+      await register({
+        firstName,
+        lastName,
+        email,
+        username,
+        password,
+      });
+
+      // Navigate to the login screen after successful registration.
+      router.replace("/login")
+
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : "Unable to create account. Please try again.");
+    } finally {
+      setIsLoading(false); // Reset loading state
+    }
   };
 
   // Allows the user to return to the login page.
@@ -165,8 +188,8 @@ export default function RegisterScreen() {
 
           {/* Primary action */}
           <PrimaryButton
-            title="Sign Up"
-            onPress={handleSignUp}
+            title={isLoading ? "Creating Account..." : "Sign Up"}
+            onPress={isLoading ? () => {} : handleSignUp}
             style={styles.signUpButton}
           />
 

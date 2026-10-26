@@ -1,19 +1,31 @@
-import { useWorkoutStyles } from "@/components/theme/workoutThemes";
-import { Colors } from "@/constants/Colors";
+import React, { useState, useEffect, useRef } from "react";
+import {
+  View,
+  Text,
+  TextInput,
+  FlatList,
+  Pressable,
+  ActivityIndicator,
+  StyleSheet,
+  Modal,
+  PanResponder,
+  Animated,
+  TouchableOpacity,
+} from "react-native";
+import { useRouter, useLocalSearchParams, Color } from "expo-router";
+import { Ionicons } from "@react-native-vector-icons/ionicons";
+import { getAllExercises, ExerciseResponse } from "../api/exercise";
 import { faCircleArrowLeft } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
-import { Ionicons } from "@react-native-vector-icons/ionicons";
-import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { Colors } from "@/constants/Colors";
 import {
-    ActivityIndicator,
-    FlatList,
-    Pressable,
-    Text,
-    TextInput,
-    View
-} from "react-native";
-import { ExerciseResponse, getAllExercises } from "../api/exercise";
+  heightPercentageToDP as hp,
+  widthPercentageToDP as wp,
+} from "react-native-responsive-screen";
+
+import WorkoutDropdown, {
+  DropdownOption,
+} from "../components/forms/workoutDropdown";
 
 export default function SelectExercisesScreen() {
   const styles = useWorkoutStyles();
@@ -32,7 +44,7 @@ export default function SelectExercisesScreen() {
 
   //   variable to track the current page and total pages for pagination
   const [page, setPage] = useState<number>(0);
-// 
+  //
   const [pageData, setPageData] = useState<{
     totalPages: number;
     totalElements: number;
@@ -40,7 +52,7 @@ export default function SelectExercisesScreen() {
     totalPages: 0,
     totalElements: 0,
   });
-//   keep track if on last or first page
+  //   keep track if on last or first page
   const isFirstPage = page === 0;
   const isLastPage =
     pageData.totalPages === 0 || page >= pageData.totalPages - 1;
@@ -90,51 +102,40 @@ export default function SelectExercisesScreen() {
     }));
   };
 
-  // Reset page to 0 whenever searchQuery changes
-  useEffect(() => {
-    setPage(0);
-  }, [searchQuery]);
+  const fetchExercises = async () => {
+    setLoading(true);
+    try {
+      const data = await getAllExercises({
+        search: searchQuery.trim() || undefined,
+        category: categories.find((c) => c.value === selectedCategoryId)?.label,
+        level: selectedLevel || undefined,
+        force: selectedForce || undefined,
+        mechanic: selectedMechanic || undefined,
+        direction: selectedSortOrder === "Descending" ? "desc" : "asc",
+        page,
+        size: 20,
+        sortBy: "name",
+      });
+
+      setExercises(data.content);
+      setPageData({
+        totalPages: data.totalPages,
+        totalElements: data.totalElements,
+      });
+    } catch (error) {
+      console.error("Failed to load exercises from backend:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   // Fetch exercises whenever searchQuery or page changes
   useEffect(() => {
-    // Use a flag to prevent state updates if the component unmounts before the fetch completes
-    let isSubscribed = true;
+    const timer = setTimeout(() => {
+      fetchExercises();
+    }, 300);
 
-    // Fetch exercises from the backend with search and pagination
-    const fetchExercises = async () => {
-      setLoading(true);
-      try {
-        const data = await getAllExercises({
-          search: searchQuery.trim() || undefined,
-          page,
-          size: 20,
-          sortBy: "name",
-          direction: "asc",
-        });
-        // Only update state if the component is still mounted
-        if (isSubscribed) {
-          setExercises(data.content);
-          setPageData({
-            totalPages: data.totalPages,
-            totalElements: data.totalElements,
-          });
-        }
-      } catch (error) {
-        console.error("Failed to load exercises from backend:", error);
-      } finally {
-        //   if the component is still mounted, set loading to false after fetch completes
-        if (isSubscribed) {
-          setLoading(false);
-        }
-      }
-    };
-
-    // set a timer before immediately searching again
-    const timer = setTimeout(fetchExercises, 300);
-    return () => {
-      isSubscribed = false;
-      clearTimeout(timer);
-    };
+    return () => clearTimeout(timer);
   }, [searchQuery, page]);
 
   const handleSelectExercises = (): ExerciseResponse[] => {
@@ -154,6 +155,81 @@ export default function SelectExercisesScreen() {
   //   help captilize the first letter of a string
   const capitalize = (str?: string) =>
     str ? str.charAt(0).toUpperCase() + str.slice(1).toLowerCase() : "";
+
+  // keep track filter modal visibility
+  const [isFilterVisible, setIsFilterVisible] = useState(false);
+
+  const handleCloseFilterModal = () => {
+    setIsFilterVisible(false);
+    setOpenDropdown(null);
+    fetchExercises();
+  };
+
+  const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(
+    null,
+  );
+  const [openDropdown, setOpenDropdown] = useState<string | null>(null);
+
+  // var tk keep track of filter val
+  const [selectedLevel, setSelectedLevel] = useState<string | null>(null);
+  const levelOptions = ["Beginner", "Intermediate", "Expert"];
+
+  const [selectedForce, setSelectedForce] = useState<string | null>(null);
+  const forceOptions = ["Pull", "Static", "Push"];
+
+  const [selectedMechanic, setSelectedMechanic] = useState<string | null>(null);
+  const mechanicOptions = ["Compound", "Isolation"];
+
+  const [selectedSortOrder, setSelectedSortOrder] = useState<string | null>(
+    null,
+  );
+  const sortOrderOptions = ["Ascending", "Descending"];
+
+  const categories: DropdownOption[] = [
+    { value: 1, label: "Strength" },
+    { value: 2, label: "Stretching" },
+    { value: 3, label: "Plyometrics" },
+    { value: 4, label: "Strongman" },
+    { value: 5, label: "Powerlifting" },
+    { value: 6, label: "Cardio" },
+    { value: 7, label: "Olympic Weightlifting" },
+  ];
+
+  // reset filter val
+  const handleResetFilters = () => {
+    setSelectedLevel(null);
+    setSelectedForce(null);
+    setSelectedMechanic(null);
+    setSelectedSortOrder(null);
+    setSelectedCategoryId(null);
+  };
+  // for modal slide animation and dismissal
+  const translateY = useRef(new Animated.Value(0)).current;
+
+  const panResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderMove: (_, gestureState) => {
+        if (gestureState.dy > 0) {
+          translateY.setValue(gestureState.dy);
+        }
+      },
+      onPanResponderRelease: (_, gestureState) => {
+        // Dismiss if dragged down more than 100px
+        if (gestureState.dy > 100) {
+          handleCloseFilterModal();
+          translateY.setValue(0);
+        } else {
+          // reset postion
+          Animated.spring(translateY, {
+            toValue: 0,
+            useNativeDriver: true,
+          }).start();
+        }
+      },
+    }),
+  ).current;
 
   return (
     <View style={styles.screen}>
@@ -179,11 +255,31 @@ export default function SelectExercisesScreen() {
           placeholder="Search by name..."
           placeholderTextColor="#888"
           value={searchQuery}
-          onChangeText={setSearchQuery}
+          onChangeText={(text) => {
+            setSearchQuery(text);
+            setPage(0);
+          }}
           autoCapitalize="none"
         />
       </View>
 
+      <View style={styles.header}>
+        <Text style={styles.headerText}>Select Exercises</Text>
+
+        <View>
+          <Pressable
+            style={styles.filterBox}
+            onPress={() => setIsFilterVisible(true)}
+          >
+            <Text style={styles.filterText}>Filter</Text>
+            <Ionicons
+              name="chevron-down"
+              color={Colors.textSecondary}
+              size={22}
+            />
+          </Pressable>
+        </View>
+      </View>
       {/* Page Controls */}
       <View style={styles.pageControlContainer}>
         <Pressable
@@ -338,7 +434,466 @@ export default function SelectExercisesScreen() {
       <Pressable style={styles.confirmButton} onPress={handleSelectExercises}>
         <Text style={styles.confirmButtonText}>Add Selected Exercises</Text>
       </Pressable>
+
+      {/* filter modal */}
+      <Modal visible={isFilterVisible} transparent animationType="slide">
+        <View style={styles.modalBackdrop}>
+          <Animated.View
+            style={[styles.modalContent, { transform: [{ translateY }] }]}
+          >
+            {/* Drag Handle Bar */}
+            <View
+              style={styles.dragHandleContainer}
+              {...panResponder.panHandlers}
+            >
+              <View style={styles.dragHandle} />
+            </View>
+
+                        <TouchableOpacity
+              onPress={handleResetFilters}
+              style={styles.resetBtnContainer}
+            >
+              <Text style={styles.resetButtonText}>Reset All</Text>
+            </TouchableOpacity>
+
+            {/* level select options */}
+            <Text style={styles.sectionLabel}>Level</Text>
+            <View style={styles.itemSelectRow}>
+              {levelOptions.map((level) => {
+                const isActive = selectedLevel === level;
+                return (
+                  <Pressable
+                    key={level}
+                    style={[
+                      styles.itemSelectButton,
+                      isActive && styles.itemSelectButtonActive,
+                    ]}
+                    onPress={() => setSelectedLevel(isActive ? null : level)}
+                  >
+                    <Text
+                      style={[
+                        styles.itemSelectButtonText,
+                        isActive && styles.itemSelectButtonActive,
+                      ]}
+                    >
+                      {level}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            {/* force select options */}
+            <Text style={styles.sectionLabel}>Force</Text>
+            <View style={styles.itemSelectRow}>
+              {forceOptions.map((force) => {
+                const isActive = selectedForce === force;
+                return (
+                  <Pressable
+                    key={force}
+                    style={[
+                      styles.itemSelectButton,
+                      isActive && styles.itemSelectButtonActive,
+                    ]}
+                    onPress={() => setSelectedForce(isActive ? null : force)}
+                  >
+                    <Text
+                      style={[
+                        styles.itemSelectButtonText,
+                        isActive && styles.itemSelectButtonActive,
+                      ]}
+                    >
+                      {force}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            {/* level select options */}
+            <Text style={styles.sectionLabel}>Mechanic</Text>
+            <View style={styles.itemSelectRow}>
+              {mechanicOptions.map((mechanic) => {
+                const isActive = selectedMechanic === mechanic;
+                return (
+                  <Pressable
+                    key={mechanic}
+                    style={[
+                      styles.itemSelectButton,
+                      isActive && styles.itemSelectButtonActive,
+                    ]}
+                    onPress={() =>
+                      setSelectedMechanic(isActive ? null : mechanic)
+                    }
+                  >
+                    <Text
+                      style={[
+                        styles.itemSelectButtonText,
+                        isActive && styles.itemSelectButtonActive,
+                      ]}
+                    >
+                      {mechanic}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            {/* sort order select options */}
+            <Text style={styles.sectionLabel}>Sort Order</Text>
+            <View style={styles.itemSelectRow}>
+              {sortOrderOptions.map((sortOrder) => {
+                const isActive = selectedSortOrder === sortOrder;
+                return (
+                  <Pressable
+                    key={sortOrder}
+                    style={[
+                      styles.itemSelectButton,
+                      isActive && styles.itemSelectButtonActive,
+                    ]}
+                    onPress={() =>
+                      setSelectedSortOrder(isActive ? null : sortOrder)
+                    }
+                  >
+                    <Text
+                      style={[
+                        styles.itemSelectButtonText,
+                        isActive && styles.itemSelectButtonActive,
+                      ]}
+                    >
+                      {sortOrder}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            <Text style={styles.sectionLabel}>Category</Text>
+            <WorkoutDropdown
+              placeholder="Select"
+              options={categories}
+              value={selectedCategoryId}
+              isOpen={openDropdown === "category"}
+              onToggle={() =>
+                setOpenDropdown(openDropdown === "category" ? null : "category")
+              }
+              onSelect={(value) => {
+                setSelectedCategoryId(value);
+                setOpenDropdown(null);
+              }}
+            />
+
+
+            <View style={styles.modalButtonContainer}>
+              <Pressable
+                style={styles.modalButton}
+                onPress={handleCloseFilterModal}
+              >
+                <Text style={styles.modalText}>Close</Text>
+              </Pressable>
+            </View>
+          </Animated.View>
+        </View>
+      </Modal>
     </View>
   );
 }
 
+const styles = StyleSheet.create({
+  screen: { flex: 1, padding: 16, backgroundColor: "#fff" },
+
+  //   back button styles
+  backButtonContainer: {
+    marginBottom: 20,
+    marginTop: 25,
+  },
+
+  backButton: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+
+  backIcon: {
+    color: Colors.primary,
+    marginRight: 8,
+  },
+
+  backText: {
+    fontSize: 16,
+    color: Colors.primary,
+  },
+  // styles for header text
+  header: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginBottom: 10,
+  },
+  headerText: {
+    fontSize: 22,
+    fontWeight: "black",
+    color: Colors.textPrimary,
+  },
+
+  // search bar styles
+  searchContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#f0f0f0",
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    marginBottom: 16,
+    marginTop: 16,
+  },
+
+  searchInput: { flex: 1, height: 44, marginLeft: 8, fontSize: 16 },
+
+  emptyContainer: {
+    padding: 20,
+    alignItems: "center",
+  },
+  emptyText: {
+    fontSize: 16,
+    color: Colors.textSecondary,
+  },
+
+  list: {
+    flex: 1,
+    marginBottom: 80,
+  },
+
+  //   page control
+
+  pageControlContainer: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderTopWidth: 1,
+    borderTopColor: Colors.border,
+  },
+  pageControlButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    backgroundColor: Colors.primaryLight,
+  },
+  pageControlButtonDisabled: {
+    backgroundColor: Colors.border,
+  },
+  pageControlButtonText: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: Colors.primary,
+    marginHorizontal: 4,
+  },
+  pageControlButtonTextDisabled: {
+    color: Colors.textSecondary,
+  },
+  pageText: {
+    fontSize: 14,
+    fontWeight: "500",
+    color: Colors.textSecondary,
+  },
+
+  //   exercise list styles
+  exerciseItem: {
+    backgroundColor: "#fff",
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: "#e1e8ed",
+
+    // shadow
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+
+    elevation: 2,
+  },
+
+  exerciseName: {
+    fontSize: 16,
+    fontWeight: "600",
+    color: "#1a1a1a",
+  },
+
+  cardHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  selectArea: {
+    flexDirection: "row",
+    alignItems: "center",
+    flex: 1,
+    marginRight: 8,
+  },
+  checkboxIcon: {
+    marginRight: 12,
+  },
+  expandButton: {
+    padding: 6,
+    borderRadius: 20,
+    backgroundColor: "#f5f5f5",
+  },
+  exerciseDetails: {
+    fontSize: 13,
+    color: Colors.textSecondary,
+    marginTop: 4,
+  },
+
+  //   muscle badge styles
+  muscleContainer: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 6,
+    marginTop: 6,
+  },
+  muscleBadge: {
+    backgroundColor: Colors.primaryLight,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 12,
+    alignSelf: "flex-start",
+  },
+  muscleText: {
+    fontSize: 12,
+    color: Colors.primary,
+    fontWeight: "500",
+  },
+  //   add exercuse button styles
+  confirmButton: {
+    backgroundColor: Colors.primary,
+    padding: 16,
+    borderRadius: 8,
+    alignItems: "center",
+    position: "absolute",
+    bottom: 26,
+    left: 16,
+    right: 16,
+  },
+  confirmButtonText: {
+    color: Colors.primaryLight,
+    fontSize: 16,
+    fontWeight: "bold",
+  },
+
+  // style for modal
+
+  modalBackdrop: {
+    flex: 1,
+    justifyContent: "flex-end",
+    paddingHorizontal: wp("2%"),
+  },
+  modalContent: {
+    backgroundColor: Colors.background,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingHorizontal: wp("3%"),
+    paddingTop: hp("2%"),
+    paddingBottom: wp("5%"),
+
+    shadowColor: "#000000",
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 12,
+    elevation: 10,
+  },
+    resetBtnContainer: {
+    alignSelf: "flex-end", 
+  },
+  resetButtonText: {
+    fontSize: 14,
+    fontWeight: "500",
+    color: "#EF4444",
+  },
+  modalButtonContainer: {
+    width: "100%",
+    marginTop: hp("3%"),
+  },
+  modalButton: {
+    borderRadius: 20,
+    padding: 10,
+    backgroundColor: Colors.primary,
+  },
+  modalText: {
+    color: "white",
+    fontWeight: "bold",
+    textAlign: "center",
+  },
+
+  // filter input box
+  filterBox: {
+    minHeight: 35,
+    height: hp("4%"),
+    width: wp("23%"),
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: Colors.background,
+    borderRadius: 17,
+    borderWidth: 1,
+    borderColor: "#EAF0F7",
+    paddingHorizontal: 17,
+  },
+  filterText: {
+    fontSize: 14,
+    color: Colors.textSecondary,
+  },
+
+  dragHandleContainer: {
+    alignItems: "center",
+    paddingVertical: hp("1%"),
+  },
+  dragHandle: {
+    width: wp("10%"),
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: "#D1D5DB",
+  },
+
+  sectionLabel: {
+    fontSize: 18,
+    fontWeight: "700",
+    color: Colors.textPrimary,
+    marginTop: hp("3%"),
+    marginBottom: hp("1%"),
+  },
+  itemSelectRow: {
+    flexDirection: "row",
+    gap: 20,
+    flexWrap: "wrap",
+  },
+  itemSelectButton: {
+    height: 36,
+    // width: 90,
+    paddingHorizontal: 16,
+    borderRadius: 14,
+    backgroundColor: Colors.background,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    alignSelf: "flex-start",
+    justifyContent: "center",
+  },
+  itemSelectButtonActive: {
+    backgroundColor: Colors.primary,
+    borderColor: Colors.primary,
+  },
+  itemSelectButtonText: {
+    fontSize: 15,
+    fontWeight: "600",
+    color: Colors.textPrimary,
+    textTransform: "capitalize",
+  },
+  itemSelectTextActive: {
+    color: "#FFFFFF",
+  },
+  categorySelection: {
+    paddingBottom: 10,
+  },
+});

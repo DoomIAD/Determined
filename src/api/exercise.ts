@@ -27,14 +27,17 @@ export type PageResponse<T> = {
   empty: boolean;
 };
 
-export type GetExercisesParams = {
+export interface GetExercisesParams {
   category?: string;
   search?: string;
-  page?: number;
-  size?: number;
-  sortBy?: string;
-  direction?: 'asc' | 'desc';
-};
+  level?: string;
+      force?: string;
+      mechanic?: string;
+      page?: number;
+      size?: number;
+      sortBy?: string;
+      direction?: string;
+    }
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL;
 
@@ -54,6 +57,9 @@ export async function getAllExercises(
 
   if (params.category) queryParams.append("category", params.category);
   if (params.search) queryParams.append("search", params.search);
+  if (params.level) queryParams.append("level", params.level);
+  if (params.force) queryParams.append("force", params.force);
+  if (params.mechanic) queryParams.append("mechanic", params.mechanic);
   if (params.page !== undefined) queryParams.append("page", params.page.toString());
   if (params.size !== undefined) queryParams.append("size", params.size.toString());
   if (params.sortBy) queryParams.append("sortBy", params.sortBy);
