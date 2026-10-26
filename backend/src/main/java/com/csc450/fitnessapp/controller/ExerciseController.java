@@ -3,7 +3,6 @@ package com.csc450.fitnessapp.controller;
 import com.csc450.fitnessapp.model.Exercise;
 import com.csc450.fitnessapp.service.ExerciseService;
 
-import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -31,6 +30,9 @@ public class ExerciseController {
     public ResponseEntity<Page<ExerciseResponse>> getAllExercises(
             @RequestParam(required = false) String category,
             @RequestParam(required = false) String search,
+            @RequestParam(required = false) String level,
+            @RequestParam(required = false) String force,
+            @RequestParam(required = false) String mechanic,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(defaultValue = "exerciseId") String sortBy,
@@ -43,25 +45,12 @@ public class ExerciseController {
 
         Pageable pageable = PageRequest.of(page, size, Sort.by(sortDirection, sortBy));
 
-        boolean hasCategory = category != null && !category.isBlank();
-        boolean hasSearch = search != null && !search.isBlank();
-        
-        // if both category and search are provided, filter by both
-        if (hasCategory && hasSearch) {
-            return ResponseEntity.ok(exerciseService.getExercisesByCategoryAndName(category, search, pageable));
-        }
+        // search for exercises base on fil
+        Page<ExerciseResponse> exercises = exerciseService.getFilteredExercises(
+                category, search, level, force, mechanic, pageable
+        );
 
-        // only category provided
-        if (hasCategory) {
-            return ResponseEntity.ok(exerciseService.getExercisesByCategory(category, pageable));
-        }
-
-        // only search provided
-        if (hasSearch) {
-            return ResponseEntity.ok(exerciseService.searchExercisesByName(search, pageable));
-        }
-
-        return ResponseEntity.ok(exerciseService.getAllExercises(pageable));
+        return ResponseEntity.ok(exercises);
     }
 
     // get a single exercise by its ID

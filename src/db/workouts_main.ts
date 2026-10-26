@@ -61,6 +61,124 @@ export async function getWorkoutsForSchedule(scheduleID: number) {
     return result;
 }
 
+export async function getWorkoutById(workoutId: number) {
+    const db = await dbPromise;
+
+    const result = await db.getFirstAsync<{
+        workout_id: number;
+        user_id: number;
+        schedule_id: number | null;
+        name: string;
+        description: string | null;
+        day_of_week: number | null;
+        start_time: string | null;
+        estimated_time: number | null;
+        icon_id: number | null;
+        created_at: string;
+        updated_at: string;
+    }>(
+        `SELECT
+            workout_id,
+            user_id,
+            schedule_id,
+            name,
+            description,
+            day_of_week,
+            start_time,
+            estimated_time,
+            icon_id,
+            created_at,
+            updated_at
+         FROM workouts
+         WHERE workout_id = ?`,
+        [workoutId]
+    );
+
+    return result ?? null;
+}
+export async function getExercisesForWorkout(workoutId: number) {
+    const db = await dbPromise;
+
+    const result = await db.getAllAsync<any>(
+        `SELECT 
+            we.workout_id,
+            we.exercise_id,
+            we.sort_order,
+            we.sets_target,
+            we.reps_target,
+            e.name,
+            e.instructions,
+            e.muscle_group,
+            e.equipment
+         FROM workout_exercises we
+         INNER JOIN exercises e ON we.exercise_id = e.exercise_id
+         WHERE we.workout_id = ?
+         ORDER BY we.sort_order ASC`,
+        [workoutId]
+    );
+
+    return result.map((row) => {
+        let parsedInstructions: string[] = [];
+
+        if (row.instructions) {
+            try {
+                const parsed = JSON.parse(row.instructions);
+                parsedInstructions = Array.isArray(parsed) ? parsed : [row.instructions];
+            } catch {
+                parsedInstructions = [row.instructions];
+            }
+        }
+
+        return {
+            ...row,
+            instructions: parsedInstructions,
+        };
+    });
+}
+
+export async function getLoggedSetsForWorkout(workoutId: number) {
+    const db = await dbPromise;
+
+    const result = await db.getAllAsync(
+        `SELECT 
+            workout_set_id,
+            workout_id,
+            exercise_id,
+            reps,
+            weight,
+            completed_at
+         FROM workout_sets
+         WHERE workout_id = ?
+         ORDER BY completed_at ASC`,
+        [workoutId]
+    );
+
+    return result;
+}
+
+export async function getLoggedSetsForExercise(
+    workoutId: number,
+    exerciseId: number
+) {
+    const db = await dbPromise;
+
+    const result = await db.getAllAsync(
+        `SELECT 
+            workout_set_id,
+            workout_id,
+            exercise_id,
+            reps,
+            weight,
+            completed_at
+         FROM workout_sets
+         WHERE workout_id = ? AND exercise_id = ?
+         ORDER BY completed_at ASC`,
+        [workoutId, exerciseId]
+    );
+
+    return result;
+}
+
 export async function deleteWorkout(workoutID: number) {
     const db = await dbPromise;
 

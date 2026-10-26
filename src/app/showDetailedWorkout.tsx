@@ -1,3 +1,4 @@
+import { useDetailedWorkoutStyles } from "@/components/theme/detailedworkoutThemes";
 import { Colors } from "@/constants/Colors";
 import {
     getWorkoutExerciseDetails,
@@ -11,16 +12,14 @@ import { useEffect, useState } from "react";
 import {
     Pressable,
     ScrollView,
-    StyleSheet,
     Text,
-    View,
+    View
 } from "react-native";
 import { LineChart } from "react-native-gifted-charts";
 import {
     heightPercentageToDP as hp,
     widthPercentageToDP as wp,
 } from "react-native-responsive-screen";
-import { Layout } from "../constants/Layout";
 
 // --------------------------------------------------------------------------
 
@@ -53,6 +52,7 @@ type ExerciseCardProps = {
 };
 
 function ExerciseCard({ sets }: ExerciseCardProps) {
+  const styles = useDetailedWorkoutStyles(); // shared styles from GlobalStyles.ts
   const firstSet = sets[0];
 
   const loggedSets = sets.filter((set) => set.workout_set_id !== null);
@@ -121,6 +121,7 @@ function ExerciseCard({ sets }: ExerciseCardProps) {
 // --------------------------------------------------------------------------
 
 export default function ShowDetailedWorkoutScreen() {
+  const styles = useDetailedWorkoutStyles(); // shared styles from GlobalStyles.ts
   const { workoutId } = useLocalSearchParams<{
     workoutId?: string;
   }>();
@@ -249,7 +250,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#FFF",
-    // marginTop: 50,
+    marginTop: 50,
   },
 
   scrollContent: {
@@ -260,7 +261,6 @@ const styles = StyleSheet.create({
 
   backButtonContainer: {
     marginBottom: 20,
-    marginTop: 10,
   },
 
   backButton: {

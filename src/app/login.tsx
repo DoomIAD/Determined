@@ -1,15 +1,16 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { login } from "@/api/auth";
+import { useLoginStyles } from "@/components/theme/loginThemes";
 import PrimaryButton from "../components/buttons/PrimaryButton";
 import FormInput from "../components/forms/FormInput";
-import { Colors } from "../constants/Colors";
-import { Layout } from "../constants/Layout";
 import { useUser } from "../context/UserContext";
+import * as SecureStore from "expo-secure-store";
 
 export default function LoginScreen() {
+  const styles = useLoginStyles(); // shared styles from GlobalStyles.ts
 
   // Store the values entered into the login form.
   const [email, setEmail] = useState("");
@@ -21,7 +22,7 @@ export default function LoginScreen() {
   const handleLogin = async () => {
     setLoginError(null);
     if (!email.trim() || !password) {
-      setLoginError("Please enter your email and psetUserassword.");
+      setLoginError("Please enter your email and password.");
       return;
     }
 
@@ -30,14 +31,19 @@ export default function LoginScreen() {
     try {
       console.log("Attempting login for:", email);
 
-      const user = await login(email, password);
+      
+      const result = await login(email, password);
 
-      // Make the logged-in user available to other screens.
-      setUser(user);
+      // Store the session token securely on the device.
+      await SecureStore.setItemAsync("fitness_session_token", result.token);
 
-      console.log("Login successful for user ID:", user.userId);
+      // Store the user's profile in application state.
+      setUser(result.user);
+
+      console.log("Login successful for user ID:", result.user.userId);
 
       router.replace("/home");
+
     } catch (error) {
       console.error("Login error:", error);
 
@@ -53,7 +59,6 @@ export default function LoginScreen() {
 
   const handleSignUp = () => {
     router.push("/register");
-    //router.push("/home");
   };
 
   return (
@@ -116,68 +121,3 @@ export default function LoginScreen() {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-    errorText: {
-    color: "#D32F2F",
-    textAlign: "center",
-    marginBottom: Layout.spacingSm,
-  },
-
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-    justifyContent: "center",
-  },
-
-  content: {
-    paddingHorizontal: Layout.screenPadding,
-  },
-
-  brand: {
-    textAlign: "center",
-    color: Colors.primary,
-    fontSize: 18,
-    fontWeight: "700",
-    marginBottom: Layout.spacingLg,
-  },
-
-  welcome: {
-    textAlign: "center",
-    color: Colors.textSecondary,
-    marginBottom: Layout.spacingSm,
-  },
-
-  title: {
-    textAlign: "center",
-    fontSize: 30,
-    fontWeight: "700",
-    color: Colors.textPrimary,
-    marginBottom: Layout.spacingXl,
-  },
-
-  forgotPassword: {
-    textAlign: "right",
-    color: Colors.primary,
-    marginBottom: Layout.spacingLg,
-  },
-
-  loginButton: {
-    marginTop: Layout.spacingSm,
-  },
-
-  signUpContainer: {
-    flexDirection: "row",
-    justifyContent: "center",
-    marginTop: Layout.spacingLg,
-  },
-
-  accountText: {
-    color: Colors.textSecondary,
-  },
-
-  signUpText: {
-    color: Colors.primary,
-    fontWeight: "600",
-  },
-});
