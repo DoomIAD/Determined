@@ -3,6 +3,10 @@ import { ThemeColors } from "@/constants/Colors";
 import { Layout } from "@/constants/Layout";
 import { useMemo } from "react";
 import { StyleSheet } from "react-native";
+import {
+    heightPercentageToDP as hp,
+    widthPercentageToDP as wp
+} from "react-native-responsive-screen";
 
 export const createWorkoutStyles = (Colors: ThemeColors) =>
   StyleSheet.create({
@@ -742,6 +746,294 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
     fontSize: 16,
     color: Colors.primary,
   },
+
+  headerText: {
+    fontSize: 22,
+    fontWeight: "black",
+    color: Colors.textPrimary,
+  },
+
+  // style for modal
+
+  modalBackdrop: {
+    flex: 1,
+    justifyContent: "flex-end",
+    paddingHorizontal: wp("2%"),
+  },
+  modalContent: {
+    backgroundColor: Colors.background,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingHorizontal: wp("3%"),
+    paddingTop: hp("2%"),
+    paddingBottom: wp("5%"),
+
+    shadowColor: "#000000",
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 12,
+    elevation: 10,
+  },
+    resetBtnContainer: {
+    alignSelf: "flex-end", 
+  },
+  resetButtonText: {
+    fontSize: 14,
+    fontWeight: "500",
+    color: "#EF4444",
+  },
+  modalButtonContainer: {
+    width: "100%",
+    marginTop: hp("3%"),
+  },
+  modalText: {
+    color: "white",
+    fontWeight: "bold",
+    textAlign: "center",
+  },
+
+  // filter input box
+  filterBox: {
+    minHeight: 35,
+    height: hp("4%"),
+    width: wp("23%"),
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: Colors.background,
+    borderRadius: 17,
+    borderWidth: 1,
+    borderColor: "#EAF0F7",
+    paddingHorizontal: 17,
+  },
+  filterText: {
+    fontSize: 14,
+    color: Colors.textSecondary,
+  },
+
+  dragHandleContainer: {
+    alignItems: "center",
+    paddingVertical: hp("1%"),
+  },
+  dragHandle: {
+    width: wp("10%"),
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: "#D1D5DB",
+  },
+
+  sectionLabel: {
+    fontSize: 18,
+    fontWeight: "700",
+    color: Colors.textPrimary,
+    marginTop: hp("3%"),
+    marginBottom: hp("1%"),
+  },
+  itemSelectRow: {
+    flexDirection: "row",
+    gap: 20,
+    flexWrap: "wrap",
+  },
+  itemSelectButton: {
+    height: 36,
+    // width: 90,
+    paddingHorizontal: 16,
+    borderRadius: 14,
+    backgroundColor: Colors.background,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    alignSelf: "flex-start",
+    justifyContent: "center",
+  },
+  itemSelectButtonActive: {
+    backgroundColor: Colors.primary,
+    borderColor: Colors.primary,
+  },
+  itemSelectButtonText: {
+    fontSize: 15,
+    fontWeight: "600",
+    color: Colors.textPrimary,
+    textTransform: "capitalize",
+  },
+  itemSelectTextActive: {
+    color: "#FFFFFF",
+  },
+  categorySelection: {
+    paddingBottom: 10,
+  },
+ 
+  centerContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: Colors.background,
+  },
+  errorText: {
+    fontSize: 16,
+    color: Colors.textSecondary,
+  },
+
+  //   top container
+  topComponent: {
+    marginTop: 20,
+  },
+  //   style for main container
+  detailsContainer: {
+    paddingVertical: 16,
+    gap: 8,
+  },
+  headerRow: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  workoutTitle: {
+    flex: 1,
+    fontSize: 28,
+    fontWeight: "800",
+    color: Colors.textPrimary,
+    letterSpacing: -0.5,
+  },
+  createdDateText: {
+    fontSize: 13,
+    color: Colors.textSecondary,
+    fontWeight: "500",
+  },
+  workoutDescription: {
+    fontSize: 16,
+    color: Colors.textSecondary,
+    lineHeight: 22,
+  },
+
+  //   exercise list
+
+  exercisesSection: {
+    marginTop: 24,
+    flex: 1,
+  },
+  
+  exerciseListContent: {
+    gap: 12,
+  },
+  exerciseCard: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 14,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: "#EAF0F7",
+    marginBottom: 12,
+  },
+  
+  orderBadge: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: "#F0F4F8",
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 12,
+  },
+  orderBadgeText: {
+    fontSize: 15,
+    fontWeight: "700",
+    color: Colors.textSecondary,
+  },
+  exerciseInfo: {
+    flex: 1,
+  },
+  
+  targetRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  targetDot: {
+    fontSize: 12,
+    color: Colors.textSecondary,
+  },
+
+  loggedRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: 2,
+  },
+  targetBadgeText: {
+    fontSize: 13,
+    color: Colors.secondary,
+    fontWeight: "500",
+  },
+  loggedBadgeText: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: Colors.success,
+    backgroundColor: Colors.background,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 4,
+    overflow: "hidden",
+  },
+  logButton: {
+    backgroundColor: Colors.primary ?? "#007AFF",
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 8,
+    marginLeft: 8,
+  },
+  logButtonText: {
+    color: "#FFFFFF",
+    fontSize: 13,
+    fontWeight: "700",
+  },
+  dropdownToggle: {
+    marginTop: 12,
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: "#F0F4F8",
+    alignItems: "center",
+  },
+  dropdownToggleText: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: Colors.primary ?? "#007AFF",
+  },
+  instructionsBox: {
+    marginTop: 8,
+  },
+  
+  instructionsText: {
+    fontSize: 13,
+    color: Colors.textSecondary,
+    lineHeight: 18,
+  },
+
+// for modal
+  centeredView: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "rgba(0, 0, 0, 0.5)",
+  },
+  modalView: {
+    margin: 20,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 16,
+    padding: 18,
+    alignItems: "center",
+    width: "90%",
+  },
+  
+  textStyle: {
+    color: "white",
+    fontWeight: "bold",
+    textAlign: "center",
+  },
+  
+  inputContainer: {
+    width: "100%",
+    marginBottom: 16,
+  },
+
   })
 
 // Use in any screen: const styles = useWorkoutStyles();
