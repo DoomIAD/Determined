@@ -260,11 +260,12 @@ export default function CoachScreen() {
             <Text style={styles.coachTitle}>AI Insights</Text>
 
             <Text style={styles.coachDescription}>
-              * Lorem ipsum dolor sit amet consectetur adipisicing elit.
+              Lorem ipsum dolor sit amet consectetur adipisicing elit.
               Dolorem, doloribus?
             </Text>
+
             <Text style={styles.coachDescription}>
-              * Lorem ipsum dolor sit amet consectetur adipisicing elit. Vitae
+              Lorem ipsum dolor sit amet consectetur adipisicing elit. Vitae
               fugiat cum illo odit veniam voluptates!
             </Text>
           </View>

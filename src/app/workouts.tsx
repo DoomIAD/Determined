@@ -1,5 +1,6 @@
 // Expo Router is used to move between screens in the app.
-import { router, useTheme } from "expo-router";
+import { useTheme } from "@/components/theme/GetTheme";
+import { router } from "expo-router";
 // Expo Router is used to move between screens in the app.
 // Expo Router is used to move between screens in the app.
 // React Native components used to build this screen.
@@ -27,7 +28,7 @@ import { useEffect, useState } from "react";
 // --------------------------------------------------------------------------
 // WorkoutsScreen is the main landing page for workout management.
 export default function WorkoutsScreen() {
-  const Colors = useTheme();
+  const { colors: Colors } = useTheme();
   const styles = useWorkoutStyles();
   // Navigation bar functions
   // Navigate to the home page.
@@ -312,7 +313,7 @@ export default function WorkoutsScreen() {
             handleSchedulePress();
           }}
         >
-          <Ionicons name="calendar-outline" color="#172B49" size={30} />
+          <Ionicons name="calendar-outline" color={Colors.primaryText} size={30} />
         </Pressable>
       </View>
 
@@ -367,7 +368,7 @@ export default function WorkoutsScreen() {
                 </Text>
 
                 <View style={styles.durationRow}>
-                  <Ionicons name="time-outline" color="#71819A" size={23} />
+                  <Ionicons name="time-outline" color={Colors.secondaryText} size={23} />
 
                   <Text style={styles.durationText}>
                     {item.estimated_time} min
@@ -381,7 +382,7 @@ export default function WorkoutsScreen() {
                 onPress={(e) => handleElipsePress(item.workout_id, e)}
                 hitSlop={10}
               >
-                <Ionicons name="ellipsis-vertical" color="#5B6D87" size={23} />
+                <Ionicons name="ellipsis-vertical" color={Colors.secondaryText} size={23} />
               </Pressable>
             </Pressable>
           );
@@ -444,7 +445,7 @@ export default function WorkoutsScreen() {
               <Ionicons
                 name="create-outline"
                 size={20}
-                color={Colors.textPrimary}
+                color={Colors.primaryText}
               />
               <Text style={styles.menuText}>Edit</Text>
             </Pressable>
@@ -452,8 +453,8 @@ export default function WorkoutsScreen() {
             <View style={styles.menuDivider} />
 
             <Pressable style={styles.menuItem} onPress={handleDeleteWorkout}>
-              <Ionicons name="trash-outline" size={20} color="#D64545" />
-              <Text style={[styles.menuText, { color: "#D64545" }]}>
+              <Ionicons name="trash-outline" size={20} color={Colors.error} />
+              <Text style={[styles.menuText, { color: Colors.error }]}>
                 Delete
               </Text>
             </Pressable>

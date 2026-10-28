@@ -1,4 +1,5 @@
-import { Colors } from "@/constants/Colors";
+
+import { useTheme } from "@/components/theme/GetTheme";
 import { faCircleArrowLeft } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
@@ -53,6 +54,7 @@ interface WorkoutSetItem {
 }
 
 export default function viewActiveWworkouts() {
+  const { colors: Colors } = useTheme();
   const styles=useDetailedWorkoutStyles()
   // go back to previous page
   const handleBacktrack = () => {
@@ -259,7 +261,7 @@ export default function viewActiveWworkouts() {
           onPress={handleOpenMenu}
           hitSlop={10}
         >
-          <Ionicons name="ellipsis-vertical" color="#5B6D87" size={23} />
+          <Ionicons name="ellipsis-vertical" color={Colors.secondaryText} size={23} />
         </Pressable>
 
         <Modal
@@ -275,7 +277,7 @@ export default function viewActiveWworkouts() {
                 <Ionicons
                   name="create-outline"
                   size={20}
-                  color={Colors.textPrimary}
+                  color={Colors.primaryText}
                 />
                 <Text style={styles.menuText}>Edit</Text>
               </Pressable>
@@ -283,8 +285,8 @@ export default function viewActiveWworkouts() {
               <View style={styles.menuDivider} />
 
               <Pressable style={styles.menuItem} onPress={handleDeleteWorkout}>
-                <Ionicons name="trash-outline" size={20} color="#D64545" />
-                <Text style={[styles.menuText, { color: "#D64545" }]}>
+                <Ionicons name="trash-outline" size={20} color={Colors.error} />
+                <Text style={[styles.menuText, { color: Colors.error }]}>
                   Delete
                 </Text>
               </Pressable>

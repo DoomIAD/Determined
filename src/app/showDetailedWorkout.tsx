@@ -1,5 +1,5 @@
 import { useDetailedWorkoutStyles } from "@/components/theme/detailedworkoutThemes";
-import { Colors } from "@/constants/Colors";
+import { useTheme } from "@/components/theme/GetTheme";
 import {
     getWorkoutExerciseDetails,
     getWorkoutName,
@@ -52,7 +52,8 @@ type ExerciseCardProps = {
 };
 
 function ExerciseCard({ sets }: ExerciseCardProps) {
-  const styles = useDetailedWorkoutStyles(); // shared styles from GlobalStyles.ts
+  const styles = useDetailedWorkoutStyles(); 
+  const { colors: Colors } = useTheme();
   const firstSet = sets[0];
 
   const loggedSets = sets.filter((set) => set.workout_set_id !== null);
@@ -96,10 +97,10 @@ function ExerciseCard({ sets }: ExerciseCardProps) {
               height={hp("15%")}
               yAxisOffset={yAxis.min}
               maxValue={yAxis.max - yAxis.min}
-              yAxisColor={Colors.textSecondary}
-              xAxisColor={Colors.textSecondary}
+              yAxisColor={Colors.secondaryText}
+              xAxisColor={Colors.secondaryText}
               xAxisLabelTextStyle={{
-                color: Colors.textSecondary,
+                color: Colors.secondaryText,
                 fontSize: 10,
               }}
               noOfSections={5}

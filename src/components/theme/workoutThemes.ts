@@ -42,6 +42,7 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
   },
 
   calendarButton: {
+    color: Colors.primaryText,
     paddingTop: 0,
     width: 44,
     height: 44,
@@ -1033,6 +1034,44 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
   inputContainer: {
     width: "100%",
     marginBottom: 16,
+  },
+
+  dropdownList: {
+    marginTop: 8,
+    backgroundColor: Colors.background,
+    borderRadius: 17,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    overflow: "hidden",
+
+    shadowColor: Colors.shadow,
+    shadowOffset: {
+      width: 0,
+      height: 3,
+    },
+    shadowOpacity: 0.05,
+    shadowRadius: 9,
+    elevation: 2,
+  },
+
+  dropdownItem: {
+    minHeight: 52,
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 17,
+    gap: 12,
+  },
+
+  dropdownItemSelected: {
+    backgroundColor: Colors.primaryText,
+  },
+
+  optionIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
   },
 
   })

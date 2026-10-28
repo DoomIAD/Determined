@@ -1,5 +1,7 @@
 // Expo Router is used to move between screens in the app.
-import { router, useTheme } from "expo-router";
+import { useTheme } from "@/components/theme/GetTheme";
+import { router } from "expo-router";
+
 // React Native components used to build this screen.
 import {
     FlatList,

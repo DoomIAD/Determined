@@ -1,4 +1,5 @@
 // Expo Router is used to move between screens in the app.
+import { useTheme } from "@/components/theme/GetTheme";
 import { router, useLocalSearchParams } from "expo-router";
 // React Native components used to build this screen.
 import {
@@ -19,7 +20,6 @@ import { useEffect, useState } from "react";
 import WorkoutDropdown, {
     DropdownOption,
 } from "../components/forms/workoutDropdown";
-import { Colors } from "../constants/Colors";
 import { createWorkout } from "../db/workouts_create";
 
 import { useWorkoutStyles } from "@/components/theme/workoutThemes";
@@ -141,6 +141,7 @@ function formatTimeForDisplay(date: Date): string {
 // --------------------------------------------------------------------------
 // CreateWorkoutScreen lets the user add a workout to a schedule.
 export default function CreateWorkoutScreen() {
+  const { colors: Colors } = useTheme();
   const styles = useWorkoutStyles();
   // Navigation bar functions
   const handleHome = () => {
@@ -372,7 +373,7 @@ export default function CreateWorkoutScreen() {
 
         <View>
           <Pressable style={styles.fieldBox} onPress={handleSelectExercises}>
-            <Text>Tap to pick exercises</Text>
+            <Text style={styles.fieldPlaceholder}>Tap to pick exercises</Text>
             <Ionicons
               name="chevron-forward"
               color={Colors.secondaryText}
