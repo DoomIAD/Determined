@@ -295,7 +295,7 @@ export default function CreateWorkoutScreen() {
         <TextInput
           style={styles.fieldInput}
           placeholder="e.g. Push Day"
-          placeholderTextColor={Colors.textSecondary}
+          placeholderTextColor={Colors.secondaryText}
           value={title}
           onChangeText={setTitle}
           maxLength={50}
@@ -306,7 +306,7 @@ export default function CreateWorkoutScreen() {
         <TextInput
           style={[styles.fieldInput, styles.descriptionInput]}
           placeholder="Optional"
-          placeholderTextColor={Colors.textSecondary}
+          placeholderTextColor={Colors.secondaryText}
           value={description}
           onChangeText={setDescription}
           multiline
@@ -338,7 +338,7 @@ export default function CreateWorkoutScreen() {
           </Text>
           <Ionicons
             name="time-outline"
-            color={Colors.textSecondary}
+            color={Colors.secondaryText}
             size={22}
           />
         </Pressable>
@@ -375,7 +375,7 @@ export default function CreateWorkoutScreen() {
             <Text>Tap to pick exercises</Text>
             <Ionicons
               name="chevron-forward"
-              color={Colors.textSecondary}
+              color={Colors.secondaryText}
               size={22}
             />
           </Pressable>

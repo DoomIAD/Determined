@@ -1,5 +1,5 @@
 // Expo Router is used to move between screens in the app.
-import { router } from "expo-router";
+import { router, useTheme } from "expo-router";
 // React Native components used to build this screen.
 import {
     FlatList,
@@ -17,11 +17,11 @@ import { faCircleArrowLeft } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { useEffect, useState } from "react";
-import { Colors } from "../constants/Colors";
 
 // --------------------------------------------------------------------------
 // WorkoutsScreen is the main landing page for workout management.
 export default function WorkoutsScreen() {
+  const Colors = useTheme();
   const styles = useWorkoutStyles();
   // Navigation bar functions
   // Navigate to the home page.
@@ -232,7 +232,7 @@ return (
     >
       <Ionicons
         name="add"
-        color="#FFFFFF"
+        color={Colors.primaryContainer}
         size={39}
       />
 

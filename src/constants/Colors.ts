@@ -1,19 +1,13 @@
 export type ThemeColors = {
-  background: string;
-  surface: string;
+  primaryText: string;
+  secondaryText: string;
 
   primary: string;
-  secondary: string;
-  primaryLight: string;
-  primaryLight2: string;
-  primaryLight3: string;
-
-  deleteRed: string;
-
-  textPrimary: string;
-  textSecondary: string;
+  primaryContainer: string;
 
   border: string;
+  surface: string;
+  background: string;
 
   success: string;
   warning: string;
@@ -22,66 +16,64 @@ export type ThemeColors = {
   // colors for chat page
   textInput: string;
   userMessage: string;
-  
-  //New ones
   textSubtitle: string;
+
+  shadow: string;
+  card: string;
 };
 
 export const lightColors: ThemeColors = {
-  background: "#FFFFFF",
-  surface: "#F7F7F7",
+  primaryText: "#1F1635",
+  secondaryText: "#6B6478",
 
-  primary: "#7C5CE7",
-  secondary: "#c0bfbc",
-  primaryLight: "#EEE9FF",
-  primaryLight2: "#ad97f5",
-  primaryLight3: "#b5a4e9",
+  primary: "#6D28D9",
+  primaryContainer: "#EDE9FE",
 
-  deleteRed: "#c83333",
 
-  textPrimary: "#1A1A1A",
-  textSecondary: "#6B6B6B",
+  border: "#E5E0EF",
+  surface: "#FFFFFF",
+  background: "#FAF9FF",
 
-  border: "#D9D9D9",
 
-  success: "#2E9E5B",
+  success: '#22C55E',
   warning: "#D89A27",
-  error: "#D64545",
+  error: '#EF4444',
+
 
   // colors for chat page
   textInput: "#F3F4F6",
-  userMessage: "#6b96f1",
-  textSubtitle: "#353535",
+  userMessage: "#ae8be6",
+  textSubtitle: "#6B6478",
+
+  shadow: "#243B59",
+  card: "#d1bef0",
 };
 
 export const darkColors: ThemeColors = {
-  background: "#0B1220",
-  surface: "#161F30",
+  primaryText: "#F7F2FF",
+  secondaryText: "#C4BBD3",
 
-  primary: "#362b5a",
-  secondary: "#c0bfbc",
-  primaryLight: "#EEE9FF", // unchanged: check where this is used
-  primaryLight2: "#ad97f5", // unchanged: check where this is used
-  primaryLight3: "#b5a4e9", // unchanged: check where this is used
+  primary: "#B69CFF",
+  primaryContainer: "#382568",
 
-  deleteRed: "#c83333",
 
-  // Changed: these were the light-theme values (dark text on a dark background)
-  textPrimary: "#F2F2F2",
-  textSecondary: "#A3A3A3",
+  border: "#3A3348",
+  surface: "#201B2B",
+  background: "#12101A",
 
-  border: "#2A3448", // changed: was the light-theme border
 
-  success: "#2E9E5B",
+  success: '#22C55E',
   warning: "#D89A27",
-  error: "#D64545",
+  error: '#EF4444',
+
 
   // colors for chat page
-  textInput: "#1E293B", // changed: was a near-white input background
-  userMessage: "#6b96f1",
-  textSubtitle: "#353434",
+  textInput: "#382568",
+  userMessage: "#ae8be6",
+  textSubtitle: "#C4BBD3",
+
+  shadow: "#201620",
+  card: "#28242e",
 };
 
-// Legacy export: screens that still do `import { Colors } from "../constants/Colors"`
-// keep working (always light) until you convert them to useTheme().
 export const Colors = lightColors;
