@@ -3,17 +3,20 @@ import { useState } from "react";
 import { Text, View } from "react-native";
 
 import { login } from "@/api/auth";
+import { useTheme } from "@/components/theme/GetTheme";
 import { useLoginStyles } from "@/components/theme/loginThemes";
+import * as SecureStore from "expo-secure-store";
 import PrimaryButton from "../components/buttons/PrimaryButton";
 import FormInput from "../components/forms/FormInput";
 import { useUser } from "../context/UserContext";
-import * as SecureStore from "expo-secure-store";
 
 export default function LoginScreen() {
+  const { colors: Colors } = useTheme();
   const styles = useLoginStyles(); // shared styles from GlobalStyles.ts
 
   // Store the values entered into the login form.
   const [email, setEmail] = useState("");
+  
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const { setUser } = useUser();

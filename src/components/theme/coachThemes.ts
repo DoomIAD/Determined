@@ -28,12 +28,12 @@ export const createCoachStyles = (Colors: ThemeColors) =>
   },
 
   greeting: {
-    color: Colors.textSecondary,
+    color: Colors.secondaryText,
     fontSize: 14,
   },
 
   title: {
-    color: Colors.textPrimary,
+    color: Colors.primaryText,
     fontSize: 32,
     fontWeight: "700",
   },
@@ -43,7 +43,7 @@ export const createCoachStyles = (Colors: ThemeColors) =>
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: Colors.primaryLight,
+    backgroundColor: Colors.primary,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -58,7 +58,7 @@ export const createCoachStyles = (Colors: ThemeColors) =>
   },
 
   sectionTitle: {
-    color: Colors.textPrimary,
+    color: Colors.primaryText,
     fontSize: 18,
     fontWeight: "700",
     marginBottom: Layout.spacingMd,
@@ -84,7 +84,7 @@ export const createCoachStyles = (Colors: ThemeColors) =>
   },
 
   quickActionText: {
-    color: Colors.textPrimary,
+    color: Colors.primaryText,
     fontWeight: "600",
   },
 
@@ -118,7 +118,7 @@ export const createCoachStyles = (Colors: ThemeColors) =>
   },
 
   navText: {
-    color: Colors.textSecondary,
+    color: Colors.secondaryText,
     fontSize: 11,
   },
 
@@ -139,7 +139,7 @@ export const createCoachStyles = (Colors: ThemeColors) =>
   // AI Coach feature card.
   coachCard: {
     flexDirection: "row",
-    backgroundColor: Colors.primaryLight,
+    backgroundColor: Colors.primary,
     borderRadius: Layout.borderRadiusLg,
     padding: Layout.spacingLg,
   },
@@ -157,21 +157,21 @@ export const createCoachStyles = (Colors: ThemeColors) =>
   },
 
   coachTitle: {
-    color: Colors.textPrimary,
+    color: Colors.primaryText,
     fontSize: 18,
     fontWeight: "700",
     marginBottom: Layout.spacingSm,
   },
 
   coachDescription: {
-    color: Colors.textSecondary,
+    color: Colors.secondaryText,
     fontSize: 14,
     lineHeight: 20,
     marginBottom: Layout.spacingMd,
   },
 
   buttonHovered: {
-    backgroundColor: Colors.primaryLight2,
+    backgroundColor: Colors.primary,
   },
 
   exerciseInput: {
@@ -181,7 +181,7 @@ export const createCoachStyles = (Colors: ThemeColors) =>
   borderRadius: Layout.borderRadiusLg,
   padding: Layout.spacingMd,
   marginBottom: Layout.spacingMd,
-  color: Colors.textPrimary,
+  color: Colors.primaryText,
   fontSize: 16,
 },
 
@@ -193,7 +193,7 @@ analysisCard: {
 },
 
 analysisText: {
-  color: Colors.textSecondary,
+  color: Colors.secondaryText,
   fontSize: 14,
   lineHeight: 22,
   marginBottom: Layout.spacingSm,
@@ -207,7 +207,7 @@ scoreText: {
 },
 
 resultHeading: {
-  color: Colors.textPrimary,
+  color: Colors.primaryText,
   fontSize: 17,
   fontWeight: "700",
   marginTop: Layout.spacingMd,
@@ -215,7 +215,7 @@ resultHeading: {
 },
 
 errorText: {
-  color: "#DC2626",
+  color: Colors.error,
   fontSize: 14,
   lineHeight: 20,
 },

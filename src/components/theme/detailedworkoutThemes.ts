@@ -67,7 +67,7 @@ export const createDetailedWorkoutStyles = (Colors: ThemeColors) =>
   // (text on top, chart underneath, percentile badge in the top-right).
   exerciseContainer: {
     flexDirection: "column",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: Colors.background,
     borderWidth: 1,
     borderColor: Colors.border,
     borderRadius: 16,

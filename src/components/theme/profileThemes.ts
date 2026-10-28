@@ -13,14 +13,14 @@ export const createProfileStyles = (Colors: ThemeColors) =>
     padding: 20,
   },
   title: {
-    color: Colors.textPrimary,
+    color: Colors.primaryText,
     fontSize: 30,
     fontWeight: "700",
     marginLeft: 10,
     paddingTop: 10,
   },
   description: {
-    color: Colors.textSecondary,
+    color: Colors.secondaryText,
     fontSize: 16,
     textAlign: "center",
     marginBottom: Layout.spacingLg,
@@ -69,7 +69,7 @@ export const createProfileStyles = (Colors: ThemeColors) =>
     textAlign: "left",
     flex: 1,
     marginLeft: 35,
-    color: Colors.textPrimary,
+    color: Colors.primaryText,
   },
   buttonStyleTop: {
     backgroundColor: Colors.primary,
@@ -131,7 +131,7 @@ export const createProfileStyles = (Colors: ThemeColors) =>
   },
 
   navText: {
-    color: Colors.textSecondary,
+    color: Colors.secondaryText,
     fontSize: 11,
   },
 
@@ -170,7 +170,7 @@ export const createProfileStyles = (Colors: ThemeColors) =>
     // Dropdown button.
     dropdownButton: {
         borderWidth: 1,
-        borderColor: Colors.textSecondary,
+        borderColor: Colors.secondaryText,
         borderRadius: 8,
         padding: 15,
         marginBottom: 20,
@@ -178,7 +178,7 @@ export const createProfileStyles = (Colors: ThemeColors) =>
 
     // Text displayed inside the dropdown button.
     dropdownButtonText: {
-        color: Colors.textPrimary,
+        color: Colors.primaryText,
         fontSize: 16,
     },
     // Space above the primary button.
@@ -188,7 +188,7 @@ export const createProfileStyles = (Colors: ThemeColors) =>
         paddingTop: Layout.spacingSm,
     },
     label: {
-        color: Colors.textPrimary,
+        color: Colors.primaryText,
         fontSize: 16,
         marginBottom: Layout.spacingSm,
     },
@@ -207,7 +207,7 @@ export const createProfileStyles = (Colors: ThemeColors) =>
     },
 
     secondaryButton: {
-        backgroundColor: Colors.secondary,
+        backgroundColor: Colors.primary,
     },
     buttonContainer: {
         paddingHorizontal: Layout.screenPadding,

@@ -9,7 +9,7 @@ import {
     View
 } from "react-native";
 
-import { Colors } from "../constants/Colors";
+import { useTheme } from "@/components/theme/GetTheme";
 
 import { useCoachStyles } from "@/components/theme/coachThemes";
 import {
@@ -18,6 +18,7 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 export default function coachChat() {
+  const { colors: Colors } = useTheme();
   const styles = useCoachStyles(); // shared styles from GlobalStyles.ts
   
   const [msgBoxInput, setMsgBoxInput] = useState<string>("");

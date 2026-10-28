@@ -29,12 +29,12 @@ export const createHomeStyles = (Colors: ThemeColors) =>
   },
 
   greeting: {
-    color: Colors.textSecondary,
+    color: Colors.secondaryText,
     fontSize: 14,
   },
 
   title: {
-    color: Colors.textPrimary,
+    color: Colors.primaryText,
     fontSize: 32,
     fontWeight: "700",
   },
@@ -44,7 +44,7 @@ export const createHomeStyles = (Colors: ThemeColors) =>
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: Colors.primaryLight,
+    backgroundColor: Colors.primary,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -59,7 +59,7 @@ export const createHomeStyles = (Colors: ThemeColors) =>
   },
 
   sectionTitle: {
-    color: Colors.textPrimary,
+    color: Colors.primaryText,
     fontSize: 18,
     fontWeight: "700",
     marginBottom: Layout.spacingMd,
@@ -73,14 +73,14 @@ export const createHomeStyles = (Colors: ThemeColors) =>
   },
 
   workoutName: {
-    color: Colors.textPrimary,
+    color: Colors.primaryText,
     fontSize: 20,
     fontWeight: "700",
     marginBottom: Layout.spacingMd,
   },
 
   exerciseText: {
-    color: Colors.textSecondary,
+    color: Colors.secondaryText,
     fontSize: 15,
     marginBottom: Layout.spacingSm,
   },
@@ -95,7 +95,7 @@ export const createHomeStyles = (Colors: ThemeColors) =>
   },
 
   primaryActionText: {
-    color: "#FFFFFF",
+    color: Colors.primaryText,
     fontSize: 16,
     fontWeight: "600",
   },
@@ -103,7 +103,7 @@ export const createHomeStyles = (Colors: ThemeColors) =>
   // AI Coach feature card.
   coachCard: {
     flexDirection: "row",
-    backgroundColor: Colors.primaryLight,
+    backgroundColor: Colors.primary,
     borderRadius: Layout.borderRadiusLg,
     padding: Layout.spacingLg,
   },
@@ -121,14 +121,14 @@ export const createHomeStyles = (Colors: ThemeColors) =>
   },
 
   coachTitle: {
-    color: Colors.textPrimary,
+    color: Colors.primaryText,
     fontSize: 18,
     fontWeight: "700",
     marginBottom: Layout.spacingSm,
   },
 
   coachDescription: {
-    color: Colors.textSecondary,
+    color: Colors.secondaryText,
     fontSize: 14,
     lineHeight: 20,
     marginBottom: Layout.spacingMd,
@@ -159,7 +159,7 @@ export const createHomeStyles = (Colors: ThemeColors) =>
   },
 
   quickActionText: {
-    color: Colors.textPrimary,
+    color: Colors.primaryText,
     fontWeight: "600",
   },
 
@@ -190,19 +190,19 @@ export const createHomeStyles = (Colors: ThemeColors) =>
   },
 
   activityWorkout: {
-    color: Colors.textPrimary,
+    color: Colors.primaryText,
     fontSize: 16,
     fontWeight: "600",
   },
 
   activityDate: {
-    color: Colors.textSecondary,
+    color: Colors.secondaryText,
     fontSize: 13,
     marginTop: Layout.spacingXs,
   },
 
   activityArrow: {
-    color: Colors.textSecondary,
+    color: Colors.secondaryText,
     fontSize: 28,
   },
 
@@ -236,7 +236,7 @@ export const createHomeStyles = (Colors: ThemeColors) =>
   },
 
   navText: {
-    color: Colors.textSecondary,
+    color: Colors.secondaryText,
     fontSize: 11,
   },
 

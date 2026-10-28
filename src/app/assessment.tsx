@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 
 // All of the imports
+import { useTheme } from "@/components/theme/GetTheme";
 import { useLoginStyles } from "@/components/theme/loginThemes";
 import HeightInput from "@/components/unitLocalization/HeightInput";
 import { updateSettingsUnits } from "@/db/settings";
@@ -18,12 +19,12 @@ import PrimaryButton from "../components/buttons/PrimaryButton";
 import DatePicker from "../components/forms/DatePicker";
 import FormInput from "../components/forms/FormInput";
 import ModalDropdown from "../components/forms/ModalDropdown";
-import { Colors } from "../constants/Colors";
 
 // --------------------------------------------------------------------------
 
 // Removed the values and form validation just moves to home screen
 export default function AssessmentScreen() {
+    const { colors: Colors } = useTheme();
     const styles = useLoginStyles(); // shared styles from GlobalStyles.ts
     
     const [cloudUserId, setCloudUserId] = useState(105); // PLACEHOLDER ID. Should come from cloud first time

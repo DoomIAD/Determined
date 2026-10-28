@@ -3,6 +3,7 @@
 import { router } from "expo-router";
 
 import { useTheme } from "@/components/theme/GetTheme";
+
 import { getGoalWeight, getUserId, updateGoalWeight } from "@/db/userAttributes";
 import { getMostRecentWeight, getWeightHistory, setWeight, type WeightEntry } from "@/db/weight_entries";
 import {

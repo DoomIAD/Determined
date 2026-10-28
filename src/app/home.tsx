@@ -12,13 +12,17 @@ import {
 // Shared color and layout constants keep the UI consistent
 // across the entire application.
 
+import { useTheme } from "@/components/theme/GetTheme";
 import { useHomeStyles } from "@/components/theme/homeThemes";
 import { useUser } from "../context/UserContext";
+
 
 // --------------------------------------------------------------------------
 
 // HomeScreen is the main dashboard users see after completing onboarding.
 export default function HomeScreen() {
+  const { colors: Colors } = useTheme();
+
   const styles = useHomeStyles(); // shared styles from GlobalStyles.ts
   
   // Get the account returned by the login endpoint.

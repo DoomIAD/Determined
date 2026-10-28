@@ -1,3 +1,10 @@
+// Must import to use properly
+/*
+import { useTheme } from "@/components/theme/GetTheme";
+
+const { colors: Colors } = useTheme();
+*/
+
 export type ThemeColors = {
   primaryText: string;
   secondaryText: string;
