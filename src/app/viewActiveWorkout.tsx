@@ -18,7 +18,7 @@ import {
 } from "react-native";
 import FormInput from "../components/forms/FormInput";
 
-import { useWorkoutStyles } from "@/components/theme/workoutThemes";
+import { useDetailedWorkoutStyles } from "@/components/theme/detailedworkoutThemes";
 import {
     deleteWorkout,
     getExercisesForWorkout,
@@ -53,7 +53,7 @@ interface WorkoutSetItem {
 }
 
 export default function viewActiveWworkouts() {
-  const styles=useWorkoutStyles()
+  const styles=useDetailedWorkoutStyles()
   // go back to previous page
   const handleBacktrack = () => {
     if (router.canGoBack()) {

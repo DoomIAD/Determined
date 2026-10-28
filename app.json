@@ -20,7 +20,9 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.anonymous.fitnessapp",
-      "permissions": ["android.permission.SCHEDULE_EXACT_ALARM"]
+      "permissions": [
+        "android.permission.SCHEDULE_EXACT_ALARM"
+      ]
     },
     "web": {
       "output": "single",
@@ -43,11 +45,10 @@
       [
         "expo-notifications",
         {
-          //"icon": "./assets/images/notification-icon.png",
-          "color": "#208AEF",
-          //"sounds": ["./assets/sounds/notification-sound.wav"]
+          "color": "#208AEF"
         }
-      ]
+      ],
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true,
