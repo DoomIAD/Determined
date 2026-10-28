@@ -18,7 +18,7 @@ export const createHistoryStyles = (Colors: ThemeColors) =>
     paddingHorizontal: Layout.screenPadding,
   },
   description: {
-    color: Colors.textSecondary,
+    color: Colors.secondaryText,
     fontSize: 16,
     textAlign: "center",
     marginBottom: Layout.spacingLg,
@@ -57,12 +57,12 @@ export const createHistoryStyles = (Colors: ThemeColors) =>
   },
 
   greeting: {
-    color: Colors.textSecondary,
+    color: Colors.secondaryText,
     fontSize: 14,
   },
 
   title: {
-    color: Colors.textPrimary,
+    color: Colors.primaryText,
     fontSize: 32,
     fontWeight: "700",
   },
@@ -71,7 +71,7 @@ export const createHistoryStyles = (Colors: ThemeColors) =>
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: Colors.primaryLight,
+    backgroundColor: Colors.primary,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -87,7 +87,7 @@ export const createHistoryStyles = (Colors: ThemeColors) =>
   },
 
   sectionTitle: {
-    color: Colors.textPrimary,
+    color: Colors.primaryText,
     fontSize: 18,
     fontWeight: "700",
     marginBottom: Layout.spacingMd,
@@ -102,14 +102,14 @@ export const createHistoryStyles = (Colors: ThemeColors) =>
   },
 
   workoutName: {
-    color: Colors.textPrimary,
+    color: Colors.primaryText,
     fontSize: 20,
     fontWeight: "700",
     marginBottom: Layout.spacingMd,
   },
 
   exerciseText: {
-    color: Colors.textSecondary,
+    color: Colors.secondaryText,
     fontSize: 15,
     marginBottom: Layout.spacingSm,
   },
@@ -125,7 +125,7 @@ export const createHistoryStyles = (Colors: ThemeColors) =>
   },
 
   primaryActionText: {
-    color: "#FFFFFF",
+    color: Colors.primaryText,
     fontSize: 16,
     fontWeight: "600",
   },
@@ -145,7 +145,7 @@ export const createHistoryStyles = (Colors: ThemeColors) =>
   },
 
   activityWorkout: {
-    color: Colors.textPrimary,
+    color: Colors.primaryText,
     fontSize: 16,
     fontWeight: "600",
   },
@@ -156,13 +156,13 @@ export const createHistoryStyles = (Colors: ThemeColors) =>
     fontWeight: "600",
   },
   activityDate: {
-    color: Colors.textSecondary,
+    color: Colors.secondaryText,
     fontSize: 13,
     marginTop: Layout.spacingXs,
   },
 
   activityArrow: {
-    color: Colors.textSecondary,
+    color: Colors.secondaryText,
     fontSize: 28,
   },
 
@@ -197,7 +197,7 @@ export const createHistoryStyles = (Colors: ThemeColors) =>
   },
 
   navText: {
-    color: Colors.textSecondary,
+    color: Colors.secondaryText,
     fontSize: 11,
   },
 
@@ -233,7 +233,7 @@ export const createHistoryStyles = (Colors: ThemeColors) =>
   },
   graphSubtitle: {
     fontSize: 14,
-    color: Colors.secondary,
+    color: Colors.secondaryText,
     marginTop: 2,
   },
 // Wrapper used to position chart overlays and measure available width.
@@ -260,7 +260,7 @@ export const createHistoryStyles = (Colors: ThemeColors) =>
   goalWidgetLabel: {
     fontSize: 10,
     fontWeight: "500",
-    color: Colors.secondary,
+    color: Colors.secondaryText,
     textTransform: "uppercase",
   },
   goalWidgetValue: {
@@ -272,7 +272,7 @@ export const createHistoryStyles = (Colors: ThemeColors) =>
   chartPointerContainer: {
     height: 35,
     width: 80,
-    backgroundColor: "#1F2937",
+    backgroundColor: Colors.surface,
     borderRadius: 6,
     justifyContent: "center",
     alignItems: "center",
@@ -291,7 +291,7 @@ export const createHistoryStyles = (Colors: ThemeColors) =>
 // Individual summary-card styling.
   dataCard: {
     borderWidth: 1,
-    borderColor: "#e5e7eb",
+    borderColor: Colors.border,
     borderRadius: 10,
     padding: 5,
     paddingTop: 10,
@@ -301,7 +301,7 @@ export const createHistoryStyles = (Colors: ThemeColors) =>
   },
   dataCardTitle: {
     fontSize: 14,
-    color: Colors.secondary,
+    color: Colors.secondaryText,
     marginTop: 2,
   },
   dataCardSubtitle: {
@@ -317,7 +317,7 @@ export const createHistoryStyles = (Colors: ThemeColors) =>
   listTitle: {
     fontSize: 20,
     fontWeight: "700",
-    color: Colors.textPrimary,
+    color: Colors.primaryText,
   },
 
   // list show more btn
@@ -342,7 +342,7 @@ export const createHistoryStyles = (Colors: ThemeColors) =>
   },
   modalView: {
     margin: 20,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: Colors.surface,
     borderRadius: 16,
     padding: 18,
     alignItems: "center",
@@ -370,7 +370,7 @@ export const createHistoryStyles = (Colors: ThemeColors) =>
     fontSize: 18,
     fontWeight: "600",
     marginBottom: 16,
-    color: Colors.textPrimary,
+    color: Colors.primaryText,
   },
   inputContainer: {
     width: "100%",
@@ -389,13 +389,13 @@ export const createHistoryStyles = (Colors: ThemeColors) =>
     marginBottom: 10,
   },
   modalTitleText: {
-    color: Colors.textPrimary,
+    color: Colors.primaryText,
     fontSize: wp("5%"),
     fontWeight: "700",
     marginBottom: 10,
   },
   modalExerciseText: {
-    color: Colors.textPrimary,
+    color: Colors.primaryText,
     fontSize: wp("3%"),
     marginBottom: 5,
   },
@@ -413,7 +413,7 @@ export const createHistoryStyles = (Colors: ThemeColors) =>
     top: -20,
     right: 0,
     zIndex: 10,
-    backgroundColor: Colors.primaryLight,
+    backgroundColor: Colors.primaryContainer,
     borderRadius: 12,
     paddingHorizontal: 5,
     paddingVertical: 4,
@@ -423,13 +423,13 @@ export const createHistoryStyles = (Colors: ThemeColors) =>
     marginTop: 5,
   },
   modalExerciseDescription: {
-    color: Colors.textPrimary,
+    color: Colors.primaryText,
     fontSize: wp("3%"),
     marginBottom: 15,
   },
   boldText: {
     fontWeight: "700",
-    color: Colors.textPrimary,
+    color: Colors.primaryText,
   },
   exerciseImg: {
     width: 300,

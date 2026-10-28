@@ -2,6 +2,7 @@
 // Expo Router handles navigation between application screens.
 import { router } from "expo-router";
 
+import { useTheme } from "@/components/theme/GetTheme";
 import { getGoalWeight, getUserId, updateGoalWeight } from "@/db/userAttributes";
 import { getMostRecentWeight, getWeightHistory, setWeight, type WeightEntry } from "@/db/weight_entries";
 import {
@@ -29,7 +30,6 @@ import {
     View
 } from "react-native";
 import FormInput from "../components/forms/FormInput";
-import { Colors } from "../constants/Colors";
 
 import { useHistoryStyles } from "@/components/theme/historyThemes";
 import useWeightUnits from "@/components/unitLocalization/useWeightUnits";
@@ -39,6 +39,7 @@ import { LineChart } from "react-native-gifted-charts";
 // --------------------------------------------------------------------------
 
 export default function HistoryScreen() {
+  const { colors: Colors } = useTheme();
   const styles = useHistoryStyles(); // shared styles from GlobalStyles.ts
   
   // Navigate to the workout section.
