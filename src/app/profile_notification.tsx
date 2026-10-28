@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 
 // All of the imports
+import { useTheme } from "@/components/theme/GetTheme";
 import { useProfileStyles } from "@/components/theme/profileThemes";
 import { getSettings, updateSettingsNotifications } from "@/db/settings";
 import { faCircleArrowLeft } from "@fortawesome/free-solid-svg-icons";
@@ -16,11 +17,11 @@ import {
     View
 } from "react-native";
 import PrimaryButton from "../components/buttons/PrimaryButton";
-import { Colors } from "../constants/Colors";
 
 // --------------------------------------------------------------------------
 
 export default function NotificationScreen() {
+    const { colors: Colors } = useTheme();
     const styles = useProfileStyles(); // shared styles from GlobalStyles.ts
     
     const [workoutReminder, setWorkoutReminder] = useState(false);
@@ -104,8 +105,8 @@ export default function NotificationScreen() {
                         <Switch
                             value={workoutReminder}
                             onValueChange={setWorkoutReminder}
-                            trackColor={{ false: Colors.primaryLight, true: Colors.primaryLight2 }}
-                            thumbColor={workoutReminder ? Colors.primary : Colors.primaryLight3}
+                            trackColor={{ false: Colors.switchOff, true: Colors.switchOn }}
+                            thumbColor={workoutReminder ? Colors.primary : Colors.border}
                             ios_backgroundColor="#3e3e3e"
                         />
                     </View>
@@ -118,8 +119,8 @@ export default function NotificationScreen() {
                         <Switch
                             value={weightReminder}
                             onValueChange={setWeightReminder}
-                            trackColor={{ false: Colors.primaryLight, true: Colors.primaryLight2 }}
-                            thumbColor={weightReminder ? Colors.primary : Colors.primaryLight3}
+                            trackColor={{ false: Colors.switchOff, true: Colors.switchOn }}
+                            thumbColor={weightReminder ? Colors.primary : Colors.border}
                             ios_backgroundColor="#3e3e3e"
                         />
                     </View>
@@ -132,8 +133,8 @@ export default function NotificationScreen() {
                         <Switch
                             value={aiAdvice}
                             onValueChange={setAiAdvice}
-                            trackColor={{ false: Colors.primaryLight, true: Colors.primaryLight2 }}
-                            thumbColor={aiAdvice ? Colors.primary : Colors.primaryLight3}
+                            trackColor={{ false: Colors.switchOff, true: Colors.switchOn }}
+                            thumbColor={aiAdvice ? Colors.primary : Colors.border}
                             ios_backgroundColor="#3e3e3e"
                         />
                     </View>

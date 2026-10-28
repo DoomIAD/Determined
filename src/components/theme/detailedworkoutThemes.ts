@@ -128,7 +128,7 @@ export const createDetailedWorkoutStyles = (Colors: ThemeColors) =>
   percentileWidgetValue: {
     fontSize: 13,
     fontWeight: "700",
-    color: Colors.primary,
+    color: Colors.primaryText,
   },
 
   messageContainer: {

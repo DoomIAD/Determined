@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 
 // Basic React Native components used to build and style the screen.
+import { useTheme } from "@/components/theme/GetTheme";
 import {
     KeyboardAvoidingView,
     Platform,
@@ -23,6 +24,7 @@ import { register } from "../api/auth";
 
 export default function RegisterScreen() {
   const styles = useLoginStyles(); // shared styles from GlobalStyles.ts
+  const { colors: Colors } = useTheme();
 
 
   // Store each field entered by the user.

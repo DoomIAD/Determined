@@ -1,5 +1,6 @@
+import { useTheme } from "@/components/theme/GetTheme";
 import DateTimePicker from "@react-native-community/datetimepicker";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
     Modal,
     Platform,
@@ -18,6 +19,8 @@ export default function DatePicker({
     value,
     onDateChange,
 }: DatePickerProps) {
+    const { colors: Colors } = useTheme();
+    const styles = useMemo(() => createStyles(Colors), [Colors]);
     const [showPicker, setShowPicker] = useState(false);
 
     // uses parent to store states
@@ -91,38 +94,42 @@ export default function DatePicker({
     );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Colors: any) =>
+  StyleSheet.create({
     dateButton: {
-        borderWidth: 1,
-        borderRadius: 8,
-        padding: 15,
+      borderColor: Colors.border,
+      borderWidth: 1,
+      borderRadius: 8,
+      padding: 15,
     },
 
     dateText: {
-        fontSize: 16,
+      color: Colors.primaryText,
+      fontSize: 16,
     },
 
     modalOverlay: {
-        flex: 1,
-        justifyContent: "center",
-        alignItems: "center",
-        backgroundColor: "rgba(0, 0, 0, 0.5)",
+      flex: 1,
+      justifyContent: "center",
+      alignItems: "center",
+      backgroundColor: "rgba(0, 0, 0, 0.5)",
     },
 
     modalContainer: {
-        backgroundColor: "white",
-        borderRadius: 10,
-        padding: 20,
+      backgroundColor: Colors.surface,
+      borderRadius: 10,
+      padding: 20,
     },
 
     doneButton: {
-        padding: 12,
-        alignItems: "center",
+      padding: 12,
+      alignItems: "center",
     },
 
     doneText: {
-        fontSize: 16,
-        fontWeight: "600",
+      fontSize: 16,
+      fontWeight: "600",
+      color: Colors.primaryText, 
     },
-});
+  });
 

@@ -97,8 +97,8 @@ function ExerciseCard({ sets }: ExerciseCardProps) {
               height={hp("15%")}
               yAxisOffset={yAxis.min}
               maxValue={yAxis.max - yAxis.min}
-              yAxisColor={Colors.secondaryText}
-              xAxisColor={Colors.secondaryText}
+              yAxisColor={Colors.border}
+              xAxisColor={Colors.border}
               xAxisLabelTextStyle={{
                 color: Colors.secondaryText,
                 fontSize: 10,
@@ -107,6 +107,10 @@ function ExerciseCard({ sets }: ExerciseCardProps) {
               color={Colors.primary}
               dataPointsColor={Colors.primary}
               dataPointsRadius={2}
+
+              yAxisTextStyle={{color: Colors.secondaryText,}}
+
+
             />
           ) : (
             <Text style={styles.emptyChartText}>

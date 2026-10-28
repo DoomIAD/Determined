@@ -206,7 +206,7 @@ export const createHomeStyles = (Colors: ThemeColors) =>
     fontSize: 28,
   },
 
-  // Fixed navigation bar displayed at the bottom of the screen.
+  // Bottom navigation.
   bottomNavigation: {
     position: "absolute",
     bottom: 0,
@@ -233,6 +233,7 @@ export const createHomeStyles = (Colors: ThemeColors) =>
   navIcon: {
     fontSize: 20,
     marginBottom: 4,
+    color: Colors.primaryText,
   },
 
   navText: {
@@ -240,8 +241,6 @@ export const createHomeStyles = (Colors: ThemeColors) =>
     fontSize: 11,
   },
 
-  // Active navigation styling makes it clear
-  // that the user is currently on Home.
   activeNavIcon: {
     color: Colors.primary,
     fontSize: 24,

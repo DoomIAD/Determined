@@ -8,6 +8,7 @@ const { colors: Colors } = useTheme();
 export type ThemeColors = {
   primaryText: string;
   secondaryText: string;
+  tertiaryText: string;
 
   primary: string;
   primaryContainer: string;
@@ -23,15 +24,19 @@ export type ThemeColors = {
   // colors for chat page
   textInput: string;
   userMessage: string;
+  coachMessage: string;
   textSubtitle: string;
 
   shadow: string;
   card: string;
+  switchOn: string;
+  switchOff: string;
 };
 
 export const lightColors: ThemeColors = {
   primaryText: "#1F1635",
   secondaryText: "#6B6478",
+  tertiaryText: "#46366e",
 
   primary: "#6D28D9",
   primaryContainer: "#EDE9FE",
@@ -50,15 +55,19 @@ export const lightColors: ThemeColors = {
   // colors for chat page
   textInput: "#F3F4F6",
   userMessage: "#ae8be6",
+  coachMessage: "#725a99",
   textSubtitle: "#6B6478",
 
   shadow: "#243B59",
   card: "#d1bef0",
+  switchOn: "#9269d4",
+  switchOff: "#ad9cc9",
 };
 
 export const darkColors: ThemeColors = {
   primaryText: "#F7F2FF",
   secondaryText: "#C4BBD3",
+  tertiaryText: "rgb(182, 170, 201)",
 
   primary: "#B69CFF",
   primaryContainer: "#382568",
@@ -77,10 +86,13 @@ export const darkColors: ThemeColors = {
   // colors for chat page
   textInput: "#382568",
   userMessage: "#ae8be6",
+  coachMessage: "#d2bdf3",
   textSubtitle: "#C4BBD3",
 
   shadow: "#201620",
   card: "#28242e",
+  switchOn: "#7664a7",
+  switchOff: "#2a233b",
 };
 
 export const Colors = lightColors;

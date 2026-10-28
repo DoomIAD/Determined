@@ -224,10 +224,33 @@ export default function HistoryScreen() {
       setExerciseProgression([]);
   };
 
-  // Uses SQL table data now instead of placeholders to cycle through weight data
-  const weightData = weightHistory.map((entry) => ({
+  // Formats the date label into simple mm/dd
+  const formatDateLabel = (raw: string) => {
+    const [, month, day] = raw.split(/[T ]/)[0].split("-");
+    if (!month || !day) return raw;
+    return `${Number(month)}/${Number(day)}`;
+  };
+
+  // Choose how many labes (I like 7)
+  const labelStep = Math.max(1, Math.ceil(weightHistory.length / 7));
+
+  const weightData = weightHistory.map((entry, index) => ({
     value: fromKg(entry.weightKg),
     date: entry.recordedAt,
+    // the X axis date labels
+    labelComponent:
+      index % labelStep === 0
+        ? () => (
+            <View style={{ width: 44, marginLeft: -14, alignItems: "center" }}>
+              <Text
+                numberOfLines={1}
+                style={{ color: Colors.secondaryText, fontSize: 12 }}
+              >
+                {formatDateLabel(entry.recordedAt)}
+              </Text>
+            </View>
+          )
+        : undefined,
   }));
 
   // Reduce progression records to one maximum-weight point per workout.
@@ -254,16 +277,20 @@ export default function HistoryScreen() {
 
 
   // Find the minimum/maximum recorded value and then sets a min/max for the y_axis
-  const getYAxisBounds = (values: number[]) => {
+  const getYAxisBounds = (values: number[], sections = 5, padding = 2) => {
     if (values.length === 0) {
-      return { min: 0, max: 10 };
+      return { min: 0, max: sections * 2 };
     }
 
-    const min = Math.min(...values);
-    const max = Math.max(...values);
+    const min = Math.max(0, Math.floor(Math.min(...values)) - padding);
+    const rawMax = Math.ceil(Math.max(...values)) + padding;
+
+    // Whole-number step size that covers the full range
+    const step = Math.max(1, Math.ceil((rawMax - min) / sections));
+
     return {
-      min: min - 2,
-      max: max + 2,
+      min,
+      max: min + step * sections,
     };
   };
 
@@ -487,9 +514,16 @@ export default function HistoryScreen() {
                 yAxisOffset={weightYAxis.min}
                 maxValue={weightYAxis.max - weightYAxis.min}
                 noOfSections={5}
+                formatYLabel={(label: string) => String(Math.round(Number(label)))}
                 color={Colors.primary}
                 dataPointsColor={Colors.primary}
                 dataPointsRadius={2}
+
+                xAxisLabelTextStyle={{color: Colors.secondaryText,}}
+                yAxisTextStyle={{color: Colors.secondaryText,}}
+                xAxisColor={Colors.border}
+                yAxisColor={Colors.border}
+
                 customDataPoint={() => (
                   <View
                     style={{
@@ -498,7 +532,7 @@ export default function HistoryScreen() {
                       borderRadius: 4,
                       backgroundColor: Colors.primary,
                       borderWidth: 2,
-                      borderColor: "white",
+                      borderColor: Colors.background,
                     }}
                   />
                 )}
@@ -531,7 +565,7 @@ export default function HistoryScreen() {
             <View style={styles.dataCard}>
               <View>
                 <Text style={styles.dataCardTitle}>
-                  <FontAwesomeIcon icon={faDumbbell} /> Workouts
+                  <FontAwesomeIcon icon={faDumbbell} color={Colors.primaryText}/> Workouts
                 </Text>
               </View>
               <Text style={styles.dataCardSubtitle}>{workoutCount}</Text>
@@ -540,7 +574,7 @@ export default function HistoryScreen() {
             <View style={styles.dataCard}>
               <View>
                 <Text style={styles.dataCardTitle}>
-                  <FontAwesomeIcon icon={faCalendar} /> Active Days
+                  <FontAwesomeIcon icon={faCalendar} color={Colors.primaryText}/> Active Days
                 </Text>
               </View>
               <Text style={styles.dataCardSubtitle}>{daysActiveInWeek}/7</Text>

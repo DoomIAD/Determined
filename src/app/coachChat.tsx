@@ -104,7 +104,7 @@ export default function coachChat() {
         <TextInput
           style={styles.textInput}
           placeholder="Ask Coach..."
-          placeholderTextColor="#9CA3AF"
+          placeholderTextColor={Colors.textSubtitle}
           value={msgBoxInput}
           // value={"A"}
           onChangeText={(text) => {

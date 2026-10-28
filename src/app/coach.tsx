@@ -144,7 +144,7 @@ export default function CoachScreen() {
           <Text style={styles.sectionTitle}>Quick Actions</Text>
           <TextInput style={styles.exerciseInput} 
             placeholder="Exercise name (e.g., Squat)"
-            placeholderTextColor={Colors.textSecondary}
+            placeholderTextColor={Colors.secondaryText}
             value={exerciseName}
             onChangeText={setExerciseName}
             editable={!isAnalyzing}
@@ -161,6 +161,7 @@ export default function CoachScreen() {
               <FontAwesomeIcon
                 icon={faMessage}
                 style={styles.quickActionIcon}
+                color={Colors.primaryText}
               />
               <Text style={styles.quickActionText}>Open Chat</Text>
             </Pressable>
@@ -177,6 +178,7 @@ export default function CoachScreen() {
               <FontAwesomeIcon
                 icon={faCameraRetro}
                 style={styles.quickActionIcon}
+                color={Colors.primaryText}
               />
               <Text style={styles.quickActionText}>Upload Video</Text>
             </Pressable>

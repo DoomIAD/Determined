@@ -88,7 +88,7 @@ export const createCoachStyles = (Colors: ThemeColors) =>
     fontWeight: "600",
   },
 
-  // Fixed navigation bar displayed at the bottom of the screen.
+  // Bottom navigation.
   bottomNavigation: {
     position: "absolute",
     bottom: 0,
@@ -115,6 +115,7 @@ export const createCoachStyles = (Colors: ThemeColors) =>
   navIcon: {
     fontSize: 20,
     marginBottom: 4,
+    color: Colors.primaryText,
   },
 
   navText: {
@@ -122,8 +123,6 @@ export const createCoachStyles = (Colors: ThemeColors) =>
     fontSize: 11,
   },
 
-  // Active navigation styling makes it clear
-  // that the user is currently on Home.
   activeNavIcon: {
     color: Colors.primary,
     fontSize: 24,
@@ -252,12 +251,15 @@ container: {
     padding: 10,
   },
   userMessages: {
+    color: Colors.primaryText,
     alignSelf: "flex-end",
     borderRadius: Layout.borderRadiusLg,
     backgroundColor: Colors.userMessage,
   },
   coachMessages: {
+    color: Colors.primaryText,
     borderRadius: Layout.borderRadiusLg,
+    backgroundColor: Colors.coachMessage,
   },
 
   textInput: {

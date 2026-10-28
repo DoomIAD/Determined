@@ -166,8 +166,7 @@ export const createHistoryStyles = (Colors: ThemeColors) =>
     fontSize: 28,
   },
 
-// Bottom navigation remains fixed while the main content scrolls.
-  // Fixed navigation bar displayed at the bottom of the screen.
+/// Bottom navigation.
   bottomNavigation: {
     position: "absolute",
     bottom: 0,
@@ -194,6 +193,7 @@ export const createHistoryStyles = (Colors: ThemeColors) =>
   navIcon: {
     fontSize: 20,
     marginBottom: 4,
+    color: Colors.primaryText,
   },
 
   navText: {
@@ -201,9 +201,6 @@ export const createHistoryStyles = (Colors: ThemeColors) =>
     fontSize: 11,
   },
 
-// Styling for the currently selected History navigation item.
-  // Active navigation styling makes it clear
-  // that the user is currently on Home.
   activeNavIcon: {
     color: Colors.primary,
     fontSize: 24,
@@ -373,6 +370,7 @@ export const createHistoryStyles = (Colors: ThemeColors) =>
     color: Colors.primaryText,
   },
   inputContainer: {
+    color: Colors.surface,
     width: "100%",
     marginBottom: 16,
   },
