@@ -9,16 +9,16 @@ import {
 import { StatusBar } from "expo-status-bar";
 
 import {
-    cancelAllNotifications,
     refreshNotifications,
-    setupNotifications,
+    setupNotifications
 } from "@/components/notis/notifications";
 import { syncWorkoutReminders } from "@/components/notis/workoutReminder";
 import { ThemeProvider, useTheme } from "@/components/theme/GetTheme";
 import { UserProvider } from "@/context/UserContext";
+import { setUserId } from "@/db/userAttributes";
 import { useEffect } from "react";
 import { AppState } from "react-native";
-import { initializeDatabase, populateDatabase, resetDatabase } from "../db/schema";
+import { initializeDatabase } from "../db/schema";
 
 // Lives inside ThemeProvider so it can read the current theme
 function ThemedStack() {
@@ -56,10 +56,11 @@ export default function RootLayout() {
     // Had to change to await because they were happening out of order
     async function initializeApp() {
       await setupNotifications();
-      await cancelAllNotifications(); // dev only: remove along with the DB reset
-      await resetDatabase();
+      //await cancelAllNotifications();
+      //await resetDatabase();
       await initializeDatabase();
-      await populateDatabase();
+      await setUserId(1);
+      //await populateDatabase();
       await syncWorkoutReminders()
       await refreshNotifications();
       ready = true;
