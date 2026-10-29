@@ -238,7 +238,7 @@ export default function CreateWorkoutScreen() {
         iconId,
       });
 
-      router.back();
+      router.push("/workouts");
     } catch (error) {
       console.error("Failed to create workout:", error);
       setIsSaving(false);

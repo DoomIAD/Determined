@@ -467,12 +467,6 @@ export default function HistoryScreen() {
             <Text style={styles.title}>Analytics</Text>
             <Text style={styles.greeting}>Your fitness & progress log</Text>
           </View>
-
-          {/* Temporary profile shortcut.
-              This can later be replaced with an avatar or profile image. */}
-          <Pressable style={styles.profileButton} onPress={handleProfile}>
-            <Text style={styles.profileButtonText}>👤</Text>
-          </Pressable>
         </View>
 
         {/* Charts */}
@@ -674,28 +668,48 @@ export default function HistoryScreen() {
 
       <View style={styles.bottomNavigation}>
         <Pressable style={styles.navItem} onPress={handlesHome}>
-          <Text style={styles.navIcon}>⌂</Text>
+          <Image
+          source={require('@/assets/images/house.png')}
+          style={styles.navIcon}
+          resizeMode="contain"
+          />
           <Text style={styles.navText}>Home</Text>
         </Pressable>
 
         <Pressable style={styles.navItem} onPress={handleWorkouts}>
-          <Text style={styles.navIcon}>🏋️</Text>
+          <Image
+          source={require('@/assets/images/dumbbell.png')}
+          style={styles.navIcon}
+          resizeMode="contain"
+          />
           <Text style={styles.navText}>Workouts</Text>
         </Pressable>
 
         <Pressable style={styles.navItem} onPress={handleCoach}>
-          <Text style={styles.navIcon}>✨</Text>
+          <Image
+          source={require('@/assets/images/sparkles.png')}
+          style={styles.navIcon}
+          resizeMode="contain"
+          />
           <Text style={styles.navText}>Coach</Text>
         </Pressable>
 
         {/* History is the currently active screen. */}
         <Pressable style={styles.navItem}>
-          <Text style={styles.activeNavIcon}>📊</Text>
+          <Image
+          source={require('@/assets/images/chart.png')}
+          style={styles.activeNavIcon}
+          resizeMode="contain"
+          />
           <Text style={styles.activeNavText}>History</Text>
         </Pressable>
 
         <Pressable style={styles.navItem} onPress={handleProfile}>
-          <Text style={styles.navIcon}>👤</Text>
+          <Image
+          source={require('@/assets/images/user.png')}
+          style={styles.navIcon}
+          resizeMode="contain"
+          />
           <Text style={styles.navText}>Profile</Text>
         </Pressable>
       </View>

@@ -202,7 +202,7 @@ export const createHistoryStyles = (Colors: ThemeColors) =>
   },
 
   activeNavIcon: {
-    color: Colors.primary,
+    tintColor: Colors.primary,
     fontSize: 24,
     marginBottom: 2,
   },

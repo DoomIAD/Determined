@@ -7,9 +7,14 @@ import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { Button, Icon } from "@rneui/themed"; // New button lets Icons be used
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { Alert, Pressable, Text, View } from "react-native";
+import {
+    Alert,
+    Image,
+    Pressable,
+    Text,
+    View
+} from "react-native";
 import ModalDropdown from "../components/forms/ModalDropdown2"; // uses a modified dropdown
-
 
 // --------------------------------------------------------------------------
 
@@ -89,16 +94,9 @@ export default function ProfileScreen() {
 
   // Navigation bar functions
   // Navigate to the home page.
-  const handleHome = async () => {
+  const handlesHome = async () => {
     await handleSave();
     router.push("/home");
-  };
-
-
-  // Navigate to workout history and progress.
-  const handleHistory = async () => {
-    await handleSave();
-    router.push("/history");
   };
 
   // Navigate to the workout screen.
@@ -111,6 +109,16 @@ export default function ProfileScreen() {
   const handleCoach = async () => {
     await handleSave();
     router.push("/coach");
+  };
+
+  // Navigate to the user profile screen.
+  const handleProfile = () => {
+    router.push("/profile");
+  };
+
+  // Navigate to the history screen.
+  const handleHistory = () => {
+    router.push("/history");
   };
   //------------------------------------------------------------
 
@@ -574,34 +582,53 @@ export default function ProfileScreen() {
           }
         }}
       />
-    {/* -------------------------------------------------------------- */}
+    {/* --------------------------------------------------------------------------- */}
       {/* Bottom Navigation */}
 
       <View style={styles.bottomNavigation}>
-        {/* Home is the currently active screen. */}
-
-        <Pressable style={styles.navItem} onPress={handleHome}>
-          <Text style={styles.navIcon}>⌂</Text>
+        <Pressable style={styles.navItem} onPress={handlesHome}>
+          <Image
+          source={require('@/assets/images/house.png')}
+          style={styles.navIcon}
+          resizeMode="contain"
+          />
           <Text style={styles.navText}>Home</Text>
         </Pressable>
 
         <Pressable style={styles.navItem} onPress={handleWorkouts}>
-          <Text style={styles.navIcon}>🏋️</Text>
+          <Image
+          source={require('@/assets/images/dumbbell.png')}
+          style={styles.navIcon}
+          resizeMode="contain"
+          />
           <Text style={styles.navText}>Workouts</Text>
         </Pressable>
 
         <Pressable style={styles.navItem} onPress={handleCoach}>
-          <Text style={styles.navIcon}>✨</Text>
+          <Image
+          source={require('@/assets/images/sparkles.png')}
+          style={styles.navIcon}
+          resizeMode="contain"
+          />
           <Text style={styles.navText}>Coach</Text>
         </Pressable>
 
+        {/* History is the currently active screen. */}
         <Pressable style={styles.navItem} onPress={handleHistory}>
-          <Text style={styles.navIcon}>📊</Text>
+          <Image
+          source={require('@/assets/images/chart.png')}
+          style={styles.navIcon}
+          resizeMode="contain"
+          />
           <Text style={styles.navText}>History</Text>
         </Pressable>
 
         <Pressable style={styles.navItem}>
-          <Text style={styles.activeNavIcon}>👤</Text>
+          <Image
+          source={require('@/assets/images/user.png')}
+          style={styles.activeNavIcon}
+          resizeMode="contain"
+          />
           <Text style={styles.activeNavText}>Profile</Text>
         </Pressable>
       </View>
