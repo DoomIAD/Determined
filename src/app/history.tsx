@@ -32,6 +32,7 @@ import {
 } from "react-native";
 import FormInput from "../components/forms/FormInput";
 
+import { markWeightLoggedToday } from "@/components/notis/weightNotification";
 import { useHistoryStyles } from "@/components/theme/historyThemes";
 import useWeightUnits from "@/components/unitLocalization/useWeightUnits";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
@@ -72,7 +73,7 @@ export default function HistoryScreen() {
   const [goalWeightError, setGoalWeightError] = useState("");
   const [currentWeight, setCurrentWeight] = useState<WeightEntry | null>(null);
   const [weightHistory, setWeightHistory] = useState<WeightEntry[]>([]);
-  const [placeholderWeight, setPlaceholderWeight] = useState<number>(154);
+  const [placeholderWeight, setPlaceholderWeight] = useState<number>(0);
 
   // workoutSet related variables for sql
   const [recentWorkouts, setRecentWorkouts] = useState<RecentWorkout[]>([]);
@@ -174,6 +175,7 @@ export default function HistoryScreen() {
     setWeightHistory(history);
     // Gets new most recent weight (the one just entered)
     const current = await getMostRecentWeight(userId);
+    await markWeightLoggedToday();
     setCurrentWeight(current);
     setWeightError("");
     setLogWeightModalVisible(false);

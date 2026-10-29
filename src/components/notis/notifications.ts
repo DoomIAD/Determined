@@ -141,6 +141,7 @@ async function getDb(): Promise<SQLiteDatabase> {
 }
 
 // Returns true if the app is allowed to show notifications
+export const WEIGHT_REMINDER_PREFIX = 'weight-reminder-';
 async function ensurePermission(): Promise<boolean> {
   const current = await Notifications.getPermissionsAsync();
   if (current.granted) return true;
@@ -328,6 +329,7 @@ async function reconcile(db: SQLiteDatabase): Promise<void> {
     }
   }
   for (const n of pending) {
+    if (n.identifier.startsWith(WEIGHT_REMINDER_PREFIX)) continue;
     if (!keep.has(n.identifier)) {
       await Notifications.cancelScheduledNotificationAsync(n.identifier);
     }

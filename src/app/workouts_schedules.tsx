@@ -13,6 +13,7 @@ import {
 } from "react-native";
 
 // Shared design constants used throughout the app.
+import { syncWorkoutReminders } from "@/components/notis/workoutReminder";
 import { useWorkoutStyles } from "@/components/theme/workoutThemes";
 import { createSchedule, deleteSchedule, getSchedules, updateActiveSchedule } from "@/db/workouts_schedules";
 import { faCircleArrowLeft } from "@fortawesome/free-solid-svg-icons";
@@ -124,6 +125,7 @@ export default function WorkoutsScreen() {
 
     // Update the database
     await updateActiveSchedule(scheduleID);
+    await syncWorkoutReminders()
   };
 
   // Schedule creation handlers

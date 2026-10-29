@@ -13,6 +13,7 @@ import {
     refreshNotifications,
     setupNotifications,
 } from "@/components/notis/notifications";
+import { syncWorkoutReminders } from "@/components/notis/workoutReminder";
 import { ThemeProvider, useTheme } from "@/components/theme/GetTheme";
 import { UserProvider } from "@/context/UserContext";
 import { useEffect } from "react";
@@ -59,6 +60,7 @@ export default function RootLayout() {
       await resetDatabase();
       await initializeDatabase();
       await populateDatabase();
+      await syncWorkoutReminders()
       await refreshNotifications();
       ready = true;
     }
