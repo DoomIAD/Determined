@@ -233,13 +233,54 @@ export default function HistoryScreen() {
     return `${Number(month)}/${Number(day)}`;
   };
 
-  // Choose how many labes (I like 7)
-  const labelStep = Math.max(1, Math.ceil(weightHistory.length / 7));
+  // "2026-10-14" -> local Date
+  const parseDate = (raw: string) => {
+    const [y, m, d] = raw.split(/[T ]/)[0].split("-").map(Number);
+    return new Date(y, m - 1, d);
+  };
 
-  const weightData = weightHistory.map((entry, index) => ({
-    value: fromKg(entry.weightKg),
-    date: entry.recordedAt,
-    // the X axis date labels
+  // One point per calendar day. Days with no entry are interpolated and flagged isReal: false.
+  const buildDailySeries = (history: WeightEntry[]) => {
+    const series: { value: number; date: Date; isReal: boolean }[] = [];
+
+    history.forEach((entry) => {
+      const date = parseDate(entry.recordedAt ?? "");
+      const value = fromKg(entry.weightKg);
+      const prev = series[series.length - 1];
+
+      if (prev) {
+        const gap = Math.round((date.getTime() - prev.date.getTime()) / 86400000);
+        for (let k = 1; k < gap; k++) {
+          series.push({
+            value: prev.value + ((value - prev.value) * k) / gap,
+            date: new Date(prev.date.getFullYear(), prev.date.getMonth(), prev.date.getDate() + k),
+            isReal: false,
+          });
+        }
+      }
+
+      series.push({ value, date, isReal: true });
+    });
+
+    return series;
+  };
+
+  // Only chart the last 30 days
+  const cutoff = new Date();
+  cutoff.setHours(0, 0, 0, 0);
+  cutoff.setDate(cutoff.getDate() - 30);
+
+  const recentHistory = weightHistory.filter(
+    (entry) => parseDate(entry.recordedAt ?? "") >= cutoff
+  );
+
+  const dailySeries = buildDailySeries(recentHistory);
+
+  const labelStep = Math.max(1, Math.ceil(dailySeries.length / 7));
+
+  const weightData = dailySeries.map((point, index) => ({
+    value: point.value,
+    isReal: point.isReal,
     labelComponent:
       index % labelStep === 0
         ? () => (
@@ -248,7 +289,7 @@ export default function HistoryScreen() {
                 numberOfLines={1}
                 style={{ color: Colors.secondaryText, fontSize: 12 }}
               >
-                {formatDateLabel(entry.recordedAt)}
+                {point.date.getMonth() + 1}/{point.date.getDate()}
               </Text>
             </View>
           )
@@ -520,18 +561,22 @@ export default function HistoryScreen() {
                 xAxisColor={Colors.border}
                 yAxisColor={Colors.border}
 
-                customDataPoint={() => (
-                  <View
-                    style={{
-                      width: 8,
-                      height: 8,
-                      borderRadius: 4,
-                      backgroundColor: Colors.primary,
-                      borderWidth: 2,
-                      borderColor: Colors.background,
-                    }}
-                  />
-                )}
+                customDataPoint={(item: any) =>
+                  item.isReal ? (
+                    <View
+                      style={{
+                        width: 8,
+                        height: 8,
+                        borderRadius: 4,
+                        backgroundColor: Colors.primary,
+                        borderWidth: 2,
+                        borderColor: Colors.background,
+                      }}
+                    />
+                  ) : (
+                    <View />
+                  )
+                }
                 pointerConfig={{
                   autoAdjustPointerLabelPosition: true,
                   pointerColor: Colors.primary,

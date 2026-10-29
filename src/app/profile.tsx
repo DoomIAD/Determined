@@ -2,8 +2,6 @@
 import { useTheme } from "@/components/theme/GetTheme";
 import { useProfileStyles } from "@/components/theme/profileThemes";
 import { getSettings, updateSettingsBasic } from "@/db/settings";
-import { faCircleArrowLeft } from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { Button, Icon } from "@rneui/themed"; // New button lets Icons be used
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
@@ -180,16 +178,6 @@ export default function ProfileScreen() {
 
       {/* Back button and title */}
       <View style={styles.titleBar}>
-        <Pressable
-          style={styles.backButton}
-          onPress={handleBack}
-        >
-          <FontAwesomeIcon
-            icon={faCircleArrowLeft}
-            style={styles.backIcon}
-            size={30}
-          />
-        </Pressable>
         <Text style={styles.title}>Settings</Text>
       </View>
 
