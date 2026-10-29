@@ -246,7 +246,7 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
   navIcon: {
     fontSize: 20,
     marginBottom: 4,
-    color: Colors.primaryText,
+    tintColor: Colors.primaryText,
   },
 
   navText: {

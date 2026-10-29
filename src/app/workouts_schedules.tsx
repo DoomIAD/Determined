@@ -21,10 +21,11 @@ import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { useEffect, useState } from "react";
 
+
 // --------------------------------------------------------------------------
 // WorkoutsScreen is the main landing page for workout management.
 export default function WorkoutsScreen() {
-  const Colors = useTheme();
+  const { colors: Colors } = useTheme();
   const styles = useWorkoutStyles();
   // Navigation bar functions
   // Navigate to the home page.

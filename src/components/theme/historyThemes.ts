@@ -117,7 +117,7 @@ export const createHistoryStyles = (Colors: ThemeColors) =>
 // Shared primary action-button styling.
   // Main workout action button.
   primaryAction: {
-    backgroundColor: Colors.primary,
+    backgroundColor: Colors.switchOn,
     borderRadius: Layout.borderRadiusMd,
     paddingVertical: 14,
     alignItems: "center",
@@ -193,7 +193,7 @@ export const createHistoryStyles = (Colors: ThemeColors) =>
   navIcon: {
     fontSize: 20,
     marginBottom: 4,
-    color: Colors.primaryText,
+    tintColor: Colors.primaryText,
   },
 
   navText: {
