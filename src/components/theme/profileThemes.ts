@@ -229,6 +229,7 @@ export const createProfileStyles = (Colors: ThemeColors) =>
         width: '100%',
     },
     categoryText: {
+        color: Colors.primaryText,
         paddingTop: 10,
         justifyContent: 'space-between',
         width: '100%',
