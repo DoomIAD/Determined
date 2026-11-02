@@ -36,6 +36,8 @@ import useWeightUnits from "@/components/unitLocalization/useWeightUnits";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { useEffect } from "react";
 import { LineChart } from "react-native-gifted-charts";
+import { useUser } from "../context/UserContext";
+
 // --------------------------------------------------------------------------
 
 export default function HistoryScreen() {
@@ -88,20 +90,25 @@ export default function HistoryScreen() {
 
   const { unit, fromKg, toKg } = useWeightUnits();
 
+  const { user } = useUser();
+
   //--------------------------------------------------------------------
   // Pulls values from DB and places into above
   useEffect(() => {
 // Retrieve all initial history, weight, workout, and activity data from the database.
       async function loadHistory() {
           // Gets user_id, unless none available
-          const userId = await getUserId();
-          if (userId === null) {
-              return;
-          }
+          // const userId = await getUserId();
+        const userId = user?.userId;
+        if (typeof userId !== "number") {
+          console.log("No valid user ID available yet.");
+          return;
+        }
 
           // Gets the goalWeight
           const goalWeight = await getGoalWeight();
           setWeightGoal(goalWeight);
+          console.log(goalWeight);
 
           // Load all recorded weights for the weight chart.
           const history = await getWeightHistory(userId);
@@ -225,7 +232,7 @@ export default function HistoryScreen() {
   // Uses SQL table data now instead of placeholders to cycle through weight data
   const weightData = weightHistory.map((entry) => ({
     value: fromKg(entry.weightKg),
-    date: entry.recordedAt,
+    date: entry.entryDate,
   }));
 
   // Reduce progression records to one maximum-weight point per workout.

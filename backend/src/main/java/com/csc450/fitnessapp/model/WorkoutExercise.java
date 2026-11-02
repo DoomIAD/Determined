@@ -57,6 +57,13 @@ public class WorkoutExercise {
     public void setId(WorkoutExerciseId id) {
         this.id = id;
     }
+    public Integer getWorkoutId() {
+        return workoutId != null ? workoutId : (workout != null ? workout.getWorkoutId() : null);
+    }
+
+    public Integer getExerciseId() {
+        return exerciseId != null ? exerciseId : (exercise != null ? exercise.getExerciseId() : null);
+    }
 
     public Workout getWorkout() {
         return workout;

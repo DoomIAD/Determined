@@ -31,13 +31,20 @@ interface WorkoutOptionsMenuProps {
   onEdit: (workoutId: number) => void;
   onDelete: (workoutId: number) => void;
 }
-interface ExerciseItem {
+export interface ExerciseItem {
   workout_id: number;
   exercise_id: number;
   name: string;
-  muscle_group: string | null;
+  force: string | null;
+  level: string | null;
+  mechanic: string | null;
   equipment: string | null;
+  category: string | null;
+  met_value: number | null;
+  primary_muscles: string[] | null;
+  secondary_muscles: string[] | null;
   instructions: string[] | null;
+  images: string[] | null;
   sort_order: number | null;
   sets_target: number | null;
   reps_target: number | null;
@@ -89,9 +96,9 @@ export default function viewActiveWworkouts() {
           getLoggedSetsForWorkout(numId),
         ]);
 
-        console.log("Fetched Workout Data:", workoutData);
+        // console.log("Fetched Workout Data:", workoutData);
         console.log("Fetched Connected Exercises:", exercisesData);
-        console.log("Fetched Logged Sets:", setsData);
+        // console.log("Fetched Logged Sets:", setsData);
         setMenuWorkoutId(Number(workoutId))
 
         setWorkout(workoutData);
