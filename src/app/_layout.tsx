@@ -9,13 +9,13 @@ import {
 import { StatusBar } from "expo-status-bar";
 
 import {
-    cancelAllNotifications,
     refreshNotifications,
-    setupNotifications,
+    setupNotifications
 } from "@/components/notis/notifications";
 import { syncWorkoutReminders } from "@/components/notis/workoutReminder";
 import { ThemeProvider, useTheme } from "@/components/theme/GetTheme";
 import { UserProvider } from "@/context/UserContext";
+import { setUserId } from "@/db/userAttributes";
 import { useEffect } from "react";
 import { AppState } from "react-native";
 import { initializeDatabase, populateDatabase, resetDatabase } from "../db/schema";
