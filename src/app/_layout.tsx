@@ -31,7 +31,7 @@ function ThemedStack() {
       ...(isDark ? DarkTheme : DefaultTheme).colors,
       background: colors.background,
       card: colors.background,
-      text: colors.textPrimary,
+      text: colors.primaryText,
       border: colors.border,
       primary: colors.primary,
     },
@@ -61,7 +61,7 @@ export default function RootLayout() {
       // await logDatabaseColumns()
       // await populateDatabase();
       await setupNotifications();
-      await cancelAllNotifications(); // dev only: remove along with the DB reset
+      // await cancelAllNotifications(); // dev only: remove along with the DB reset
       await syncWorkoutReminders()
       await refreshNotifications();
       ready = true;

@@ -197,3 +197,44 @@ export async function clearLocalUserData() {
         await db.execAsync(`PRAGMA foreign_keys = ON;`);
     }
 }
+
+
+export async function logDatabaseColumns() {
+    try {
+        const db = await dbPromise;
+        console.log("=========================================");
+        console.log("🔍 LOCAL DATABASE SCHEMA & COLUMNS");
+        console.log("=========================================");
+
+        // 1. Get all user tables
+        const tables: any = await db.getAllAsync(
+            `SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%';`
+        );
+
+        if (!tables || tables.length === 0) {
+            console.log("No tables found in the database.");
+            return;
+        }
+
+        // 2. Loop through each table and inspect its columns using PRAGMA
+        for (const tableObj of tables) {
+            const tableName = tableObj.name;
+            const columns = await db.getAllAsync(`PRAGMA table_info("${tableName}");`);
+
+            console.log(`\n📁 TABLE: ${tableName}`);
+            console.log("-----------------------------------------");
+            // Each column object contains: cid, name, type, notnull, dflt_value, pk
+            columns.forEach((col: any) => {
+                const pkStatus = col.pk ? ` [PRIMARY KEY ${col.pk}]` : "";
+                const nullStatus = col.notnull ? " NOT NULL" : "";
+                console.log(`  - ${col.name} (${col.type})${nullStatus}${pkStatus}`);
+            });
+        }
+
+        console.log("\n=========================================");
+        console.log("🔍 END OF SCHEMA INSPECTION");
+        console.log("=========================================");
+    } catch (error) {
+        console.error("Failed to inspect database schema:", error);
+    }
+}
