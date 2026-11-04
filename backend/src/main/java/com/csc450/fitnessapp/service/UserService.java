@@ -1,21 +1,59 @@
 package com.csc450.fitnessapp.service;
+
 import com.csc450.fitnessapp.model.User;
+import com.csc450.fitnessapp.model.UserAttribute;
+import com.csc450.fitnessapp.model.Workout;
 import com.csc450.fitnessapp.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
+
 import com.csc450.fitnessapp.dto.RegisterRequest;
+import com.csc450.fitnessapp.dto.ScheduleResponse;
+import com.csc450.fitnessapp.dto.UserAttributeResponse;
+import com.csc450.fitnessapp.dto.UserFullSyncResponse;
+import com.csc450.fitnessapp.dto.WeightEntryResponse;
+import com.csc450.fitnessapp.dto.WorkoutExerciseResponse;
+import com.csc450.fitnessapp.dto.WorkoutResponse;
+import com.csc450.fitnessapp.dto.WorkoutSetResponse;
+import com.csc450.fitnessapp.repository.ScheduleRepository;
+import com.csc450.fitnessapp.repository.UserAttributeRepository;
+import com.csc450.fitnessapp.repository.WorkoutRepository;
+
+import java.util.Map;
+import java.util.function.Function;
 
 @Service
 public class UserService {
 
     private final UserRepository userRepository;
-    //Create password service
+    // Create password service
     private final PasswordService passwordService;
-    //Constructor
-    public UserService(UserRepository userRepository, PasswordService passwordService) {
+
+    // new service for data sync func
+    private final WorkoutRepository workoutRepository;
+    private final UserAttributeRepository userAttributeRepository;
+    private final ScheduleRepository scheduleRepository;
+    private final WorkoutExerciseService workoutExerciseService;
+    private final WorkoutSetService workoutSetService;
+    private final WeightEntryService weightEntryService;
+
+    // Constructor
+    public UserService(UserRepository userRepository, PasswordService passwordService,
+            UserAttributeRepository userAttributeRepository,
+            WorkoutRepository workoutRepository, ScheduleRepository scheduleRepository,
+            WorkoutExerciseService workoutExerciseService,
+            WorkoutSetService workoutSetService,
+            WeightEntryService weightEntryService) {
         this.userRepository = userRepository;
         this.passwordService = passwordService;
+        this.userAttributeRepository = userAttributeRepository;
+        this.workoutRepository = workoutRepository;
+        this.scheduleRepository = scheduleRepository;
+        this.workoutExerciseService = workoutExerciseService;
+        this.workoutSetService = workoutSetService;
+        this.weightEntryService = weightEntryService;
     }
     //return all the users in database.
     public List<User> getAllUsers() {
@@ -103,4 +141,75 @@ public class UserService {
         return userRepository.save(newUser);
     }
 
+    // recieve user attributes
+    public UserAttributeResponse getUserAttributes(Integer userId) {
+        UserAttribute attr = userAttributeRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("Attributes not found for user: " + userId));
+
+        return new UserAttributeResponse(
+                attr.getUserId(),
+                attr.getBirthdate(),
+                attr.getGender(),
+                attr.getHeightCm(),
+                attr.getNeckCircumference(),
+                attr.getWaistCircumference(),
+                attr.getGoalWeight());
+    }
+
+    // get all users info
+    public UserFullSyncResponse getFullSyncDataForUser(int userId) {
+        // get user attributes
+        UserAttributeResponse userAttributes = userAttributeRepository.findById(userId)
+                .map(attr -> new UserAttributeResponse(
+                        attr.getUserId(),
+                        attr.getBirthdate(),
+                        attr.getGender(),
+                        attr.getHeightCm(),
+                        attr.getNeckCircumference(),
+                        attr.getWaistCircumference(),
+                        attr.getGoalWeight()))
+                .orElse(null);
+
+        // get user weight entries
+        List<WeightEntryResponse> weightEntries = weightEntryService.getAllWeightEntry(userId);
+
+        // get all user schedules and map them
+        Map<Integer, ScheduleResponse> scheduleMap = scheduleRepository.findByUserId(userId)
+                .stream()
+                .map(ScheduleResponse::new)
+                .collect(Collectors.toMap(
+                        ScheduleResponse::getScheduleId,
+                        Function.identity(),
+                        (existing, replacement) -> existing));
+
+        // get users workouts
+        List<Workout> userWorkouts = workoutRepository.findByUserId(userId);
+
+        // map workouts to WorkoutWithDetailsDto
+        List<UserFullSyncResponse.WorkoutWithDetailsDto> workoutDtos = userWorkouts.stream().map(workout -> {
+            int workoutId = workout.getWorkoutId();
+
+            WorkoutResponse workoutResponse = new WorkoutResponse(workout);
+
+            ScheduleResponse scheduleResponse = workout.getScheduleId() != null
+                    ? scheduleMap.get(workout.getScheduleId())
+                    : null;
+
+            List<WorkoutExerciseResponse> exerciseResponses = workoutExerciseService.getExercisesByWorkoutId(workoutId);
+
+            List<UserFullSyncResponse.ExerciseWithSetsDto> exerciseDtoList = exerciseResponses.stream()
+                    .map(exerciseRes -> {
+                        int exerciseId = exerciseRes.getExerciseId();
+
+                        List<WorkoutSetResponse> setResponses = workoutSetService.getSetsByWorkoutAndExercise(workoutId,
+                                exerciseId);
+
+                        return new UserFullSyncResponse.ExerciseWithSetsDto(exerciseRes, setResponses);
+                    }).collect(Collectors.toList());
+
+            return new UserFullSyncResponse.WorkoutWithDetailsDto(workoutResponse, scheduleResponse, exerciseDtoList);
+        }).collect(Collectors.toList());
+
+        return new UserFullSyncResponse(userId, userAttributes, weightEntries, workoutDtos);
+    }
 }

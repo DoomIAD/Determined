@@ -16,6 +16,7 @@ import com.csc450.fitnessapp.service.WorkoutSetService;
 import jakarta.validation.Valid;
 
 import com.csc450.fitnessapp.service.WorkoutService;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -28,7 +29,7 @@ import java.util.List;
 public class WorkoutController {
 
     private final WorkoutService workoutService;
-
+    // private final ScheduledExecutorService workoutExerciseService;
     private final WorkoutExerciseService workoutExerciseService;
     private final WorkoutSetService workoutSetService;
 
@@ -180,4 +181,5 @@ public class WorkoutController {
         workoutSetService.deleteWorkoutSet(workoutSetId);
         return ResponseEntity.noContent().build();
     }
+
 }

@@ -87,7 +87,7 @@ export const createHomeStyles = (Colors: ThemeColors) =>
 
   // Main workout action button.
   primaryAction: {
-    backgroundColor: Colors.primary,
+    backgroundColor: Colors.switchOn,
     borderRadius: Layout.borderRadiusMd,
     paddingVertical: 14,
     alignItems: "center",
@@ -103,7 +103,7 @@ export const createHomeStyles = (Colors: ThemeColors) =>
   // AI Coach feature card.
   coachCard: {
     flexDirection: "row",
-    backgroundColor: Colors.primary,
+    backgroundColor: Colors.primaryContainer,
     borderRadius: Layout.borderRadiusLg,
     padding: Layout.spacingLg,
   },
@@ -233,7 +233,7 @@ export const createHomeStyles = (Colors: ThemeColors) =>
   navIcon: {
     fontSize: 20,
     marginBottom: 4,
-    color: Colors.primaryText,
+    tintColor: Colors.primaryText,
   },
 
   navText: {
@@ -242,7 +242,7 @@ export const createHomeStyles = (Colors: ThemeColors) =>
   },
 
   activeNavIcon: {
-    color: Colors.primary,
+    tintColor: Colors.primary,
     fontSize: 24,
     marginBottom: 2,
   },

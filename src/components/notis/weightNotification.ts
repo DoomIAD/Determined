@@ -89,9 +89,6 @@ function localDateString(date: Date): string {
   return `${y}-${m}-${d}`;
 }
 
-// Brings the OS in line with the saved state:
-//  - cancels weight reminders that shouldn't exist (disabled, or today's after logging)
-//  - (re)schedules the next WINDOW_DAYS mornings at 9am, skipping the day already logged
 async function reconcileWeightReminder(db: SQLiteDatabase): Promise<void> {
   const state = await db.getFirstAsync<ReminderState>(
     'SELECT enabled, last_logged FROM weight_reminder_state WHERE id = 1'
@@ -103,7 +100,6 @@ async function reconcileWeightReminder(db: SQLiteDatabase): Promise<void> {
   if (state?.enabled === 1) {
     const now = new Date();
     for (let i = 0; i <= WINDOW_DAYS && desired.size < WINDOW_DAYS; i++) {
-      // Calendar-day arithmetic keeps 9am correct across DST changes
       const when = new Date(
         now.getFullYear(),
         now.getMonth(),
@@ -127,8 +123,7 @@ async function reconcileWeightReminder(db: SQLiteDatabase): Promise<void> {
     }
   }
 
-  // Scheduling with an existing identifier replaces it, so this also fixes
-  // reminders left at the wrong time by a timezone change.
+  // Scheduling with an existing identifier replaces it
   for (const [identifier, when] of desired) {
     await Notifications.scheduleNotificationAsync({
       identifier,
@@ -149,7 +144,7 @@ async function reconcileWeightReminder(db: SQLiteDatabase): Promise<void> {
 // Public Functions
 // ---------------------------------------------------------------------------
 
-// Turns the daily 9am reminder on.
+// Turns the daily 9am reminder on
 export async function enableWeightReminder(): Promise<WeightReminderResult> {
   try {
     await setupNotifications();
@@ -176,7 +171,7 @@ export async function enableWeightReminder(): Promise<WeightReminderResult> {
   }
 }
 
-// Turns the reminder off and cancels everything it scheduled.
+// Turns the reminder off and cancels everything it scheduled
 export async function disableWeightReminder(): Promise<void> {
   await serialize(async () => {
     const db = await getDb();
@@ -185,9 +180,7 @@ export async function disableWeightReminder(): Promise<void> {
   });
 }
 
-// Call after the user logs their weight for today. Cancels today's 9am
-// reminder (if it hasn't fired yet); tomorrow's reminder is untouched.
-// Never throws, so a notification problem can't block saving the weight.
+// If user logs weight, cancels todays noti
 export async function markWeightLoggedToday(): Promise<void> {
   try {
     await serialize(async () => {
@@ -202,8 +195,7 @@ export async function markWeightLoggedToday(): Promise<void> {
   }
 }
 
-// Call on app launch and whenever the app returns to the foreground.
-// Tops up the window so reminders keep coming as days pass.
+// Call on app launch or in foreground
 export async function refreshWeightReminder(): Promise<void> {
   await setupNotifications();
   await serialize(async () => {

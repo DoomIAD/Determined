@@ -42,7 +42,7 @@ public class ExerciseResponse {
         this.images = images;
     }
 
-    // Convenience constructor to instantiate directly from an Exercise entity
+    //  constructor to instantiate directly from an Exercise entity
     public ExerciseResponse(Exercise exercise) {
         if (exercise != null) {
             this.exerciseId = exercise.getExerciseId();
@@ -52,7 +52,7 @@ public class ExerciseResponse {
             this.mechanic = exercise.getMechanic();
             this.equipment = exercise.getEquipment();
             this.category = exercise.getCategory();
-            this.metValue = exercise.getMetValue();
+            this.metValue = exercise.getMetValue() != null ? BigDecimal.valueOf(exercise.getMetValue()) : null;
             this.primaryMuscles = exercise.getPrimaryMuscles();
             this.secondaryMuscles = exercise.getSecondaryMuscles();
             this.instructions = exercise.getInstructions();

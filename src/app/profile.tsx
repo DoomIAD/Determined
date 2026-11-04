@@ -2,15 +2,19 @@
 import { useTheme } from "@/components/theme/GetTheme";
 import { useProfileStyles } from "@/components/theme/profileThemes";
 import { getSettings, updateSettingsBasic } from "@/db/settings";
-import { faCircleArrowLeft } from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { Button, Icon } from "@rneui/themed"; // New button lets Icons be used
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { Alert, Pressable, Text, View } from "react-native";
+import {
+    Alert,
+    Image,
+    Pressable,
+    Text,
+    View
+} from "react-native";
 import ModalDropdown from "../components/forms/ModalDropdown2"; // uses a modified dropdown
-
-
+import { clearLocalUserData} from "../api/syncBackend";
+import * as SecureStore from 'expo-secure-store';
 // --------------------------------------------------------------------------
 
 // Descriptors for all of the buttons that change to match selection
@@ -89,16 +93,9 @@ export default function ProfileScreen() {
 
   // Navigation bar functions
   // Navigate to the home page.
-  const handleHome = async () => {
+  const handlesHome = async () => {
     await handleSave();
     router.push("/home");
-  };
-
-
-  // Navigate to workout history and progress.
-  const handleHistory = async () => {
-    await handleSave();
-    router.push("/history");
   };
 
   // Navigate to the workout screen.
@@ -111,6 +108,16 @@ export default function ProfileScreen() {
   const handleCoach = async () => {
     await handleSave();
     router.push("/coach");
+  };
+
+  // Navigate to the user profile screen.
+  const handleProfile = () => {
+    router.push("/profile");
+  };
+
+  // Navigate to the history screen.
+  const handleHistory = () => {
+    router.push("/history");
   };
   //------------------------------------------------------------
 
@@ -157,6 +164,20 @@ export default function ProfileScreen() {
     );
 };
 
+const handleLogOut = async () => { 
+    try {
+        // wipe local db
+        await clearLocalUserData();
+        // remove session token
+        await SecureStore.deleteItemAsync("fitness_session_token");
+        // go back to login
+        router.push("/");
+        
+    } catch (error) {
+        console.error("Error during logout:", error);
+    }
+};
+
   /*=======================================================================================================
   A set of buttons split into categories. Each has an icon, title, description, and descriptor to show current choice. 
   
@@ -172,16 +193,6 @@ export default function ProfileScreen() {
 
       {/* Back button and title */}
       <View style={styles.titleBar}>
-        <Pressable
-          style={styles.backButton}
-          onPress={handleBack}
-        >
-          <FontAwesomeIcon
-            icon={faCircleArrowLeft}
-            style={styles.backIcon}
-            size={30}
-          />
-        </Pressable>
         <Text style={styles.title}>Settings</Text>
       </View>
 
@@ -499,6 +510,41 @@ export default function ProfileScreen() {
           buttonStyle={styles.buttonStyleStd}
           onPress={showDeleteMenu}
         />
+
+             {/* log out btn */}
+      <Button
+          title={
+            <View style={{ flex: 1, marginLeft: 40, flexDirection: "row", alignItems: "center" }}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.buttonText}>
+                  Log Out
+                </Text>
+                <Text>
+                  Sign out of account
+                </Text>
+              </View>
+
+              <View style={{ flexDirection: "row", alignItems: "center" }}>
+                <Icon
+                  name="chevron-forward-outline"
+                  type="ionicon"
+                  color={Colors.textPrimary}
+                  size={20}
+                />
+              </View>
+            </View>
+          }
+          icon={{
+            name: "log-out-outline",
+            type: "ionicon",
+            color: Colors.textPrimary,
+          }}
+          iconPosition="left"
+          iconContainerStyle={styles.buttonIconContainer}
+          titleStyle={styles.buttonTitleStyle}
+          buttonStyle={styles.buttonStyleStd}
+          onPress={handleLogOut}
+        />
       
 
       {/* =============== Modal Dropdowns ================================*/}
@@ -574,34 +620,53 @@ export default function ProfileScreen() {
           }
         }}
       />
-    {/* -------------------------------------------------------------- */}
+    {/* --------------------------------------------------------------------------- */}
       {/* Bottom Navigation */}
 
       <View style={styles.bottomNavigation}>
-        {/* Home is the currently active screen. */}
-
-        <Pressable style={styles.navItem} onPress={handleHome}>
-          <Text style={styles.navIcon}>⌂</Text>
+        <Pressable style={styles.navItem} onPress={handlesHome}>
+          <Image
+          source={require('@/assets/images/house.png')}
+          style={styles.navIcon}
+          resizeMode="contain"
+          />
           <Text style={styles.navText}>Home</Text>
         </Pressable>
 
         <Pressable style={styles.navItem} onPress={handleWorkouts}>
-          <Text style={styles.navIcon}>🏋️</Text>
+          <Image
+          source={require('@/assets/images/dumbbell.png')}
+          style={styles.navIcon}
+          resizeMode="contain"
+          />
           <Text style={styles.navText}>Workouts</Text>
         </Pressable>
 
         <Pressable style={styles.navItem} onPress={handleCoach}>
-          <Text style={styles.navIcon}>✨</Text>
+          <Image
+          source={require('@/assets/images/sparkles.png')}
+          style={styles.navIcon}
+          resizeMode="contain"
+          />
           <Text style={styles.navText}>Coach</Text>
         </Pressable>
 
+        {/* History is the currently active screen. */}
         <Pressable style={styles.navItem} onPress={handleHistory}>
-          <Text style={styles.navIcon}>📊</Text>
+          <Image
+          source={require('@/assets/images/chart.png')}
+          style={styles.navIcon}
+          resizeMode="contain"
+          />
           <Text style={styles.navText}>History</Text>
         </Pressable>
 
         <Pressable style={styles.navItem}>
-          <Text style={styles.activeNavIcon}>👤</Text>
+          <Image
+          source={require('@/assets/images/user.png')}
+          style={styles.activeNavIcon}
+          resizeMode="contain"
+          />
           <Text style={styles.activeNavText}>Profile</Text>
         </Pressable>
       </View>

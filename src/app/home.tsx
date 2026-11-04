@@ -3,6 +3,7 @@ import { router } from "expo-router";
 
 // React Native components used to build and style the Home screen.
 import {
+    Image,
     Pressable,
     ScrollView,
     Text,
@@ -56,15 +57,13 @@ export default function HomeScreen() {
   ];
 
   // Navigate to the workout section.
+  const handlesHome = () => {
+    router.push("/home");
+  };
+  // Navigate to the workouts screen.
   const handleWorkouts = () => {
     router.push("/workouts");
   };
-
-  // Navigate to workout history and progress.
-  const handleHistory = () => {
-    router.push("/history");
-  };
-
   // Navigate to the AI coaching section.
   const handleCoach = () => {
     router.push("/coach");
@@ -73,6 +72,11 @@ export default function HomeScreen() {
   // Navigate to the user profile screen.
   const handleProfile = () => {
     router.push("/profile");
+  };
+
+  // Navigate to the history screen.
+  const handleHistory = () => {
+    router.push("/history");
   };
 
   // --------------------------------------------------------------------------
@@ -96,15 +100,6 @@ export default function HomeScreen() {
             </Text>
             <Text style={styles.title}>Home</Text>
           </View>
-
-          {/* Temporary profile shortcut.
-              This can later be replaced with an avatar or profile image. */}
-          <Pressable
-            style={styles.profileButton}
-            onPress={handleProfile}
-          >
-            <Text style={styles.profileButtonText}>👤</Text>
-          </Pressable>
         </View>
 
         {/* -------------------------------------------------------------- */}
@@ -247,45 +242,53 @@ export default function HomeScreen() {
         </View>
       </ScrollView>
 
-      {/* -------------------------------------------------------------- */}
+      {/* --------------------------------------------------------------------------- */}
       {/* Bottom Navigation */}
 
       <View style={styles.bottomNavigation}>
-        {/* Home is the currently active screen. */}
         <Pressable style={styles.navItem}>
-          <Text style={styles.activeNavIcon}>⌂</Text>
+          <Image
+          source={require('@/assets/images/house.png')}
+          style={styles.activeNavIcon}
+          resizeMode="contain"
+          />
           <Text style={styles.activeNavText}>Home</Text>
         </Pressable>
 
-        <Pressable
-          style={styles.navItem}
-          onPress={handleWorkouts}
-        >
-          <Text style={styles.navIcon}>🏋️</Text>
+        <Pressable style={styles.navItem} onPress={handleWorkouts}>
+          <Image
+          source={require('@/assets/images/dumbbell.png')}
+          style={styles.navIcon}
+          resizeMode="contain"
+          />
           <Text style={styles.navText}>Workouts</Text>
         </Pressable>
 
-        <Pressable
-          style={styles.navItem}
-          onPress={handleCoach}
-        >
-          <Text style={styles.navIcon}>✨</Text>
+        <Pressable style={styles.navItem} onPress={handleCoach}>
+          <Image
+          source={require('@/assets/images/sparkles.png')}
+          style={styles.navIcon}
+          resizeMode="contain"
+          />
           <Text style={styles.navText}>Coach</Text>
         </Pressable>
 
-        <Pressable
-          style={styles.navItem}
-          onPress={handleHistory}
-        >
-          <Text style={styles.navIcon}>📊</Text>
+        {/* History is the currently active screen. */}
+        <Pressable style={styles.navItem} onPress={handleHistory}>
+          <Image
+          source={require('@/assets/images/chart.png')}
+          style={styles.navIcon}
+          resizeMode="contain"
+          />
           <Text style={styles.navText}>History</Text>
         </Pressable>
 
-        <Pressable
-          style={styles.navItem}
-          onPress={handleProfile}
-        >
-          <Text style={styles.navIcon}>👤</Text>
+        <Pressable style={styles.navItem} onPress={handleProfile}>
+          <Image
+          source={require('@/assets/images/user.png')}
+          style={styles.navIcon}
+          resizeMode="contain"
+          />
           <Text style={styles.navText}>Profile</Text>
         </Pressable>
       </View>

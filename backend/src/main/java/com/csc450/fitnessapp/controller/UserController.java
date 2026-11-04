@@ -1,4 +1,5 @@
 package com.csc450.fitnessapp.controller;
+import com.csc450.fitnessapp.dto.UserFullSyncResponse;
 import com.csc450.fitnessapp.dto.UserResponse;
 import com.csc450.fitnessapp.model.User;
 import com.csc450.fitnessapp.service.UserService;
@@ -30,5 +31,10 @@ public class UserController {
         return userService.getUserById(userId).map(user -> ResponseEntity.ok(new UserResponse(user))).orElseGet(() -> ResponseEntity.notFound().build());
     }
 
+    // return user info
+    @GetMapping("/GetFullSyncData/users/{userId}")
+    public ResponseEntity<UserFullSyncResponse> getFullSyncData(@PathVariable Integer userId) {
+        return ResponseEntity.ok(userService.getFullSyncDataForUser(userId));
+    }
 }
 

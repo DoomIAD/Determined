@@ -115,7 +115,7 @@ export const createCoachStyles = (Colors: ThemeColors) =>
   navIcon: {
     fontSize: 20,
     marginBottom: 4,
-    color: Colors.primaryText,
+    tintColor: Colors.primaryText,
   },
 
   navText: {
@@ -124,7 +124,7 @@ export const createCoachStyles = (Colors: ThemeColors) =>
   },
 
   activeNavIcon: {
-    color: Colors.primary,
+    tintColor: Colors.primary,
     fontSize: 24,
     marginBottom: 2,
   },
@@ -138,7 +138,7 @@ export const createCoachStyles = (Colors: ThemeColors) =>
   // AI Coach feature card.
   coachCard: {
     flexDirection: "row",
-    backgroundColor: Colors.primary,
+    backgroundColor: Colors.primaryContainer,
     borderRadius: Layout.borderRadiusLg,
     padding: Layout.spacingLg,
   },
@@ -251,13 +251,13 @@ container: {
     padding: 10,
   },
   userMessages: {
-    color: Colors.primaryText,
+    color: Colors.textInput,
     alignSelf: "flex-end",
     borderRadius: Layout.borderRadiusLg,
     backgroundColor: Colors.userMessage,
   },
   coachMessages: {
-    color: Colors.primaryText,
+    color: Colors.textInput,
     borderRadius: Layout.borderRadiusLg,
     backgroundColor: Colors.coachMessage,
   },

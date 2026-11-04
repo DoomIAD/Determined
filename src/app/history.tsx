@@ -38,6 +38,8 @@ import useWeightUnits from "@/components/unitLocalization/useWeightUnits";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { useEffect } from "react";
 import { LineChart } from "react-native-gifted-charts";
+import { useUser } from "../context/UserContext";
+
 // --------------------------------------------------------------------------
 
 export default function HistoryScreen() {
@@ -91,20 +93,25 @@ export default function HistoryScreen() {
 
   const { unit, fromKg, toKg } = useWeightUnits();
 
+  const { user } = useUser();
+
   //--------------------------------------------------------------------
   // Pulls values from DB and places into above
   useEffect(() => {
 // Retrieve all initial history, weight, workout, and activity data from the database.
       async function loadHistory() {
           // Gets user_id, unless none available
-          const userId = await getUserId();
-          if (userId === null) {
-              return;
-          }
+          // const userId = await getUserId();
+        const userId = user?.userId;
+        if (typeof userId !== "number") {
+          console.log("No valid user ID available yet.");
+          return;
+        }
 
           // Gets the goalWeight
           const goalWeight = await getGoalWeight();
           setWeightGoal(goalWeight);
+          console.log(goalWeight);
 
           // Load all recorded weights for the weight chart.
           const history = await getWeightHistory(userId);
@@ -233,13 +240,54 @@ export default function HistoryScreen() {
     return `${Number(month)}/${Number(day)}`;
   };
 
-  // Choose how many labes (I like 7)
-  const labelStep = Math.max(1, Math.ceil(weightHistory.length / 7));
+  // "2026-10-14" -> local Date
+  const parseDate = (raw: string) => {
+    const [y, m, d] = raw.split(/[T ]/)[0].split("-").map(Number);
+    return new Date(y, m - 1, d);
+  };
 
-  const weightData = weightHistory.map((entry, index) => ({
-    value: fromKg(entry.weightKg),
-    date: entry.recordedAt,
-    // the X axis date labels
+  // One point per calendar day. Days with no entry are interpolated and flagged isReal: false.
+  const buildDailySeries = (history: WeightEntry[]) => {
+    const series: { value: number; date: Date; isReal: boolean }[] = [];
+
+    history.forEach((entry) => {
+      const date = parseDate(entry.entryDate ?? "");
+      const value = fromKg(entry.weightKg);
+      const prev = series[series.length - 1];
+
+      if (prev) {
+        const gap = Math.round((date.getTime() - prev.date.getTime()) / 86400000);
+        for (let k = 1; k < gap; k++) {
+          series.push({
+            value: prev.value + ((value - prev.value) * k) / gap,
+            date: new Date(prev.date.getFullYear(), prev.date.getMonth(), prev.date.getDate() + k),
+            isReal: false,
+          });
+        }
+      }
+
+      series.push({ value, date, isReal: true });
+    });
+
+    return series;
+  };
+
+  // Only chart the last 30 days
+  const cutoff = new Date();
+  cutoff.setHours(0, 0, 0, 0);
+  cutoff.setDate(cutoff.getDate() - 30);
+
+  const recentHistory = weightHistory.filter(
+    (entry) => parseDate(entry.entryDate ?? "") >= cutoff
+  );
+
+  const dailySeries = buildDailySeries(recentHistory);
+
+  const labelStep = Math.max(1, Math.ceil(dailySeries.length / 7));
+
+  const weightData = dailySeries.map((point, index) => ({
+    value: point.value,
+    isReal: point.isReal,
     labelComponent:
       index % labelStep === 0
         ? () => (
@@ -248,7 +296,7 @@ export default function HistoryScreen() {
                 numberOfLines={1}
                 style={{ color: Colors.secondaryText, fontSize: 12 }}
               >
-                {formatDateLabel(entry.recordedAt)}
+                {point.date.getMonth() + 1}/{point.date.getDate()}
               </Text>
             </View>
           )
@@ -467,12 +515,6 @@ export default function HistoryScreen() {
             <Text style={styles.title}>Analytics</Text>
             <Text style={styles.greeting}>Your fitness & progress log</Text>
           </View>
-
-          {/* Temporary profile shortcut.
-              This can later be replaced with an avatar or profile image. */}
-          <Pressable style={styles.profileButton} onPress={handleProfile}>
-            <Text style={styles.profileButtonText}>👤</Text>
-          </Pressable>
         </View>
 
         {/* Charts */}
@@ -526,18 +568,22 @@ export default function HistoryScreen() {
                 xAxisColor={Colors.border}
                 yAxisColor={Colors.border}
 
-                customDataPoint={() => (
-                  <View
-                    style={{
-                      width: 8,
-                      height: 8,
-                      borderRadius: 4,
-                      backgroundColor: Colors.primary,
-                      borderWidth: 2,
-                      borderColor: Colors.background,
-                    }}
-                  />
-                )}
+                customDataPoint={(item: any) =>
+                  item.isReal ? (
+                    <View
+                      style={{
+                        width: 8,
+                        height: 8,
+                        borderRadius: 4,
+                        backgroundColor: Colors.primary,
+                        borderWidth: 2,
+                        borderColor: Colors.background,
+                      }}
+                    />
+                  ) : (
+                    <View />
+                  )
+                }
                 pointerConfig={{
                   autoAdjustPointerLabelPosition: true,
                   pointerColor: Colors.primary,
@@ -674,28 +720,48 @@ export default function HistoryScreen() {
 
       <View style={styles.bottomNavigation}>
         <Pressable style={styles.navItem} onPress={handlesHome}>
-          <Text style={styles.navIcon}>⌂</Text>
+          <Image
+          source={require('@/assets/images/house.png')}
+          style={styles.navIcon}
+          resizeMode="contain"
+          />
           <Text style={styles.navText}>Home</Text>
         </Pressable>
 
         <Pressable style={styles.navItem} onPress={handleWorkouts}>
-          <Text style={styles.navIcon}>🏋️</Text>
+          <Image
+          source={require('@/assets/images/dumbbell.png')}
+          style={styles.navIcon}
+          resizeMode="contain"
+          />
           <Text style={styles.navText}>Workouts</Text>
         </Pressable>
 
         <Pressable style={styles.navItem} onPress={handleCoach}>
-          <Text style={styles.navIcon}>✨</Text>
+          <Image
+          source={require('@/assets/images/sparkles.png')}
+          style={styles.navIcon}
+          resizeMode="contain"
+          />
           <Text style={styles.navText}>Coach</Text>
         </Pressable>
 
         {/* History is the currently active screen. */}
         <Pressable style={styles.navItem}>
-          <Text style={styles.activeNavIcon}>📊</Text>
+          <Image
+          source={require('@/assets/images/chart.png')}
+          style={styles.activeNavIcon}
+          resizeMode="contain"
+          />
           <Text style={styles.activeNavText}>History</Text>
         </Pressable>
 
         <Pressable style={styles.navItem} onPress={handleProfile}>
-          <Text style={styles.navIcon}>👤</Text>
+          <Image
+          source={require('@/assets/images/user.png')}
+          style={styles.navIcon}
+          resizeMode="contain"
+          />
           <Text style={styles.navText}>Profile</Text>
         </Pressable>
       </View>

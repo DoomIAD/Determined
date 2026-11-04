@@ -138,7 +138,7 @@ export const createProfileStyles = (Colors: ThemeColors) =>
   navIcon: {
     fontSize: 20,
     marginBottom: 4,
-    color: Colors.primaryText,
+    tintColor: Colors.primaryText,
   },
 
   navText: {
@@ -147,7 +147,7 @@ export const createProfileStyles = (Colors: ThemeColors) =>
   },
 
   activeNavIcon: {
-    color: Colors.primary,
+    tintColor: Colors.primary,
     fontSize: 24,
     marginBottom: 2,
   },
@@ -229,6 +229,7 @@ export const createProfileStyles = (Colors: ThemeColors) =>
         width: '100%',
     },
     categoryText: {
+        color: Colors.primaryText,
         paddingTop: 10,
         justifyContent: 'space-between',
         width: '100%',

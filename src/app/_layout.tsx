@@ -18,8 +18,8 @@ import { UserProvider } from "@/context/UserContext";
 import { setUserId } from "@/db/userAttributes";
 import { useEffect } from "react";
 import { AppState } from "react-native";
-import { initializeDatabase } from "../db/schema";
-
+import { initializeDatabase, populateDatabase, resetDatabase } from "../db/schema";
+import NetworkBanner from "../components/ui/NetworkBanner";
 // Lives inside ThemeProvider so it can read the current theme
 function ThemedStack() {
   const { colors, isDark } = useTheme();
@@ -41,6 +41,7 @@ function ThemedStack() {
     <NavigationThemeProvider value={navTheme}>
       {/* Set explicitly so it follows the in-app choice, not just the OS */}
       <StatusBar style={isDark ? "light" : "dark"} />
+      <NetworkBanner />
       <Stack screenOptions={{ headerShown: false }} />
     </NavigationThemeProvider>
   );
@@ -55,12 +56,12 @@ export default function RootLayout() {
     // Wipes the DB, creates the tables, and fills with example data
     // Had to change to await because they were happening out of order
     async function initializeApp() {
-      await setupNotifications();
-      //await cancelAllNotifications();
-      //await resetDatabase();
+      // await resetDatabase();
       await initializeDatabase();
-      await setUserId(1);
-      //await populateDatabase();
+      // await logDatabaseColumns()
+      // await populateDatabase();
+      await setupNotifications();
+      await cancelAllNotifications(); // dev only: remove along with the DB reset
       await syncWorkoutReminders()
       await refreshNotifications();
       ready = true;

@@ -81,15 +81,10 @@ async function getDb(): Promise<SQLiteDatabase> {
   return db;
 }
 
-// Converts workouts.day_of_week to JavaScript's getDay() numbering (0 = Sunday ... 6 = Saturday).
-// ASSUMPTION: your column already uses 0 = Sunday ... 6 = Saturday. Change this if it doesn't:
-//   Monday = 1 ... Sunday = 7  ->  return dayOfWeek % 7;
-//   Sunday = 1 ... Saturday = 7 ->  return dayOfWeek - 1;
 function toJsWeekday(dayOfWeek: number): number {
   return dayOfWeek;
 }
 
-// ASSUMPTION: start_time is 24-hour "HH:MM" or "HH:MM:SS".
 function parseStartTime(value: string | null): { hour: number; minute: number } | null {
   const match = value?.match(/^(\d{1,2}):(\d{2})/);
   if (!match) return null;
@@ -99,9 +94,6 @@ function parseStartTime(value: string | null): { hour: number; minute: number } 
   return { hour, minute };
 }
 
-// A date on the right weekday at the right time. scheduleNotification() only
-// reads its weekday, hour and minute. Subtracting the lead time can roll the
-// weekday back a day, which is correct because Date handles that for us.
 function reminderTime(jsWeekday: number, hour: number, minute: number): Date {
   const now = new Date();
   const daysAhead = (jsWeekday - now.getDay() + 7) % 7;
@@ -117,8 +109,7 @@ function reminderTime(jsWeekday: number, hour: number, minute: number): Date {
   return new Date(start.getTime() - REMINDER_LEAD_MINUTES * 60_000);
 }
 
-// Which reminders should exist, keyed by workout id.
-// Workouts with no day or start time can't be reminded about, so they're skipped.
+// Which reminders should exist, keyed by workout id
 function buildDesired(workouts: Workout[]): Map<number, DesiredReminder> {
   const desired = new Map<number, DesiredReminder>();
 
@@ -165,8 +156,7 @@ export function syncWorkoutReminders(): Promise<SyncResult> {
       );
       const kept = new Set<number>();
 
-      // Remove reminders that are stale: workout deleted, schedule no longer
-      // active, day/time/name changed, or the rule itself is gone.
+      // Remove reminders that are stale: workout deleted, or schedule no longer active
       for (const m of mappings) {
         const want = desired.get(m.workout_id);
         if (want && want.signature === m.signature && liveRuleIds.has(m.rule_id)) {
@@ -186,8 +176,6 @@ export function syncWorkoutReminders(): Promise<SyncResult> {
         });
         if (!result.ok) return result;
 
-        // If the app dies right here, the rule exists with no mapping and the
-        // next sync would add a duplicate. The window is tiny, so it's accepted.
         await db.runAsync(
           'INSERT INTO workout_reminders (workout_id, rule_id, signature) VALUES (?, ?, ?)',
           workoutId,
@@ -207,7 +195,7 @@ export function syncWorkoutReminders(): Promise<SyncResult> {
   });
 }
 
-// Removes every workout reminder (does not touch other reminders).
+// Removes every workout reminder (does not touch other reminders)
 export function clearWorkoutReminders(): Promise<void> {
   return serialize(async () => {
     const db = await getDb();
