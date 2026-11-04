@@ -9,7 +9,6 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
-import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -40,8 +39,8 @@ public class Exercise {
     @Column(name = "category")
     private String category;
 
-    @Column(name = "met_value", precision = 3, scale = 1)
-    private BigDecimal metValue;
+    @Column(name = "met_value", columnDefinition = "DECIMAL")
+    private Double metValue;
 
 
     @Convert(converter = JsonStringListConverter.class)
@@ -64,7 +63,7 @@ public class Exercise {
     }
 
     public Exercise(String name, String force, String level, String mechanic, String equipment, 
-                    String category, BigDecimal metValue, 
+                    String category, Double metValue, 
                     List<String> primaryMuscles, List<String> secondaryMuscles, 
                     List<String> instructions, List<String> images) {
         this.name = name;
@@ -136,11 +135,11 @@ public class Exercise {
         this.category = category;
     }
 
-    public BigDecimal getMetValue() {
+    public Double getMetValue() {
         return metValue;
     }
 
-    public void setMetValue(BigDecimal metValue) {
+    public void setMetValue(Double metValue) {
         this.metValue = metValue;
     }
 

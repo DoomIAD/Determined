@@ -10,6 +10,7 @@ import PrimaryButton from "../components/buttons/PrimaryButton";
 import FormInput from "../components/forms/FormInput";
 import { useUser } from "../context/UserContext";
 
+import {downloadUserDataToLocalDb, logDatabaseColumns} from "../api/syncBackend"
 export default function LoginScreen() {
   const { colors: Colors } = useTheme();
   const styles = useLoginStyles(); // shared styles from GlobalStyles.ts
@@ -45,7 +46,12 @@ export default function LoginScreen() {
 
       console.log("Login successful for user ID:", result.user.userId);
 
+      // download user data to local db
+      await logDatabaseColumns();
+      await downloadUserDataToLocalDb(result.user.userId);
+      
       router.replace("/home");
+
 
     } catch (error) {
       console.error("Login error:", error);

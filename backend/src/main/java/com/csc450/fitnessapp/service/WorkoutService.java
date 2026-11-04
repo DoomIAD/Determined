@@ -12,9 +12,9 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class WorkoutService {
-    private final WorkoutRepository workoutRepository;
+private final WorkoutRepository workoutRepository;
 
-    public WorkoutService(WorkoutRepository workoutRepository) {
+    public WorkoutService(WorkoutRepository workoutRepository){
         this.workoutRepository = workoutRepository;
     }
 
@@ -60,4 +60,5 @@ public class WorkoutService {
         return new WorkoutResponse(updated);
     }
 
+    
 }
