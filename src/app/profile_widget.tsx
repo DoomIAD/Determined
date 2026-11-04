@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 
 // All of the imports
+import { useTheme } from "@/components/theme/GetTheme";
 import { useProfileStyles } from "@/components/theme/profileThemes";
 import { getSettings, updateSettingsWidgets } from "@/db/settings";
 import { faCircleArrowLeft } from "@fortawesome/free-solid-svg-icons";
@@ -16,11 +17,12 @@ import {
     View
 } from "react-native";
 import PrimaryButton from "../components/buttons/PrimaryButton";
-import { Colors } from "../constants/Colors";
 
 // --------------------------------------------------------------------------
 
 export default function WidgetScreen() {
+    const { colors: Colors } = useTheme();
+    
     const [workoutScreen, setWorkoutScreen] = useState(true);
     const [weightScreen, setWeightScreen] = useState(true);
     const [aiScreen, setAiScreen] = useState(true);
@@ -114,8 +116,8 @@ export default function WidgetScreen() {
                         <Switch
                             value={workoutScreen}
                             onValueChange={setWorkoutScreen}
-                            trackColor={{ false: Colors.primaryLight, true: Colors.primaryLight2 }}
-                            thumbColor={workoutScreen ? Colors.primary : Colors.primaryLight3}
+                            trackColor={{ false: Colors.switchOff, true: Colors.switchOn }}
+                            thumbColor={workoutScreen ? Colors.primary : Colors.border}
                             ios_backgroundColor="#3e3e3e"
                         />
                     </View>
@@ -128,8 +130,8 @@ export default function WidgetScreen() {
                         <Switch
                             value={weightScreen}
                             onValueChange={setWeightScreen}
-                            trackColor={{ false: Colors.primaryLight, true: Colors.primaryLight2 }}
-                            thumbColor={weightScreen ? Colors.primary : Colors.primaryLight3}
+                            trackColor={{ false: Colors.switchOff, true: Colors.switchOn }}
+                            thumbColor={weightScreen ? Colors.primary : Colors.border}
                             ios_backgroundColor="#3e3e3e"
                         />
                     </View>
@@ -142,8 +144,8 @@ export default function WidgetScreen() {
                         <Switch
                             value={aiScreen}
                             onValueChange={setAiScreen}
-                            trackColor={{ false: Colors.primaryLight, true: Colors.primaryLight2 }}
-                            thumbColor={aiScreen ? Colors.primary : Colors.primaryLight3}
+                            trackColor={{ false: Colors.switchOff, true: Colors.switchOn }}
+                            thumbColor={aiScreen ? Colors.primary : Colors.border}
                             ios_backgroundColor="#3e3e3e"
                         />
                     </View>
@@ -161,8 +163,8 @@ export default function WidgetScreen() {
                         <Switch
                             value={stepsWidget}
                             onValueChange={setStepsWidget}
-                            trackColor={{ false: Colors.primaryLight, true: Colors.primaryLight2 }}
-                            thumbColor={stepsWidget ? Colors.primary : Colors.primaryLight3}
+                            trackColor={{ false: Colors.switchOff, true: Colors.switchOn }}
+                            thumbColor={stepsWidget ? Colors.primary : Colors.border}
                             ios_backgroundColor="#3e3e3e"
                         />
                     </View>
@@ -175,8 +177,8 @@ export default function WidgetScreen() {
                         <Switch
                             value={adviceWidget}
                             onValueChange={setAdviceWidget}
-                            trackColor={{ false: Colors.primaryLight, true: Colors.primaryLight2 }}
-                            thumbColor={adviceWidget ? Colors.primary : Colors.primaryLight3}
+                            trackColor={{ false: Colors.switchOff, true: Colors.switchOn }}
+                            thumbColor={adviceWidget ? Colors.primary : Colors.border}
                             ios_backgroundColor="#3e3e3e"
                         />
                     </View>

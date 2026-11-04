@@ -8,7 +8,7 @@ export const createLoginStyles = (Colors: ThemeColors) =>
   StyleSheet.create({
 
     errorText: {
-    color: "#D32F2F",
+    color: Colors.error,
     textAlign: "center",
     marginBottom: Layout.spacingSm,
   },
@@ -33,7 +33,7 @@ export const createLoginStyles = (Colors: ThemeColors) =>
 
   welcome: {
     textAlign: "center",
-    color: Colors.textSecondary,
+    color: Colors.secondaryText,
     marginBottom: Layout.spacingSm,
   },
 
@@ -41,7 +41,7 @@ export const createLoginStyles = (Colors: ThemeColors) =>
     textAlign: "center",
     fontSize: 30,
     fontWeight: "700",
-    color: Colors.textPrimary,
+    color: Colors.primaryText,
     marginBottom: Layout.spacingXl,
   },
 
@@ -62,7 +62,7 @@ export const createLoginStyles = (Colors: ThemeColors) =>
   },
 
   accountText: {
-    color: Colors.textSecondary,
+    color: Colors.secondaryText,
   },
 
   signUpText: {
@@ -86,7 +86,7 @@ export const createLoginStyles = (Colors: ThemeColors) =>
   // Smaller introductory text above the main heading.
   welcomeText: {
     textAlign: "center",
-    color: Colors.textSecondary,
+    color: Colors.secondaryText,
     fontSize: 14,
     marginBottom: Layout.spacingSm,
   },
@@ -120,7 +120,7 @@ export const createLoginStyles = (Colors: ThemeColors) =>
 
   // Standard text for the existing-account prompt.
   loginPrompt: {
-    color: Colors.textSecondary,
+    color: Colors.secondaryText,
   },
 
   // Clickable text that returns the user to Login.
@@ -131,7 +131,7 @@ export const createLoginStyles = (Colors: ThemeColors) =>
     // Dropdown button.
     dropdownButton: {
         borderWidth: 1,
-        borderColor: Colors.textSecondary,
+        borderColor: Colors.secondaryText,
         borderRadius: 8,
         padding: 15,
         marginBottom: 20,
@@ -139,12 +139,12 @@ export const createLoginStyles = (Colors: ThemeColors) =>
 
     // Text displayed inside the dropdown button.
     dropdownButtonText: {
-        color: Colors.textPrimary,
+        color: Colors.primaryText,
         fontSize: 16,
     },
 
     label: {
-        color: Colors.textPrimary,
+        color: Colors.primaryText,
         fontSize: 16,
         marginBottom: Layout.spacingSm,
     },
@@ -154,7 +154,7 @@ export const createLoginStyles = (Colors: ThemeColors) =>
     },
 
     secondaryButton: {
-        backgroundColor: Colors.secondary,
+        backgroundColor: Colors.primary,
     },
   })
 

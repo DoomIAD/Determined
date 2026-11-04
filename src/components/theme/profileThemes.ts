@@ -13,14 +13,14 @@ export const createProfileStyles = (Colors: ThemeColors) =>
     padding: 20,
   },
   title: {
-    color: Colors.textPrimary,
+    color: Colors.primaryText,
     fontSize: 30,
     fontWeight: "700",
     marginLeft: 10,
     paddingTop: 10,
   },
   description: {
-    color: Colors.textSecondary,
+    color: Colors.secondaryText,
     fontSize: 16,
     textAlign: "center",
     marginBottom: Layout.spacingLg,
@@ -39,6 +39,7 @@ export const createProfileStyles = (Colors: ThemeColors) =>
     marginBottom: 24,
   },
   categoryTitle: {
+    color: Colors.primaryText,
     marginBottom: 8,
     fontWeight: 'bold',
   },
@@ -50,7 +51,16 @@ export const createProfileStyles = (Colors: ThemeColors) =>
     marginBottom: 4,
   },
   buttonText: {
+    color: Colors.primaryText,
     fontSize: 16,
+  },
+  buttonSubtext: {
+    color: Colors.tertiaryText,
+    fontSize: 14,
+  },
+  buttonKey: {
+    color: Colors.primaryText,
+    fontSize: 14,
   },
   titleBar: {
     marginTop: 5,
@@ -62,6 +72,7 @@ export const createProfileStyles = (Colors: ThemeColors) =>
 
   // New Styles for the button styling
   buttonIconContainer: {
+    color: Colors.primary,
     position: "absolute",
     left: 7,
   },
@@ -69,26 +80,26 @@ export const createProfileStyles = (Colors: ThemeColors) =>
     textAlign: "left",
     flex: 1,
     marginLeft: 35,
-    color: Colors.textPrimary,
+    color: Colors.primary,
   },
   buttonStyleTop: {
-    backgroundColor: Colors.primary,
+    backgroundColor: Colors.switchOn,
     borderTopLeftRadius: 12,
     borderTopRightRadius: 12,
     height: 50,
   },
   buttonStyleMid: {
-    backgroundColor: Colors.primary,
+    backgroundColor: Colors.switchOn,
     height: 50,
   },
   buttonStyleBot: {
-    backgroundColor: Colors.primary,
+    backgroundColor: Colors.switchOn,
     borderBottomLeftRadius: 12,
     borderBottomRightRadius: 12,
     height: 50,
   },
   buttonStyleStd: {
-    backgroundColor: Colors.primary,
+    backgroundColor: Colors.switchOn,
     borderRadius: 12,
     height: 50,
   },
@@ -100,8 +111,7 @@ export const createProfileStyles = (Colors: ThemeColors) =>
     alignSelf: "center",
   },
 
-    // Navigation bar taken from coach.tsx
-  // Fixed navigation bar displayed at the bottom of the screen.
+  // Bottom navigation.
   bottomNavigation: {
     position: "absolute",
     bottom: 0,
@@ -128,17 +138,16 @@ export const createProfileStyles = (Colors: ThemeColors) =>
   navIcon: {
     fontSize: 20,
     marginBottom: 4,
+    tintColor: Colors.primaryText,
   },
 
   navText: {
-    color: Colors.textSecondary,
+    color: Colors.secondaryText,
     fontSize: 11,
   },
 
-  // Active navigation styling makes it clear
-  // that the user is currently on Home.
   activeNavIcon: {
-    color: Colors.primary,
+    tintColor: Colors.primary,
     fontSize: 24,
     marginBottom: 2,
   },
@@ -170,7 +179,7 @@ export const createProfileStyles = (Colors: ThemeColors) =>
     // Dropdown button.
     dropdownButton: {
         borderWidth: 1,
-        borderColor: Colors.textSecondary,
+        borderColor: Colors.secondaryText,
         borderRadius: 8,
         padding: 15,
         marginBottom: 20,
@@ -178,7 +187,7 @@ export const createProfileStyles = (Colors: ThemeColors) =>
 
     // Text displayed inside the dropdown button.
     dropdownButtonText: {
-        color: Colors.textPrimary,
+        color: Colors.primaryText,
         fontSize: 16,
     },
     // Space above the primary button.
@@ -188,7 +197,7 @@ export const createProfileStyles = (Colors: ThemeColors) =>
         paddingTop: Layout.spacingSm,
     },
     label: {
-        color: Colors.textPrimary,
+        color: Colors.primaryText,
         fontSize: 16,
         marginBottom: Layout.spacingSm,
     },
@@ -207,7 +216,7 @@ export const createProfileStyles = (Colors: ThemeColors) =>
     },
 
     secondaryButton: {
-        backgroundColor: Colors.secondary,
+        backgroundColor: Colors.primary,
     },
     buttonContainer: {
         paddingHorizontal: Layout.screenPadding,
@@ -220,6 +229,7 @@ export const createProfileStyles = (Colors: ThemeColors) =>
         width: '100%',
     },
     categoryText: {
+        color: Colors.primaryText,
         paddingTop: 10,
         justifyContent: 'space-between',
         width: '100%',

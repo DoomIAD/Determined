@@ -1,8 +1,10 @@
 // Expo Router is used to move between screens in the app.
+import { useTheme } from "@/components/theme/GetTheme";
 import { router, useLocalSearchParams } from "expo-router";
 // React Native components used to build this screen.
 import {
     FlatList,
+    Image,
     Platform,
     Pressable,
     ScrollView,
@@ -19,7 +21,6 @@ import { useEffect, useState } from "react";
 import WorkoutDropdown, {
     DropdownOption,
 } from "../components/forms/workoutDropdown";
-import { Colors } from "../constants/Colors";
 import { createWorkout } from "../db/workouts_create";
 
 import { useWorkoutStyles } from "@/components/theme/workoutThemes";
@@ -141,6 +142,7 @@ function formatTimeForDisplay(date: Date): string {
 // --------------------------------------------------------------------------
 // CreateWorkoutScreen lets the user add a workout to a schedule.
 export default function CreateWorkoutScreen() {
+  const { colors: Colors } = useTheme();
   const styles = useWorkoutStyles();
   // Navigation bar functions
   const handleHome = () => {
@@ -237,7 +239,7 @@ export default function CreateWorkoutScreen() {
         iconId,
       });
 
-      router.back();
+      router.push("/workouts");
     } catch (error) {
       console.error("Failed to create workout:", error);
       setIsSaving(false);
@@ -295,7 +297,7 @@ export default function CreateWorkoutScreen() {
         <TextInput
           style={styles.fieldInput}
           placeholder="e.g. Push Day"
-          placeholderTextColor={Colors.textSecondary}
+          placeholderTextColor={Colors.secondaryText}
           value={title}
           onChangeText={setTitle}
           maxLength={50}
@@ -306,7 +308,7 @@ export default function CreateWorkoutScreen() {
         <TextInput
           style={[styles.fieldInput, styles.descriptionInput]}
           placeholder="Optional"
-          placeholderTextColor={Colors.textSecondary}
+          placeholderTextColor={Colors.secondaryText}
           value={description}
           onChangeText={setDescription}
           multiline
@@ -338,7 +340,7 @@ export default function CreateWorkoutScreen() {
           </Text>
           <Ionicons
             name="time-outline"
-            color={Colors.textSecondary}
+            color={Colors.secondaryText}
             size={22}
           />
         </Pressable>
@@ -372,10 +374,10 @@ export default function CreateWorkoutScreen() {
 
         <View>
           <Pressable style={styles.fieldBox} onPress={handleSelectExercises}>
-            <Text>Tap to pick exercises</Text>
+            <Text style={styles.fieldPlaceholder}>Tap to pick exercises</Text>
             <Ionicons
               name="chevron-forward"
-              color={Colors.textSecondary}
+              color={Colors.secondaryText}
               size={22}
             />
           </Pressable>
@@ -435,28 +437,48 @@ export default function CreateWorkoutScreen() {
       {/* Bottom Navigation */}
       <View style={styles.bottomNavigation}>
         <Pressable style={styles.navItem} onPress={handleHome}>
-          <Text style={styles.navIcon}>⌂</Text>
+          <Image
+          source={require('@/assets/images/house.png')}
+          style={styles.navIcon}
+          resizeMode="contain"
+          />
           <Text style={styles.navText}>Home</Text>
         </Pressable>
 
         {/* Workouts is the active section. */}
         <Pressable style={styles.navItem} onPress={handleWorkouts}>
-          <Text style={styles.activeNavIcon}>🏋️</Text>
+          <Image
+          source={require('@/assets/images/dumbbell.png')}
+          style={styles.activeNavIcon}
+          resizeMode="contain"
+          />
           <Text style={styles.activeNavText}>Workouts</Text>
         </Pressable>
 
         <Pressable style={styles.navItem} onPress={handleCoach}>
-          <Text style={styles.navIcon}>✨</Text>
+          <Image
+          source={require('@/assets/images/sparkles.png')}
+          style={styles.navIcon}
+          resizeMode="contain"
+          />
           <Text style={styles.navText}>Coach</Text>
         </Pressable>
 
         <Pressable style={styles.navItem} onPress={handleHistory}>
-          <Text style={styles.navIcon}>📊</Text>
+          <Image
+          source={require('@/assets/images/chart.png')}
+          style={styles.navIcon}
+          resizeMode="contain"
+          />
           <Text style={styles.navText}>History</Text>
         </Pressable>
 
         <Pressable style={styles.navItem} onPress={handleProfile}>
-          <Text style={styles.navIcon}>👤</Text>
+          <Image
+          source={require('@/assets/images/user.png')}
+          style={styles.navIcon}
+          resizeMode="contain"
+          />
           <Text style={styles.navText}>Profile</Text>
         </Pressable>
       </View>

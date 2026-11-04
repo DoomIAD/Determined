@@ -1,4 +1,4 @@
-import { Colors } from "@/constants/Colors";
+import { useTheme } from "@/components/theme/GetTheme";
 import { faCircleArrowLeft } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
@@ -24,6 +24,7 @@ import WorkoutDropdown, {
 } from "../components/forms/workoutDropdown";
 
 export default function SelectExercisesScreen() {
+  const { colors: Colors } = useTheme();
   const styles = useWorkoutStyles();
   const router = useRouter();
   const params = useLocalSearchParams<{ initialSelected?: string }>();

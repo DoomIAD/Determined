@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useTheme } from "@/components/theme/GetTheme";
+import { useMemo, useState } from "react";
 import {
     FlatList,
     Modal,
@@ -7,6 +8,7 @@ import {
     TouchableOpacity,
     View,
 } from "react-native";
+
 
 interface ModalDropdownProps {
   data: string[];
@@ -19,6 +21,8 @@ export default function ModalDropdown({
   value,
   onSelect,
 }: ModalDropdownProps) {
+  const { colors: Colors } = useTheme();
+  const styles = useMemo(() => createStyles(Colors), [Colors]);
   const [isModalVisible, setModalVisible] = useState(false);
 
   const toggleModal = () => {
@@ -72,42 +76,45 @@ export default function ModalDropdown({
   );
 }
 
-const styles = StyleSheet.create({
-  dropdownButton: {
-    padding: 12,
-    borderWidth: 1,
-    borderColor: "#ccc",
-    borderRadius: 8,
-    backgroundColor: "white",
-  },
+const createStyles = (Colors: any) =>
+  StyleSheet.create({
+    dropdownButton: {
+      padding: 12,
+      borderWidth: 1,
+      borderColor: Colors.border,
+      borderRadius: 8,
+      backgroundColor: Colors.background,
+    },
 
-  dropdownButtonText: {
-    fontSize: 16,
-  },
+    dropdownButtonText: {
+      fontSize: 16,
+      color: Colors.primaryText,
+    },
 
-  modalOverlay: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: "rgba(0, 0, 0, 0.5)",
-  },
+    modalOverlay: {
+      flex: 1,
+      justifyContent: "center",
+      alignItems: "center",
+      backgroundColor: "rgba(0, 0, 0, 0.5)",
+    },
 
-  dropdownContainer: {
-    width: "80%",
-    maxHeight: 300,
-    backgroundColor: "white",
-    borderRadius: 8,
-    overflow: "hidden",
-  },
+    dropdownContainer: {
+      width: "80%",
+      maxHeight: 300,
+      backgroundColor: Colors.surface,
+      borderRadius: 8,
+      overflow: "hidden",
+    },
 
-  dropdownItem: {
-    padding: 15,
-    borderBottomWidth: 1,
-    borderBottomColor: "#eee",
-  },
+    dropdownItem: {
+      padding: 15,
+      borderBottomWidth: 1,
+      borderBottomColor: Colors.border,
+    },
 
-  dropdownItemText: {
-    fontSize: 16,
-  },
-});
+    dropdownItemText: {
+      fontSize: 16,
+      color: Colors.primaryText,
+    },
+  });
 

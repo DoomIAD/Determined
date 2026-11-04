@@ -1,3 +1,4 @@
+import { useTheme } from "@/components/theme/GetTheme";
 import { useLoginStyles } from "@/components/theme/loginThemes";
 import { router } from "expo-router";
 import { useState } from "react";
@@ -6,6 +7,8 @@ import PrimaryButton from "../components/buttons/PrimaryButton";
 import FormInput from "../components/forms/FormInput";
 
 export default function passwordResetScreen() {
+    const { colors: Colors } = useTheme();
+
     const styles = useLoginStyles(); // shared styles from GlobalStyles.ts
   
     const [errorMessage, setErrorMessage] = useState("");
