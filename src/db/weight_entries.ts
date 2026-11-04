@@ -4,12 +4,12 @@ import { dbPromise } from "./database";
 export type WeightEntry = {
     userId: number;
     weightKg: number;
-    recordedAt?: string;
+    entryDate?: string;
 };
 
 // Saves a weight entry, replacing the existing one if the user already logged a weight for that date.
 export async function setWeight(
-    { userId, weightKg, recordedAt }: WeightEntry
+    { userId, weightKg, entryDate }: WeightEntry
 ): Promise<void> {
     const db = await dbPromise;
 
@@ -17,16 +17,16 @@ export async function setWeight(
         `
         INSERT INTO weight_entries (
             user_id,
-            recorded_at,
+            entry_date,
             weight_kg
         )
         VALUES (?, COALESCE(?, DATE('now')), ?)
-        ON CONFLICT (user_id, recorded_at)
+        ON CONFLICT (user_id, entry_date)
         DO UPDATE SET
             weight_kg = excluded.weight_kg
         `,
         userId,
-        recordedAt ?? null,
+        entryDate ?? null,
         weightKg
     );
 }
@@ -39,14 +39,14 @@ export async function getMostRecentWeight(
 
     const row = await db.getFirstAsync<{
         user_id: number;
-        recorded_at: string;
+        entry_date: string;
         weight_kg: number;
     }>(
         `
-        SELECT user_id, recorded_at, weight_kg
+        SELECT user_id, entry_date, weight_kg
         FROM weight_entries
         WHERE user_id = ?
-        ORDER BY recorded_at DESC
+        ORDER BY entry_date DESC
         LIMIT 1
         `,
         userId
@@ -58,7 +58,7 @@ export async function getMostRecentWeight(
 
     return {
         userId: row.user_id,
-        recordedAt: row.recorded_at,
+        entryDate: row.entry_date,
         weightKg: row.weight_kg,
     };
 }
@@ -71,21 +71,21 @@ export async function getWeightHistory(
 
     const rows = await db.getAllAsync<{
         user_id: number;
-        recorded_at: string;
+        entry_date: string;
         weight_kg: number;
     }>(
         `
-        SELECT user_id, recorded_at, weight_kg
+        SELECT user_id, entry_date, weight_kg
         FROM weight_entries
         WHERE user_id = ?
-        ORDER BY recorded_at ASC
+        ORDER BY entry_date ASC
         `,
         userId
     );
 
     return rows.map((row) => ({
         userId: row.user_id,
-        recordedAt: row.recorded_at,
+        entryDate: row.entry_date,
         weightKg: row.weight_kg,
     }));
 }

@@ -157,6 +157,7 @@ export default function WorkoutsScreen() {
 
   // Formats from military time to 12hr time
   function formatTime(time: string): string {
+    if (!time) return "";
     const [hour, minute] = time.split(":").map(Number);
     const ampm = hour >= 12 ? "PM" : "AM";
     const formattedHour = hour % 12 || 12;
@@ -208,6 +209,7 @@ export default function WorkoutsScreen() {
       // If there is an active schedule, load its workouts
       if (schedule.schedule_id) {
         const workouts = await getWorkoutsForSchedule(schedule.schedule_id);
+        // console.log(`Loaded workouts for schedule "${schedule.name}":`, schedule);
         setWorkouts(workouts);
       }
     }
@@ -366,6 +368,8 @@ export default function WorkoutsScreen() {
                   {item.name}
                 </Text>
 
+
+                { item.estimated_time != null ?
                 <View style={styles.durationRow}>
                   <Ionicons name="time-outline" color="#71819A" size={23} />
 
@@ -373,6 +377,9 @@ export default function WorkoutsScreen() {
                     {item.estimated_time} min
                   </Text>
                 </View>
+                :
+                null
+        }
               </View>
 
               {/* More options */}

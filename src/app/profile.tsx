@@ -9,8 +9,8 @@ import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Alert, Pressable, Text, View } from "react-native";
 import ModalDropdown from "../components/forms/ModalDropdown2"; // uses a modified dropdown
-
-
+import { clearLocalUserData} from "../api/syncBackend";
+import * as SecureStore from 'expo-secure-store';
 // --------------------------------------------------------------------------
 
 // Descriptors for all of the buttons that change to match selection
@@ -155,6 +155,20 @@ export default function ProfileScreen() {
         },
       ]
     );
+};
+
+const handleLogOut = async () => { 
+    try {
+        // wipe local db
+        await clearLocalUserData();
+        // remove session token
+        await SecureStore.deleteItemAsync("fitness_session_token");
+        // go back to login
+        router.push("/");
+        
+    } catch (error) {
+        console.error("Error during logout:", error);
+    }
 };
 
   /*=======================================================================================================
@@ -498,6 +512,41 @@ export default function ProfileScreen() {
           titleStyle={styles.buttonTitleStyle}
           buttonStyle={styles.buttonStyleStd}
           onPress={showDeleteMenu}
+        />
+
+             {/* log out btn */}
+      <Button
+          title={
+            <View style={{ flex: 1, marginLeft: 40, flexDirection: "row", alignItems: "center" }}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.buttonText}>
+                  Log Out
+                </Text>
+                <Text>
+                  Sign out of account
+                </Text>
+              </View>
+
+              <View style={{ flexDirection: "row", alignItems: "center" }}>
+                <Icon
+                  name="chevron-forward-outline"
+                  type="ionicon"
+                  color={Colors.textPrimary}
+                  size={20}
+                />
+              </View>
+            </View>
+          }
+          icon={{
+            name: "log-out-outline",
+            type: "ionicon",
+            color: Colors.textPrimary,
+          }}
+          iconPosition="left"
+          iconContainerStyle={styles.buttonIconContainer}
+          titleStyle={styles.buttonTitleStyle}
+          buttonStyle={styles.buttonStyleStd}
+          onPress={handleLogOut}
         />
       
 

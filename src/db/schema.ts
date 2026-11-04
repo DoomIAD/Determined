@@ -52,7 +52,6 @@ Creates tables for all of the local data
 user_attributes & settings are exclusive to the local DB
 */
 export async function initializeDatabase() {
-    await cloudDatabase();
     const db = await dbPromise;
     await db.execAsync(`
         PRAGMA foreign_keys = ON;
@@ -84,12 +83,27 @@ export async function initializeDatabase() {
 
             name TEXT NOT NULL,
             recurrence_type INTEGER,
-            is_active INTEGER NOT NULL DEFAULT 0,
+            is_active BOOLEAN DEFAULT 1,
 
             FOREIGN KEY (user_id)
                 REFERENCES user_attributes(user_id)
                 ON DELETE CASCADE
                 ON UPDATE CASCADE
+        );
+
+        CREATE TABLE IF NOT EXISTS exercises (
+            exercise_id INTEGER PRIMARY KEY,
+            name TEXT NOT NULL,
+            force TEXT,
+            level TEXT,
+            mechanic TEXT,
+            equipment TEXT,
+            category TEXT,
+            met_value REAL,
+            primary_muscles TEXT,   
+            secondary_muscles TEXT, 
+            instructions TEXT,      
+            images TEXT             
         );
 
         CREATE TABLE IF NOT EXISTS workouts (
@@ -150,12 +164,12 @@ export async function initializeDatabase() {
         );
 
         CREATE TABLE IF NOT EXISTS weight_entries (
-            recorded_at TEXT NOT NULL DEFAULT (DATE('now')),
+            entry_date TEXT NOT NULL DEFAULT (DATE('now')),
             user_id INTEGER NOT NULL,
 
             weight_kg REAL NOT NULL,
 
-            PRIMARY KEY (user_id, recorded_at),
+            PRIMARY KEY (user_id, entry_date),
             
             FOREIGN KEY (user_id)
                 REFERENCES user_attributes(user_id)
