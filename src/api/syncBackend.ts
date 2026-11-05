@@ -198,7 +198,7 @@ export async function clearLocalUserData() {
     }
 }
 
-
+// for testing
 export async function logDatabaseColumns() {
     try {
         const db = await dbPromise;
@@ -236,5 +236,47 @@ export async function logDatabaseColumns() {
         console.log("=========================================");
     } catch (error) {
         console.error("Failed to inspect database schema:", error);
+    }
+}
+
+// for testing
+export async function logDatabaseRows() {
+    try {
+        const db = await dbPromise;
+        console.log("=========================================");
+        console.log("📊 LOCAL DATABASE ROWS & DATA CONTENT");
+        console.log("=========================================");
+
+        // 1. Get all user tables
+        const tables: any = await db.getAllAsync(
+            `SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%';`
+        );
+
+        if (!tables || tables.length === 0) {
+            console.log("No tables found in the database.");
+            return;
+        }
+
+        // 2. Loop through each table and fetch all rows
+        for (const tableObj of tables) {
+            const tableName = tableObj.name;
+            const rows = await db.getAllAsync(`SELECT * FROM "${tableName}";`);
+
+            console.log(`\n📁 TABLE: ${tableName} (${rows.length} rows)`);
+            console.log("-----------------------------------------");
+            
+            if (rows.length === 0) {
+                console.log("  (Table is empty)");
+            } else {
+                // Pretty print the rows as formatted JSON for clear readability in the terminal
+                console.log(JSON.stringify(rows, null, 2));
+            }
+        }
+
+        console.log("\n=========================================");
+        console.log("📊 END OF DATA INSPECTION");
+        console.log("=========================================");
+    } catch (error) {
+        console.error("Failed to dump database rows:", error);
     }
 }

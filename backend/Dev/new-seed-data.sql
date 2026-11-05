@@ -12,7 +12,7 @@ VALUES
      'Michael Johnson', 188.00, 95.00, 'Male', 88.00),
     (9004, 'emily.davis@example.test', 'DEV_ONLY_NO_LOGIN',
      'Emily Davis', 170.00, 68.00, 'Female', 65.00),
-    (9005, 'alex.taylor@example.test', 'DEV_ONLY_NO_LOGIN',
+    (9005, 'admin', '$2a$10$tlC6y6E4z3AD/QM/PEAtZeuNrzBvcSsv1lPpQr8KbmoK/kWDhqKNq',
      'Alex Taylor', 175.00, 74.00, 'Other', 72.00)
 ON DUPLICATE KEY UPDATE
     display_name = VALUES(display_name),
@@ -21,6 +21,24 @@ ON DUPLICATE KEY UPDATE
     gender = VALUES(gender),
     goal_weight = VALUES(goal_weight);
 
+-- user attribute
+INSERT INTO user_attributes (
+    user_id, 
+    birthdate, 
+    gender, 
+    height_cm, 
+    neck_circumference, 
+    waist_circumference, 
+    goal_weight
+) VALUES (
+    9001, 
+    '1995-06-15', 
+    'Male', 
+    178.50, 
+    38.00, 
+    82.50, 
+    75.00
+);
 
 -- schedule data
 INSERT INTO schedules (schedule_id, user_id, name, recurrence_type, is_active) 

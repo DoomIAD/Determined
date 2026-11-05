@@ -196,20 +196,27 @@ export default function WorkoutsScreen() {
         return;
       }
 
-      if (schedule.schedule_id) {
-        setScheduleID(schedule.schedule_id);
+      // define var first
+      const activeId = schedule.schedule_id;
+      const activeName = schedule.name;
+      const activeRecurrence = schedule.recurrence_type;
+
+      
+      if (activeId) {
+        setScheduleID(activeId);
       }
 
-      if (schedule.name) {
-        setScheduleName(schedule.name);
+      if (activeName) {
+        setScheduleName(activeName);
       }
 
-      if (schedule.recurrence_type != null) {
-        setScheduleRecurrenceType(schedule.recurrence_type);
+      if (activeRecurrence != null) {
+        setScheduleRecurrenceType(activeRecurrence);
       }
 
       // If there is an active schedule, load its workouts
       if (schedule.schedule_id) {
+
         const workouts = await getWorkoutsForSchedule(schedule.schedule_id);
         // console.log(`Loaded workouts for schedule "${schedule.name}":`, schedule);
         setWorkouts(workouts);

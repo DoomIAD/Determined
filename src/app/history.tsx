@@ -39,6 +39,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { useEffect } from "react";
 import { LineChart } from "react-native-gifted-charts";
 import { useUser } from "../context/UserContext";
+import { logDatabaseRows } from "@/api/syncBackend";
 
 // --------------------------------------------------------------------------
 
@@ -227,6 +228,7 @@ export default function HistoryScreen() {
 
   // Close the exercise-history modal
   const handleClosePastExerciseModal = () => {
+    logDatabaseRows();
       setPastExerciseModalVisible(false);
       setSelectedExercise(null);
       setExerciseSets([]);

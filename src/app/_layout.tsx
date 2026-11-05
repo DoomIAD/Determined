@@ -56,7 +56,7 @@ export default function RootLayout() {
     // Wipes the DB, creates the tables, and fills with example data
     // Had to change to await because they were happening out of order
     async function initializeApp() {
-      // await resetDatabase();
+      await resetDatabase();
       await initializeDatabase();
       // await logDatabaseColumns()
       // await populateDatabase();

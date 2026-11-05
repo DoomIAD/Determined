@@ -9,6 +9,7 @@ import com.csc450.fitnessapp.dto.WorkoutSetRequest;
 import com.csc450.fitnessapp.dto.WorkoutSetResponse;
 import com.csc450.fitnessapp.dto.WorkoutSetUpdateRequest;
 import com.csc450.fitnessapp.dto.WorkoutUpdateRequest;
+import com.csc450.fitnessapp.dto.WorkoutWithExercisesRequest;
 import com.csc450.fitnessapp.model.Workout;
 import com.csc450.fitnessapp.service.WorkoutExerciseService;
 import com.csc450.fitnessapp.service.WorkoutSetService;
@@ -90,6 +91,15 @@ public class WorkoutController {
     public ResponseEntity<WorkoutResponse> createWorkout(@RequestBody WorkoutRequest workout) {
         WorkoutResponse createdWorkout = workoutService.createWorkout(workout);
         return ResponseEntity.status(HttpStatus.CREATED).body(createdWorkout);
+    }
+
+    // Create a new workout with exercises on top
+    @PostMapping("/AddNewWorkoutWithExercises")
+    public ResponseEntity<WorkoutResponse> createWorkoutWithExercises(
+            @RequestBody WorkoutWithExercisesRequest request) {
+        
+        WorkoutResponse response = workoutService.createWorkoutWithExercises(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     // Create a new record in workout exercise

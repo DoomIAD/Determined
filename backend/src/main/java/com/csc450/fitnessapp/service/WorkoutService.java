@@ -3,19 +3,29 @@ package com.csc450.fitnessapp.service;
 import com.csc450.fitnessapp.dto.WorkoutRequest;
 import com.csc450.fitnessapp.dto.WorkoutResponse;
 import com.csc450.fitnessapp.dto.WorkoutUpdateRequest;
+import com.csc450.fitnessapp.dto.WorkoutWithExercisesRequest;
+import com.csc450.fitnessapp.model.Exercise;
 import com.csc450.fitnessapp.model.Workout;
+import com.csc450.fitnessapp.model.WorkoutExercise;
 import com.csc450.fitnessapp.repository.WorkoutRepository;
+import com.csc450.fitnessapp.repository.ExerciseRepository;
+import com.csc450.fitnessapp.repository.WorkoutExerciseRepository;
 
 import java.util.List;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class WorkoutService {
-private final WorkoutRepository workoutRepository;
+    private final WorkoutRepository workoutRepository;
+    private final ExerciseRepository exerciseRepository;
+    private final WorkoutExerciseRepository workoutExerciseRepository;
 
-    public WorkoutService(WorkoutRepository workoutRepository){
+    public WorkoutService(WorkoutRepository workoutRepository, ExerciseRepository exerciseRepository, WorkoutExerciseRepository workoutExerciseRepository) {
         this.workoutRepository = workoutRepository;
+        this.exerciseRepository = exerciseRepository;
+        this.workoutExerciseRepository = workoutExerciseRepository;
     }
 
     // Get all workouts for a specific user
@@ -43,6 +53,44 @@ private final WorkoutRepository workoutRepository;
         return new WorkoutResponse(saved);
     }
 
+    @Transactional
+    public WorkoutResponse createWorkoutWithExercises(WorkoutWithExercisesRequest request) {
+        // save workout first
+        Workout workout = new Workout();
+        workout.setUserId(request.getUserId());
+        workout.setScheduleId(request.getScheduleId());
+        workout.setWorkoutName(request.getName());
+        workout.setWorkoutDescription(request.getDescription());
+        workout.setDayOfWeek(request.getDayOfWeek());
+        workout.setStartTime(request.getStartTime());
+        workout.setIconId(request.getIconId());
+
+        Workout savedWorkout = workoutRepository.save(workout);
+
+        // loop through exercise id list and add it to workout exercise
+        if (request.getExerciseIds() != null) {
+            int sortOrder = 1;
+            for (Integer exerciseId : request.getExerciseIds()) {
+                Exercise exercise = exerciseRepository.findById(exerciseId)
+                        .orElseThrow(() -> new RuntimeException("Exercise not found with id: " + exerciseId));
+
+                WorkoutExercise workoutExercise = new WorkoutExercise();
+
+                workoutExercise.setWorkout(savedWorkout);
+                workoutExercise.setExercise(exercise); 
+
+                workoutExercise.setSortOrder(sortOrder++);
+
+                workoutExercise.setSetsTarget(0);
+                workoutExercise.setRepsTarget(10);
+
+                workoutExerciseRepository.save(workoutExercise);
+            }
+        }
+
+        return new WorkoutResponse(savedWorkout);
+    }
+
     // Delete a workout
     public void deleteWorkout(int workoutId) {
         workoutRepository.deleteById(workoutId);
@@ -60,5 +108,4 @@ private final WorkoutRepository workoutRepository;
         return new WorkoutResponse(updated);
     }
 
-    
 }
