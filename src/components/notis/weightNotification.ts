@@ -4,6 +4,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import {
     ensurePermission,
     NOTIFICATION_CHANNEL_ID,
+    serialize,
     setupNotifications,
     WEIGHT_REMINDER_PREFIX,
 } from './notifications';
@@ -39,7 +40,7 @@ import {
 
 const REMINDER_HOUR = 9;
 const REMINDER_MINUTE = 0;
-const WINDOW_DAYS = 3; // how many upcoming mornings to keep scheduled
+const WINDOW_DAYS = 7; // upcoming mornings to keep scheduled 
 
 // ---------------------------------------------------------------------------
 // Types
@@ -57,14 +58,6 @@ type ReminderState = {
 // ---------------------------------------------------------------------------
 // Internal helpers
 // ---------------------------------------------------------------------------
-
-// Runs tasks one at a time
-let queue: Promise<unknown> = Promise.resolve();
-function serialize<T>(task: () => Promise<T>): Promise<T> {
-  const result = queue.then(task);
-  queue = result.catch(() => undefined);
-  return result;
-}
 
 // Creates the state table (if not already made) and returns the db
 async function getDb(): Promise<SQLiteDatabase> {
@@ -89,17 +82,22 @@ function localDateString(date: Date): string {
   return `${y}-${m}-${d}`;
 }
 
-async function reconcileWeightReminder(db: SQLiteDatabase): Promise<void> {
-  const state = await db.getFirstAsync<ReminderState>(
+async function getState(db: SQLiteDatabase): Promise<ReminderState | null> {
+  return db.getFirstAsync<ReminderState>(
     'SELECT enabled, last_logged FROM weight_reminder_state WHERE id = 1'
   );
+}
+
+// Makes the OS notifications match the database state
+async function reconcileWeightReminder(db: SQLiteDatabase): Promise<void> {
+  const state = await getState(db);
 
   // notification id -> when it should fire
   const desired = new Map<string, Date>();
 
   if (state?.enabled === 1) {
     const now = new Date();
-    for (let i = 0; i <= WINDOW_DAYS && desired.size < WINDOW_DAYS; i++) {
+    for (let i = 0; i <= WINDOW_DAYS; i++) {
       const when = new Date(
         now.getFullYear(),
         now.getMonth(),
@@ -109,13 +107,15 @@ async function reconcileWeightReminder(db: SQLiteDatabase): Promise<void> {
         0,
         0
       );
-      if (when.getTime() <= now.getTime() + 1000) continue; // already passed today
+      if (when.getTime() <= now.getTime() + 1000) continue; // already passed
       const day = localDateString(when);
       if (day === state.last_logged) continue; // already logged that day
       desired.set(`${WEIGHT_REMINDER_PREFIX}${day}`, when);
+      if (desired.size >= WINDOW_DAYS) break;
     }
   }
 
+  // Cancel weight reminders that should no longer exist
   const pending = await Notifications.getAllScheduledNotificationsAsync();
   for (const n of pending) {
     if (n.identifier.startsWith(WEIGHT_REMINDER_PREFIX) && !desired.has(n.identifier)) {
@@ -123,7 +123,8 @@ async function reconcileWeightReminder(db: SQLiteDatabase): Promise<void> {
     }
   }
 
-  // Scheduling with an existing identifier replaces it
+  // Scheduling with an existing identifier replaces it, which also corrects
+  // the time if the user changed timezone
   for (const [identifier, when] of desired) {
     await Notifications.scheduleNotificationAsync({
       identifier,
@@ -159,7 +160,14 @@ export async function enableWeightReminder(): Promise<WeightReminderResult> {
     await serialize(async () => {
       const db = await getDb();
       await db.runAsync('UPDATE weight_reminder_state SET enabled = 1 WHERE id = 1');
-      await reconcileWeightReminder(db);
+      try {
+        await reconcileWeightReminder(db);
+      } catch (e) {
+        // Roll back so the toggle doesn't claim "on" with nothing scheduled
+        await db.runAsync('UPDATE weight_reminder_state SET enabled = 0 WHERE id = 1');
+        await reconcileWeightReminder(db).catch(() => undefined);
+        throw e;
+      }
     });
     return { ok: true };
   } catch (e) {
@@ -180,7 +188,7 @@ export async function disableWeightReminder(): Promise<void> {
   });
 }
 
-// If user logs weight, cancels todays noti
+// If the user logs their weight, cancels today's notification
 export async function markWeightLoggedToday(): Promise<void> {
   try {
     await serialize(async () => {
@@ -195,19 +203,21 @@ export async function markWeightLoggedToday(): Promise<void> {
   }
 }
 
-// Call on app launch or in foreground
+// Call on app launch or when returning to the foreground
 export async function refreshWeightReminder(): Promise<void> {
-  await setupNotifications();
-  await serialize(async () => {
-    const db = await getDb();
-    await reconcileWeightReminder(db);
-  });
+  try {
+    await setupNotifications();
+    await serialize(async () => {
+      const db = await getDb();
+      await reconcileWeightReminder(db);
+    });
+  } catch (e) {
+    console.warn('Failed to refresh weight reminder:', e);
+  }
 }
 
 export async function isWeightReminderEnabled(): Promise<boolean> {
   const db = await getDb();
-  const state = await db.getFirstAsync<ReminderState>(
-    'SELECT enabled, last_logged FROM weight_reminder_state WHERE id = 1'
-  );
+  const state = await getState(db);
   return state?.enabled === 1;
 }

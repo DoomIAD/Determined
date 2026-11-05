@@ -127,8 +127,8 @@ function buildDesired(workouts: Workout[]): Map<number, DesiredReminder> {
     desired.set(w.workout_id, {
       signature: [w.name, jsWeekday, start.hour, start.minute, w.estimated_time ?? ''].join('|'),
       time: reminderTime(jsWeekday, start.hour, start.minute),
-      title: 'Workout time',
-      body: `${w.name} starts ${when}${duration}.`,
+      title: `${w.name}`,
+      body: `$Your workout starts ${when}${duration}.`,
     });
   }
 
