@@ -1,6 +1,9 @@
 import { dbPromise } from "../db/database";
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL;
+import * as SQLite from "expo-sqlite";
+const db = SQLite.openDatabaseSync("fitness.db");
+import { createWorkoutApi, WorkoutPayload } from "./workout";
 
 export async function downloadUserDataToLocalDb(userId: number) {
     if (!API_URL) {
@@ -63,14 +66,8 @@ export async function downloadUserDataToLocalDb(userId: number) {
                 }
 
                 // schedules
-                const scheduleMap = new Map();
-                for (const item of syncData.workouts) {
-                    if (item.schedule && item.schedule.scheduleId) {
-                        scheduleMap.set(item.schedule.scheduleId, item.schedule);
-                    }
-                }
-
-                for (const schedule of scheduleMap.values()) {
+                const schedulesList = syncData.schedule || syncData.schedules || [];
+                for (const schedule of schedulesList) {
                     const isActiveValue = schedule.isActive === true || schedule.isActive === 1 ? 1 : 0;
 
                     await db.runAsync(
@@ -90,7 +87,13 @@ export async function downloadUserDataToLocalDb(userId: number) {
                 for (const item of syncData.workouts) {
                     const workout = item.workout;
                     const workoutName = workout.workoutName || workout.name || "Untitled Workout";
-                    const scheduleId = workout.scheduleId || (item.schedule ? item.schedule.scheduleId : null);
+                    const scheduleId = workout.scheduleId || null;
+
+                    // format start time if it's an object
+                    const formattedStartTime = 
+                        typeof workout.startTime === 'object' && workout.startTime !== null
+                            ? `${String(workout.startTime.hour ?? 0).padStart(2, '0')}:${String(workout.startTime.minute ?? 0).padStart(2, '0')}`
+                            : workout.startTime || null;
 
                     await db.runAsync(
                         `INSERT OR REPLACE INTO workouts (workout_id, user_id, schedule_id, name, description, day_of_week, start_time, estimated_time, icon_id) 
@@ -102,7 +105,7 @@ export async function downloadUserDataToLocalDb(userId: number) {
                             workoutName, 
                             workout.workoutDescription || workout.description || null, 
                             workout.dayOfWeek || null, 
-                            workout.startTime || null, 
+                            formattedStartTime, 
                             workout.estimatedTime || null, 
                             workout.iconId || null
                         ]
@@ -177,106 +180,148 @@ export async function downloadUserDataToLocalDb(userId: number) {
     }
 }
 
-export async function clearLocalUserData() {
-    const db = await dbPromise;
+// 
+export async function syncPendingWorkoutsToCloud() {
+  try {
+ 
+    // check for any pending workouts that need to be synced
+    const pendingWorkouts = await db.getAllAsync(
+      "SELECT * FROM workouts WHERE synced = 0 AND is_deleted = 0;"
+    );
+    console.log("Pending workouts fetched:", pendingWorkouts);
 
-    await db.execAsync(`PRAGMA foreign_keys = OFF;`);
+    // if there are pending workouts, loop through them and send to the server
+    if (pendingWorkouts && pendingWorkouts.length > 0) {
+      for (const workoutItem of pendingWorkouts as any[]) {
+        const workoutId = workoutItem.workout_id !== undefined ? workoutItem.workout_id : (workoutItem.id !== undefined ? workoutItem.id : workoutItem._id);
 
-    try {
-        await db.withTransactionAsync(async () => {
-            await db.execAsync(`DELETE FROM workout_sets;`);
-            await db.execAsync(`DELETE FROM workout_exercises;`);
-            await db.execAsync(`DELETE FROM exercises;`);
-            await db.execAsync(`DELETE FROM workouts;`);
-            await db.execAsync(`DELETE FROM schedules;`);
-            await db.execAsync(`DELETE FROM weight_entries;`);
-            await db.execAsync(`DELETE FROM user_attributes;`);
-        });
-        console.log("Local database successfully wiped.");
-    } finally {
-        await db.execAsync(`PRAGMA foreign_keys = ON;`);
-    }
-}
+        try {
+          const userId = workoutItem.userId || workoutItem.user_id;
 
-// for testing
-export async function logDatabaseColumns() {
-    try {
-        const db = await dbPromise;
-        console.log("=========================================");
-        console.log("🔍 LOCAL DATABASE SCHEMA & COLUMNS");
-        console.log("=========================================");
+          if (!userId) {
+            console.error(`No user id`);
+            continue;
+          }
 
-        // 1. Get all user tables
-        const tables: any = await db.getAllAsync(
-            `SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%';`
+        let parsedExerciseIds: number[] = [];
+        parsedExerciseIds = typeof workoutItem.exerciseIds === "string" 
+            ? JSON.parse(workoutItem.exerciseIds) 
+            : workoutItem.exerciseIds || [];
+          
+
+        const payload: WorkoutPayload = {
+        userId: Number(userId), 
+        scheduleId: workoutItem.scheduleId,
+        name: workoutItem.name,
+        description: workoutItem.description,
+        dayOfWeek: workoutItem.dayOfWeek,
+        startTime: workoutItem.startTime,
+        iconId: workoutItem.iconId,
+        exerciseIds: parsedExerciseIds,
+        };
+        console.log("Workout payload prepared:", payload);
+
+
+        // make local db update to mark synced = 1 and update workout_id to the returned server ID
+        const serverResponse = await createWorkoutApi(payload);
+        console.log("Server response received:", serverResponse);
+        const serverId = serverResponse?.id || serverResponse?.workoutId;
+
+        if (serverId && workoutId !== undefined) {
+        await db.runAsync(
+            "UPDATE workouts SET workout_id = ?, synced = 1 WHERE workout_id = ?;",
+            [serverId, workoutId]
         );
-
-        if (!tables || tables.length === 0) {
-            console.log("No tables found in the database.");
-            return;
         }
-
-        // 2. Loop through each table and inspect its columns using PRAGMA
-        for (const tableObj of tables) {
-            const tableName = tableObj.name;
-            const columns = await db.getAllAsync(`PRAGMA table_info("${tableName}");`);
-
-            console.log(`\n📁 TABLE: ${tableName}`);
-            console.log("-----------------------------------------");
-            // Each column object contains: cid, name, type, notnull, dflt_value, pk
-            columns.forEach((col: any) => {
-                const pkStatus = col.pk ? ` [PRIMARY KEY ${col.pk}]` : "";
-                const nullStatus = col.notnull ? " NOT NULL" : "";
-                console.log(`  - ${col.name} (${col.type})${nullStatus}${pkStatus}`);
-            });
+        } catch (itemError) {
+          console.error(`error with ${workoutId}:`, itemError);
         }
-
-        console.log("\n=========================================");
-        console.log("🔍 END OF SCHEMA INSPECTION");
-        console.log("=========================================");
-    } catch (error) {
-        console.error("Failed to inspect database schema:", error);
+      }
     }
-}
 
-// for testing
-export async function logDatabaseRows() {
-    try {
-        const db = await dbPromise;
-        console.log("=========================================");
-        console.log("📊 LOCAL DATABASE ROWS & DATA CONTENT");
-        console.log("=========================================");
+    // check for any pending deletions in the workouts table
+    const pendingWorkoutDeletions = await db.getAllAsync(`
+      SELECT workout_id 
+      FROM workouts
+      WHERE synced = 0 AND is_deleted = 1;
+    ` as any).catch(() => []);
 
-        // 1. Get all user tables
-        const tables: any = await db.getAllAsync(
-            `SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%';`
-        );
+    // if there exist workouts to delete, loop through them and send delete request to the server
+    if (pendingWorkoutDeletions && pendingWorkoutDeletions.length > 0) {
+      for (const workoutItem of pendingWorkoutDeletions as any[]) {
+        try {
+          const workoutId = workoutItem.workout_id;
 
-        if (!tables || tables.length === 0) {
-            console.log("No tables found in the database.");
-            return;
-        }
+          const deleteUrl = `${API_URL}/api/workout/DeleteWorkout/workouts/${workoutId}`;
 
-        // 2. Loop through each table and fetch all rows
-        for (const tableObj of tables) {
-            const tableName = tableObj.name;
-            const rows = await db.getAllAsync(`SELECT * FROM "${tableName}";`);
-
-            console.log(`\n📁 TABLE: ${tableName} (${rows.length} rows)`);
-            console.log("-----------------------------------------");
-            
-            if (rows.length === 0) {
-                console.log("  (Table is empty)");
-            } else {
-                // Pretty print the rows as formatted JSON for clear readability in the terminal
-                console.log(JSON.stringify(rows, null, 2));
+          const response = await fetch(deleteUrl, { 
+            method: "DELETE",
+            headers: {
+              "accept": "*/*"
             }
-        }
+          });
 
-        console.log("\n=========================================");
-        console.log("📊 END OF DATA INSPECTION");
-        console.log("=========================================");
-    } catch (error) {
-        console.error("Failed to dump database rows:", error);
+          if (!response.ok && response.status !== 404) {
+            throw new Error(`Errir: ${response.status}`);
+          }
+
+          // remove locally
+          await db.runAsync(
+            "DELETE FROM workouts WHERE workout_id = ?;",
+            [workoutId]
+          );
+
+        } catch (workoutError) {
+          console.error(`Error syncing workout deletion:`, workoutError);
+        }
+      }
     }
+
+
+
+    // check for any pending deletions in the workout_exercises table
+    const pendingDeletions = await db.getAllAsync(`
+      SELECT we.* 
+      FROM workout_exercises we
+      JOIN workouts w ON we.workout_id = w.workout_id
+      WHERE we.synced = 0 AND we.is_deleted = 1;
+    ` as any).catch(() => []);
+
+
+    // if there exist item to delete, loop through them and send delete request to the server
+    if (pendingDeletions && pendingDeletions.length > 0) {
+      for (const mapping of pendingDeletions as any[]) {
+        try {
+          const workoutId = mapping.workout_id;
+          const exerciseId = mapping.exercise_id;
+
+
+          const deleteUrl = `${API_URL}/api/workout/DeleteSetInWorkoutExercise/workoutsets/${workoutId}`;
+
+          const response = await fetch(deleteUrl, { 
+            method: "DELETE",
+            headers: {
+              "accept": "*/*"
+            }
+          });
+
+          if (!response.ok && response.status !== 404) {
+            throw new Error(`Failed to delete: ${response.status}`);
+          }
+
+          await db.runAsync(
+            "DELETE FROM workout_exercises WHERE workout_id = ? AND exercise_id = ?;",
+            [workoutId, exerciseId]
+          );
+
+          
+        } catch (mappingError) {
+          console.error(`Error:`, mappingError);
+        }
+      }
+    }
+
+  } catch (error) {
+    console.error("Error", error);
+  }
 }

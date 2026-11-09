@@ -112,7 +112,6 @@ export default function HistoryScreen() {
           // Gets the goalWeight
           const goalWeight = await getGoalWeight();
           setWeightGoal(goalWeight);
-          console.log(goalWeight);
 
           // Load all recorded weights for the weight chart.
           const history = await getWeightHistory(userId);
@@ -164,8 +163,11 @@ export default function HistoryScreen() {
       return;
     }
 
+    const user = getUserId();
+    const userId = user instanceof Promise ? await user : null;
     // gets userID (shouldn't really do much just for continuity between cloud and local)
-    const userId = await getUserId();
+    // const userId = await getUserId();
+
     if (userId === null) {
         setWeightError("Unable to find user.");
         return;

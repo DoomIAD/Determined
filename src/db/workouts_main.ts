@@ -17,7 +17,7 @@ export async function getActiveSchedule() {
             recurrence_type,
             is_active
          FROM schedules
-         WHERE is_active = 1
+         WHERE is_active = 1 AND (is_deleted IS NULL OR is_deleted = 0)
          LIMIT 1`
     );
 
@@ -53,7 +53,7 @@ export async function getWorkoutsForSchedule(scheduleID: number) {
             created_at,
             updated_at
          FROM workouts
-         WHERE schedule_id = ?
+         WHERE schedule_id = ? AND (is_deleted IS NULL OR is_deleted = 0)
          ORDER BY day_of_week, start_time`,
         [scheduleID]
     );
@@ -198,6 +198,19 @@ export async function deleteWorkout(workoutID: number) {
 
     const result = await db.runAsync(
         `DELETE FROM workouts WHERE workout_id = ?`,
+        [workoutID]
+    );
+
+    return result;
+}
+
+export async function offlineDeleteWorkout(workoutID: number) {
+    const db = await dbPromise;
+
+    const result = await db.runAsync(
+        `UPDATE workouts 
+         SET is_deleted = 1, synced = 0 
+         WHERE workout_id = ?`,
         [workoutID]
     );
 

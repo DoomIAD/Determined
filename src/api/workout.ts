@@ -1,4 +1,4 @@
-// services/workout.ts
+// db/workout.ts
 
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL;
 
@@ -13,19 +13,67 @@ export interface WorkoutPayload {
   exerciseIds: number[];
 }
 
-export async function createWorkoutApi(workoutData: WorkoutPayload) {
-  const response = await fetch(`${API_BASE_URL}/api/workout/AddNewWorkoutWithExercises`, {
-    method: "POST",
-    headers: {
+export async function createWorkoutApi(workoutData: WorkoutPayload, token?: string) {
+  const targetUrl = `${API_BASE_URL}/api/workout/AddNewWorkoutWithExercises`;
+
+  console.log("----------------------------------------");
+  console.log("🌐 [API DEBUG] Attempting Workout POST");
+  console.log("🔗 URL:", targetUrl);
+  console.log("📦 Payload Sent:", JSON.stringify(workoutData, null, 2));
+  console.log("----------------------------------------");
+
+  try {
+    const headers: Record<string, string> = {
       "Content-Type": "application/json",
-    },
-    body: JSON.stringify(workoutData),
-  });
+    };
 
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(`API Error (${response.status}): ${errorText}`);
+    const response = await fetch(targetUrl, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(workoutData),
+    });
+
+    console.log("📥 [API DEBUG] Response Status:", response.status, response.statusText);
+
+    const responseText = await response.text();
+    console.log("📥 [API DEBUG] Response Body:", responseText);
+
+    if (!response.ok) {
+      throw new Error(`API Error (${response.status}): ${responseText}`);
+    }
+
+    // Parse back to JSON if response isn't empty
+    return responseText ? JSON.parse(responseText) : {};
+  } catch (error) {
+    console.error("❌ [API DEBUG] Fetch or Network Exception:", error);
+    throw error;
   }
+}
 
-  return await response.json();
+export async function deleteWorkoutApi(workoutServerId: number | string) {
+  const targetUrl = `${API_BASE_URL}/api/workout/DeleteWorkout/workouts/${workoutServerId}`;
+
+
+  try {
+    const headers: Record<string, string> = {
+      "accept": "*/*",
+    };
+
+    const response = await fetch(targetUrl, {
+      method: "DELETE",
+      headers,
+    });
+
+    const responseText = await response.text();
+
+
+    if (!response.ok && response.status !== 404) {
+      throw new Error(`API Error (${response.status}): ${responseText}`);
+    }
+
+    return responseText ? JSON.parse(responseText) : {};
+  } catch (error) {
+    console.error("Error:", error);
+    throw error;
+  }
 }

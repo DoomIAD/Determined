@@ -53,21 +53,22 @@ ON DUPLICATE KEY UPDATE
 
 
 -- workouts data (Includes 9001 through 9010)
-INSERT INTO workouts (workout_id, user_id, schedule_id, name, description, day_of_week, start_time) 
+INSERT INTO workouts (workout_id, user_id, schedule_id, name, description, day_of_week, start_time, icon_id) 
 VALUES 
-    (9001, 9001, 9001, 'Chest & Triceps Focus', 'Heavy compound presses followed by tricep isolation.', 1, '07:30:00'),
-    (9002, 9001, 9001, 'Back & Biceps Hypertrophy', 'Lat pulldowns, rows, and heavy arm isolation.', 3, '07:30:00'),
-    (9003, 9002, 9003, 'Full Body Foundation A', 'Basic compound movements for beginners.', 2, '18:00:00'),
-    (9004, 9001, 9001, 'Legs & Lower Body', 'Squats and hamstring work.', 5, '07:30:00'),
-    (9005, 9001, 9001, 'Shoulders & Arms', 'Overhead presses and isolation movements.', 6, '07:30:00'),
-    (9006, 9002, 9003, 'Full Body Foundation B', 'Secondary full body day.', 4, '18:00:00'),
-    (9007, 9003, NULL, 'Cardio Blast', 'Standalone endurance session.', NULL, NULL),
-    (9008, 9004, NULL, 'Mobility & Core', 'Standalone recovery routine.', NULL, NULL),
-    (9009, 9005, NULL, 'Upper Body Express', 'Quick 30-minute workout.', NULL, NULL),
-    (9010, 9001, NULL, 'Weekend Hotel Gym Session', 'Travel dumbbell workout.', NULL, NULL)
+    (9001, 9001, 9001, 'Chest & Triceps Focus', 'Heavy compound presses followed by tricep isolation.', 1, '07:30:00', 3),
+    (9002, 9001, 9001, 'Back & Biceps Hypertrophy', 'Lat pulldowns, rows, and heavy arm isolation.', 3, '07:30:00', 5),
+    (9003, 9002, 9003, 'Full Body Foundation A', 'Basic compound movements for beginners.', 2, '18:00:00', 1),
+    (9004, 9001, 9001, 'Legs & Lower Body', 'Squats and hamstring work.', 5, '07:30:00', 4),
+    (9005, 9001, 9001, 'Shoulders & Arms', 'Overhead presses and isolation movements.', 6, '07:30:00', 2),
+    (9006, 9002, 9003, 'Full Body Foundation B', 'Secondary full body day.', 4, '18:00:00', 6),
+    (9007, 9003, NULL, 'Cardio Blast', 'Standalone endurance session.', NULL, NULL, 3),
+    (9008, 9004, NULL, 'Mobility & Core', 'Standalone recovery routine.', NULL, NULL, 1),
+    (9009, 9005, NULL, 'Upper Body Express', 'Quick 30-minute workout.', NULL, NULL, 5),
+    (9010, 9001, NULL, 'Weekend Hotel Gym Session', 'Travel dumbbell workout.', NULL, NULL, 2)
 ON DUPLICATE KEY UPDATE
     name = VALUES(name),
-    description = VALUES(description);
+    description = VALUES(description),
+    icon_id = VALUES(icon_id);
 
 
 -- sample workout_exercises data

@@ -66,7 +66,7 @@ export async function initializeDatabase() {
             waist_circumference REAL,
             goal_weight REAL,
 
-            synced INTEGER DEFAULT 0
+            synced INTEGER DEFAULT 1
         );
 
         CREATE TABLE IF NOT EXISTS settings (
@@ -86,7 +86,8 @@ export async function initializeDatabase() {
             recurrence_type INTEGER,
             is_active BOOLEAN DEFAULT 1,
 
-            synced INTEGER DEFAULT 0,
+            synced INTEGER DEFAULT 1,
+            is_deleted BOOLEAN DEFAULT 0,
 
             FOREIGN KEY (user_id)
                 REFERENCES user_attributes(user_id)
@@ -125,7 +126,8 @@ export async function initializeDatabase() {
             created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
             updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-            synced INTEGER DEFAULT 0,
+            synced INTEGER DEFAULT 1,
+            is_deleted BOOLEAN DEFAULT 0,
 
             FOREIGN KEY (user_id)
                 REFERENCES user_attributes(user_id)
@@ -144,7 +146,8 @@ export async function initializeDatabase() {
             sets_target INTEGER,
             reps_target INTEGER,
 
-            synced INTEGER DEFAULT 0,
+            synced INTEGER DEFAULT 1,
+            is_deleted BOOLEAN DEFAULT 0,
 
             PRIMARY KEY (workout_id, exercise_id),
 
@@ -165,7 +168,7 @@ export async function initializeDatabase() {
             weight REAL,
             completed_at TEXT,
 
-            synced INTEGER DEFAULT 0,
+            synced INTEGER DEFAULT 1,
 
             FOREIGN KEY (workout_id, exercise_id)
                 REFERENCES workout_exercises(workout_id, exercise_id)
@@ -178,7 +181,7 @@ export async function initializeDatabase() {
 
             weight_kg REAL NOT NULL,
 
-            synced INTEGER DEFAULT 0,
+            synced INTEGER DEFAULT 1,
 
             PRIMARY KEY (user_id, entry_date),
             
@@ -190,143 +193,6 @@ export async function initializeDatabase() {
     `);
 }
 
-export async function initializeDatabase2() {
-  try {
-    const db = await dbPromise;
-
-    console.log("Starting database reset and initialization...");
-
-    // 1. Drop tables in correct reverse-dependency order
-    await db.execAsync(`
-      PRAGMA foreign_keys = OFF;
-      DROP TABLE IF EXISTS weight_entries;
-      DROP TABLE IF EXISTS workout_sets;
-      DROP TABLE IF EXISTS workout_exercises;
-      DROP TABLE IF EXISTS workouts;
-      DROP TABLE IF EXISTS schedules;
-      DROP TABLE IF EXISTS exercises;
-      DROP TABLE IF EXISTS settings;
-      DROP TABLE IF EXISTS user_attributes;
-      DROP TABLE IF EXISTS users;
-      PRAGMA foreign_keys = ON;
-    `);
-
-    // 2. Create tables individually so you see the exact failure if one breaks
-    await db.execAsync(`
-      CREATE TABLE IF NOT EXISTS user_attributes (
-          user_id INTEGER PRIMARY KEY,
-          birthdate TEXT,
-          gender TEXT,
-          height_cm REAL,
-          neck_circumference REAL,
-          waist_circumference REAL,
-          goal_weight REAL,
-          synced INTEGER DEFAULT 0
-      );
-    `);
-
-    await db.execAsync(`
-      CREATE TABLE IF NOT EXISTS settings (
-          units TEXT,
-          theme TEXT,
-          watch INTEGER,
-          cloud INTEGER,
-          widgets INTEGER,
-          notifications INTEGER
-      );
-    `);
-
-    await db.execAsync(`
-      CREATE TABLE IF NOT EXISTS schedules (
-          schedule_id INTEGER PRIMARY KEY AUTOINCREMENT,
-          user_id INTEGER NOT NULL,
-          name TEXT NOT NULL,
-          recurrence_type INTEGER,
-          is_active BOOLEAN DEFAULT 1,
-          synced INTEGER DEFAULT 0,
-          FOREIGN KEY (user_id) REFERENCES user_attributes(user_id) ON DELETE CASCADE ON UPDATE CASCADE
-      );
-    `);
-
-    await db.execAsync(`
-      CREATE TABLE IF NOT EXISTS exercises (
-          exercise_id INTEGER PRIMARY KEY,
-          name TEXT NOT NULL,
-          force TEXT,
-          level TEXT,
-          mechanic TEXT,
-          equipment TEXT,
-          category TEXT,
-          met_value REAL,
-          primary_muscles TEXT,   
-          secondary_muscles TEXT, 
-          instructions TEXT,      
-          images TEXT             
-      );
-    `);
-
-    await db.execAsync(`
-      CREATE TABLE IF NOT EXISTS workouts (
-          workout_id INTEGER PRIMARY KEY AUTOINCREMENT,
-          user_id INTEGER NOT NULL,
-          schedule_id INTEGER,
-          name TEXT NOT NULL,
-          description TEXT,
-          day_of_week INTEGER,
-          start_time TEXT,
-          estimated_time INTEGER,
-          icon_id INTEGER,
-          created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-          updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-          synced INTEGER DEFAULT 0,
-          FOREIGN KEY (user_id) REFERENCES user_attributes(user_id) ON DELETE CASCADE ON UPDATE CASCADE,
-          FOREIGN KEY (schedule_id) REFERENCES schedules(schedule_id) ON DELETE SET NULL
-      );
-    `);
-
-    await db.execAsync(`
-      CREATE TABLE IF NOT EXISTS workout_exercises (
-          workout_id INTEGER NOT NULL,
-            exercise_id INTEGER NOT NULL,
-            sort_order INTEGER,
-            sets_target INTEGER,
-            reps_target INTEGER,
-            synced INTEGER DEFAULT 0,
-            PRIMARY KEY (workout_id, exercise_id),
-            FOREIGN KEY (workout_id) REFERENCES workouts(workout_id) ON DELETE CASCADE,
-            FOREIGN KEY (exercise_id) REFERENCES exercises(exercise_id) ON DELETE CASCADE
-      );
-    `);
-
-    await db.execAsync(`
-      CREATE TABLE IF NOT EXISTS workout_sets (
-          workout_set_id INTEGER PRIMARY KEY AUTOINCREMENT,
-          workout_id INTEGER NOT NULL,
-          exercise_id INTEGER NOT NULL,
-          reps INTEGER,
-          weight REAL,
-          completed_at TEXT,
-          synced INTEGER DEFAULT 0,
-          FOREIGN KEY (workout_id, exercise_id) REFERENCES workout_exercises(workout_id, exercise_id) ON DELETE CASCADE
-      );
-    `);
-
-    await db.execAsync(`
-      CREATE TABLE IF NOT EXISTS weight_entries (
-          entry_date TEXT NOT NULL DEFAULT (DATE('now')),
-          user_id INTEGER NOT NULL,
-          weight_kg REAL NOT NULL,
-          synced INTEGER DEFAULT 0,
-          PRIMARY KEY (user_id, entry_date),
-          FOREIGN KEY (user_id) REFERENCES user_attributes(user_id) ON DELETE CASCADE ON UPDATE CASCADE
-      );
-    `);
-
-    console.log("Database initialized successfully!");
-  } catch (error) {
-    console.error("CRITICAL DB INITIALIZATION ERROR:", error);
-  }
-}
 
 // Generated values to review the visuals. These are temp for testing
 export async function populateDatabase() {

@@ -266,13 +266,21 @@ export default function CreateWorkoutScreen() {
     try {
       if (isOnline) {
         // post data to backend db
-        await createWorkoutApi(workoutData);
+        const serverCreatedWorkout = await createWorkoutApi(workoutData);
 
         // save local change as synced
-        await createWorkout({ ...localWorkoutData, synced: 1 });
+        await createWorkout({ 
+          ...localWorkoutData, 
+          workoutId: serverCreatedWorkout.workoutId, 
+          synced: 1 
+        });
+        console.log("saved online");
+
       } else {
         // save local change as not synced
         await createWorkout({ ...localWorkoutData, synced: 0 });
+        console.log("saved locally");
+
       }
       setIsSaving(false);
       router.push("/workouts");
@@ -280,7 +288,9 @@ export default function CreateWorkoutScreen() {
 
       console.error("Failed to create workout online", error);
       // save local change as not synced
-      await createWorkout({ ...localWorkoutData, synced: 0 });
+      await createWorkout({ ...localWorkoutData, synced: 0 })
+      console.log("failed to create workout online");
+      
       setIsSaving(false);
       router.push("/workouts");
     }
