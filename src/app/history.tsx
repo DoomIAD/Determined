@@ -2,6 +2,8 @@
 // Expo Router handles navigation between application screens.
 import { router } from "expo-router";
 
+import { useTheme } from "@/components/theme/GetTheme";
+
 import { getGoalWeight, getUserId, updateGoalWeight } from "@/db/userAttributes";
 import { getMostRecentWeight, getWeightHistory, setWeight, type WeightEntry } from "@/db/weight_entries";
 import {
@@ -29,16 +31,19 @@ import {
     View
 } from "react-native";
 import FormInput from "../components/forms/FormInput";
-import { Colors } from "../constants/Colors";
 
+import { markWeightLoggedToday } from "@/components/notis/weightNotification";
 import { useHistoryStyles } from "@/components/theme/historyThemes";
 import useWeightUnits from "@/components/unitLocalization/useWeightUnits";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { useEffect } from "react";
 import { LineChart } from "react-native-gifted-charts";
+import { useUser } from "../context/UserContext";
+
 // --------------------------------------------------------------------------
 
 export default function HistoryScreen() {
+  const { colors: Colors } = useTheme();
   const styles = useHistoryStyles(); // shared styles from GlobalStyles.ts
   
   // Navigate to the workout section.
@@ -70,7 +75,7 @@ export default function HistoryScreen() {
   const [goalWeightError, setGoalWeightError] = useState("");
   const [currentWeight, setCurrentWeight] = useState<WeightEntry | null>(null);
   const [weightHistory, setWeightHistory] = useState<WeightEntry[]>([]);
-  const [placeholderWeight, setPlaceholderWeight] = useState<number>(154);
+  const [placeholderWeight, setPlaceholderWeight] = useState<number>(0);
 
   // workoutSet related variables for sql
   const [recentWorkouts, setRecentWorkouts] = useState<RecentWorkout[]>([]);
@@ -88,20 +93,25 @@ export default function HistoryScreen() {
 
   const { unit, fromKg, toKg } = useWeightUnits();
 
+  const { user } = useUser();
+
   //--------------------------------------------------------------------
   // Pulls values from DB and places into above
   useEffect(() => {
 // Retrieve all initial history, weight, workout, and activity data from the database.
       async function loadHistory() {
           // Gets user_id, unless none available
-          const userId = await getUserId();
-          if (userId === null) {
-              return;
-          }
+          // const userId = await getUserId();
+        const userId = user?.userId;
+        if (typeof userId !== "number") {
+          console.log("No valid user ID available yet.");
+          return;
+        }
 
           // Gets the goalWeight
           const goalWeight = await getGoalWeight();
           setWeightGoal(goalWeight);
+          console.log(goalWeight);
 
           // Load all recorded weights for the weight chart.
           const history = await getWeightHistory(userId);
@@ -172,6 +182,7 @@ export default function HistoryScreen() {
     setWeightHistory(history);
     // Gets new most recent weight (the one just entered)
     const current = await getMostRecentWeight(userId);
+    await markWeightLoggedToday();
     setCurrentWeight(current);
     setWeightError("");
     setLogWeightModalVisible(false);
@@ -222,10 +233,74 @@ export default function HistoryScreen() {
       setExerciseProgression([]);
   };
 
-  // Uses SQL table data now instead of placeholders to cycle through weight data
-  const weightData = weightHistory.map((entry) => ({
-    value: fromKg(entry.weightKg),
-    date: entry.recordedAt,
+  // Formats the date label into simple mm/dd
+  const formatDateLabel = (raw: string) => {
+    const [, month, day] = raw.split(/[T ]/)[0].split("-");
+    if (!month || !day) return raw;
+    return `${Number(month)}/${Number(day)}`;
+  };
+
+  // "2026-10-14" -> local Date
+  const parseDate = (raw: string) => {
+    const [y, m, d] = raw.split(/[T ]/)[0].split("-").map(Number);
+    return new Date(y, m - 1, d);
+  };
+
+  // One point per calendar day. Days with no entry are interpolated and flagged isReal: false.
+  const buildDailySeries = (history: WeightEntry[]) => {
+    const series: { value: number; date: Date; isReal: boolean }[] = [];
+
+    history.forEach((entry) => {
+      const date = parseDate(entry.entryDate ?? "");
+      const value = fromKg(entry.weightKg);
+      const prev = series[series.length - 1];
+
+      if (prev) {
+        const gap = Math.round((date.getTime() - prev.date.getTime()) / 86400000);
+        for (let k = 1; k < gap; k++) {
+          series.push({
+            value: prev.value + ((value - prev.value) * k) / gap,
+            date: new Date(prev.date.getFullYear(), prev.date.getMonth(), prev.date.getDate() + k),
+            isReal: false,
+          });
+        }
+      }
+
+      series.push({ value, date, isReal: true });
+    });
+
+    return series;
+  };
+
+  // Only chart the last 30 days
+  const cutoff = new Date();
+  cutoff.setHours(0, 0, 0, 0);
+  cutoff.setDate(cutoff.getDate() - 30);
+
+  const recentHistory = weightHistory.filter(
+    (entry) => parseDate(entry.entryDate ?? "") >= cutoff
+  );
+
+  const dailySeries = buildDailySeries(recentHistory);
+
+  const labelStep = Math.max(1, Math.ceil(dailySeries.length / 7));
+
+  const weightData = dailySeries.map((point, index) => ({
+    value: point.value,
+    isReal: point.isReal,
+    labelComponent:
+      index % labelStep === 0
+        ? () => (
+            <View style={{ width: 44, marginLeft: -14, alignItems: "center" }}>
+              <Text
+                numberOfLines={1}
+                style={{ color: Colors.secondaryText, fontSize: 12 }}
+              >
+                {point.date.getMonth() + 1}/{point.date.getDate()}
+              </Text>
+            </View>
+          )
+        : undefined,
   }));
 
   // Reduce progression records to one maximum-weight point per workout.
@@ -252,16 +327,20 @@ export default function HistoryScreen() {
 
 
   // Find the minimum/maximum recorded value and then sets a min/max for the y_axis
-  const getYAxisBounds = (values: number[]) => {
+  const getYAxisBounds = (values: number[], sections = 5, padding = 2) => {
     if (values.length === 0) {
-      return { min: 0, max: 10 };
+      return { min: 0, max: sections * 2 };
     }
 
-    const min = Math.min(...values);
-    const max = Math.max(...values);
+    const min = Math.max(0, Math.floor(Math.min(...values)) - padding);
+    const rawMax = Math.ceil(Math.max(...values)) + padding;
+
+    // Whole-number step size that covers the full range
+    const step = Math.max(1, Math.ceil((rawMax - min) / sections));
+
     return {
-      min: min - 2,
-      max: max + 2,
+      min,
+      max: min + step * sections,
     };
   };
 
@@ -436,12 +515,6 @@ export default function HistoryScreen() {
             <Text style={styles.title}>Analytics</Text>
             <Text style={styles.greeting}>Your fitness & progress log</Text>
           </View>
-
-          {/* Temporary profile shortcut.
-              This can later be replaced with an avatar or profile image. */}
-          <Pressable style={styles.profileButton} onPress={handleProfile}>
-            <Text style={styles.profileButtonText}>👤</Text>
-          </Pressable>
         </View>
 
         {/* Charts */}
@@ -485,21 +558,32 @@ export default function HistoryScreen() {
                 yAxisOffset={weightYAxis.min}
                 maxValue={weightYAxis.max - weightYAxis.min}
                 noOfSections={5}
+                formatYLabel={(label: string) => String(Math.round(Number(label)))}
                 color={Colors.primary}
                 dataPointsColor={Colors.primary}
                 dataPointsRadius={2}
-                customDataPoint={() => (
-                  <View
-                    style={{
-                      width: 8,
-                      height: 8,
-                      borderRadius: 4,
-                      backgroundColor: Colors.primary,
-                      borderWidth: 2,
-                      borderColor: "white",
-                    }}
-                  />
-                )}
+
+                xAxisLabelTextStyle={{color: Colors.secondaryText,}}
+                yAxisTextStyle={{color: Colors.secondaryText,}}
+                xAxisColor={Colors.border}
+                yAxisColor={Colors.border}
+
+                customDataPoint={(item: any) =>
+                  item.isReal ? (
+                    <View
+                      style={{
+                        width: 8,
+                        height: 8,
+                        borderRadius: 4,
+                        backgroundColor: Colors.primary,
+                        borderWidth: 2,
+                        borderColor: Colors.background,
+                      }}
+                    />
+                  ) : (
+                    <View />
+                  )
+                }
                 pointerConfig={{
                   autoAdjustPointerLabelPosition: true,
                   pointerColor: Colors.primary,
@@ -529,7 +613,7 @@ export default function HistoryScreen() {
             <View style={styles.dataCard}>
               <View>
                 <Text style={styles.dataCardTitle}>
-                  <FontAwesomeIcon icon={faDumbbell} /> Workouts
+                  <FontAwesomeIcon icon={faDumbbell} color={Colors.primaryText}/> Workouts
                 </Text>
               </View>
               <Text style={styles.dataCardSubtitle}>{workoutCount}</Text>
@@ -538,7 +622,7 @@ export default function HistoryScreen() {
             <View style={styles.dataCard}>
               <View>
                 <Text style={styles.dataCardTitle}>
-                  <FontAwesomeIcon icon={faCalendar} /> Active Days
+                  <FontAwesomeIcon icon={faCalendar} color={Colors.primaryText}/> Active Days
                 </Text>
               </View>
               <Text style={styles.dataCardSubtitle}>{daysActiveInWeek}/7</Text>
@@ -636,28 +720,48 @@ export default function HistoryScreen() {
 
       <View style={styles.bottomNavigation}>
         <Pressable style={styles.navItem} onPress={handlesHome}>
-          <Text style={styles.navIcon}>⌂</Text>
+          <Image
+          source={require('@/assets/images/house.png')}
+          style={styles.navIcon}
+          resizeMode="contain"
+          />
           <Text style={styles.navText}>Home</Text>
         </Pressable>
 
         <Pressable style={styles.navItem} onPress={handleWorkouts}>
-          <Text style={styles.navIcon}>🏋️</Text>
+          <Image
+          source={require('@/assets/images/dumbbell.png')}
+          style={styles.navIcon}
+          resizeMode="contain"
+          />
           <Text style={styles.navText}>Workouts</Text>
         </Pressable>
 
         <Pressable style={styles.navItem} onPress={handleCoach}>
-          <Text style={styles.navIcon}>✨</Text>
+          <Image
+          source={require('@/assets/images/sparkles.png')}
+          style={styles.navIcon}
+          resizeMode="contain"
+          />
           <Text style={styles.navText}>Coach</Text>
         </Pressable>
 
         {/* History is the currently active screen. */}
         <Pressable style={styles.navItem}>
-          <Text style={styles.activeNavIcon}>📊</Text>
+          <Image
+          source={require('@/assets/images/chart.png')}
+          style={styles.activeNavIcon}
+          resizeMode="contain"
+          />
           <Text style={styles.activeNavText}>History</Text>
         </Pressable>
 
         <Pressable style={styles.navItem} onPress={handleProfile}>
-          <Text style={styles.navIcon}>👤</Text>
+          <Image
+          source={require('@/assets/images/user.png')}
+          style={styles.navIcon}
+          resizeMode="contain"
+          />
           <Text style={styles.navText}>Profile</Text>
         </Pressable>
       </View>

@@ -1,12 +1,17 @@
 import { router } from "expo-router";
 import { Text, View } from "react-native";
 
+
+import { useTheme } from "@/components/theme/GetTheme";
 import { useLoginStyles } from "@/components/theme/loginThemes";
 import { useState } from "react";
+
 import PrimaryButton from "../components/buttons/PrimaryButton";
 import FormInput from "../components/forms/FormInput";
 
 export default function forgotPasswordScreen() {
+    const { colors: Colors } = useTheme();
+
     const styles = useLoginStyles(); // shared styles from GlobalStyles.ts
   
     const [email, setEmail] = useState("");

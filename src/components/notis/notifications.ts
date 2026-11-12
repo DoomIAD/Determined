@@ -104,12 +104,11 @@ const MS_PER_DAY = 86_400_000;
 
 // Runs tasks one at a time
 let queue: Promise<unknown> = Promise.resolve();
-function serialize<T>(task: () => Promise<T>): Promise<T> {
+export function serialize<T>(task: () => Promise<T>): Promise<T> {
   const result = queue.then(task);
   queue = result.catch(() => undefined);
   return result;
 }
-
 // Creates the tables (if not already made) and returns the db
 async function getDb(): Promise<SQLiteDatabase> {
   const db = await dbPromise;
@@ -140,14 +139,14 @@ async function getDb(): Promise<SQLiteDatabase> {
   return db;
 }
 
+// near the other constants
+export const WEIGHT_REMINDER_PREFIX = 'weight-reminder-';
+
 // Returns true if the app is allowed to show notifications
-async function ensurePermission(): Promise<boolean> {
+export async function ensurePermission(): Promise<boolean> {
   const current = await Notifications.getPermissionsAsync();
   if (current.granted) return true;
-
-  // If the user already denied and the OS won't prompt again (lame)
   if (!current.canAskAgain) return false;
-
   const requested = await Notifications.requestPermissionsAsync();
   return requested.granted;
 }
@@ -328,6 +327,7 @@ async function reconcile(db: SQLiteDatabase): Promise<void> {
     }
   }
   for (const n of pending) {
+    if (n.identifier.startsWith(WEIGHT_REMINDER_PREFIX)) continue;
     if (!keep.has(n.identifier)) {
       await Notifications.cancelScheduledNotificationAsync(n.identifier);
     }

@@ -1,4 +1,5 @@
 // Expo Router is used to move between screens in the app.
+import { useTheme } from "@/components/theme/GetTheme";
 import { router } from "expo-router";
 // Expo Router is used to move between screens in the app.
 // Expo Router is used to move between screens in the app.
@@ -7,6 +8,7 @@ import {
     Alert,
     FlatList,
     GestureResponderEvent,
+    Image,
     Modal,
     Pressable,
     Text,
@@ -23,25 +25,25 @@ import {
 } from "@/db/workouts_main";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { useEffect, useState } from "react";
-import { Colors } from "../constants/Colors";
 
 // --------------------------------------------------------------------------
 // WorkoutsScreen is the main landing page for workout management.
 export default function WorkoutsScreen() {
+  const { colors: Colors } = useTheme();
   const styles = useWorkoutStyles();
   // Navigation bar functions
   // Navigate to the home page.
-  const handleHome = () => {
+   // Navigate to the workout section.
+  const handlesHome = () => {
     router.push("/home");
   };
-  // Navigate to the workout section.
+  // Navigate to the workouts screen.
   const handleWorkouts = () => {
     router.push("/workouts");
   };
-
-  // Navigate to workout history and progress.
-  const handleHistory = () => {
-    router.push("/history");
+  // Navigate to the AI coaching section.
+  const handleCoach = () => {
+    router.push("/coach");
   };
 
   // Navigate to the user profile screen.
@@ -49,9 +51,9 @@ export default function WorkoutsScreen() {
     router.push("/profile");
   };
 
-  // Navigate to the AI Coach screen
-  const handleCoach = () => {
-    router.push("/coach");
+  // Navigate to the history screen.
+  const handleHistory = () => {
+    router.push("/history");
   };
   //------------------------------------------------------------
   /* 
@@ -157,6 +159,7 @@ export default function WorkoutsScreen() {
 
   // Formats from military time to 12hr time
   function formatTime(time: string): string {
+    if (!time) return "";
     const [hour, minute] = time.split(":").map(Number);
     const ampm = hour >= 12 ? "PM" : "AM";
     const formattedHour = hour % 12 || 12;
@@ -208,6 +211,7 @@ export default function WorkoutsScreen() {
       // If there is an active schedule, load its workouts
       if (schedule.schedule_id) {
         const workouts = await getWorkoutsForSchedule(schedule.schedule_id);
+        // console.log(`Loaded workouts for schedule "${schedule.name}":`, schedule);
         setWorkouts(workouts);
       }
     }
@@ -312,7 +316,7 @@ export default function WorkoutsScreen() {
             handleSchedulePress();
           }}
         >
-          <Ionicons name="calendar-outline" color="#172B49" size={30} />
+          <Ionicons name="calendar-outline" color={Colors.primaryText} size={30} />
         </Pressable>
       </View>
 
@@ -366,13 +370,18 @@ export default function WorkoutsScreen() {
                   {item.name}
                 </Text>
 
+
+                { item.estimated_time != null ?
                 <View style={styles.durationRow}>
-                  <Ionicons name="time-outline" color="#71819A" size={23} />
+                  <Ionicons name="time-outline" color={Colors.secondaryText} size={23} />
 
                   <Text style={styles.durationText}>
                     {item.estimated_time} min
                   </Text>
                 </View>
+                :
+                null
+        }
               </View>
 
               {/* More options */}
@@ -381,7 +390,7 @@ export default function WorkoutsScreen() {
                 onPress={(e) => handleElipsePress(item.workout_id, e)}
                 hitSlop={10}
               >
-                <Ionicons name="ellipsis-vertical" color="#5B6D87" size={23} />
+                <Ionicons name="ellipsis-vertical" color={Colors.secondaryText} size={23} />
               </Pressable>
             </Pressable>
           );
@@ -390,39 +399,58 @@ export default function WorkoutsScreen() {
 
       {/* Create new worouts */}
       <Pressable style={styles.newWorkoutButton} onPress={handleCreateWorkout}>
-        <Ionicons name="add" color="#FFFFFF" size={39} />
+        <Ionicons name="add" color={Colors.primaryContainer} size={39} />
 
         <Text style={styles.newWorkoutText}>New Workout</Text>
       </Pressable>
 
-      {/* -------------------------------------------------------------- */}
+            {/* --------------------------------------------------------------------------- */}
       {/* Bottom Navigation */}
 
       <View style={styles.bottomNavigation}>
-        {/* Home is the currently active screen. */}
-
-        <Pressable style={styles.navItem} onPress={handleHome}>
-          <Text style={styles.navIcon}>⌂</Text>
+        <Pressable style={styles.navItem} onPress={handlesHome}>
+          <Image
+          source={require('@/assets/images/house.png')}
+          style={styles.navIcon}
+          resizeMode="contain"
+          />
           <Text style={styles.navText}>Home</Text>
         </Pressable>
 
         <Pressable style={styles.navItem}>
-          <Text style={styles.activeNavIcon}>🏋️</Text>
+          <Image
+          source={require('@/assets/images/dumbbell.png')}
+          style={styles.activeNavIcon}
+          resizeMode="contain"
+          />
           <Text style={styles.activeNavText}>Workouts</Text>
         </Pressable>
 
         <Pressable style={styles.navItem} onPress={handleCoach}>
-          <Text style={styles.navIcon}>✨</Text>
+          <Image
+          source={require('@/assets/images/sparkles.png')}
+          style={styles.navIcon}
+          resizeMode="contain"
+          />
           <Text style={styles.navText}>Coach</Text>
         </Pressable>
 
+        {/* History is the currently active screen. */}
         <Pressable style={styles.navItem} onPress={handleHistory}>
-          <Text style={styles.navIcon}>📊</Text>
+          <Image
+          source={require('@/assets/images/chart.png')}
+          style={styles.navIcon}
+          resizeMode="contain"
+          />
           <Text style={styles.navText}>History</Text>
         </Pressable>
 
         <Pressable style={styles.navItem} onPress={handleProfile}>
-          <Text style={styles.navIcon}>👤</Text>
+          <Image
+          source={require('@/assets/images/user.png')}
+          style={styles.navIcon}
+          resizeMode="contain"
+          />
           <Text style={styles.navText}>Profile</Text>
         </Pressable>
       </View>
@@ -444,7 +472,7 @@ export default function WorkoutsScreen() {
               <Ionicons
                 name="create-outline"
                 size={20}
-                color={Colors.textPrimary}
+                color={Colors.primaryText}
               />
               <Text style={styles.menuText}>Edit</Text>
             </Pressable>
@@ -452,8 +480,8 @@ export default function WorkoutsScreen() {
             <View style={styles.menuDivider} />
 
             <Pressable style={styles.menuItem} onPress={handleDeleteWorkout}>
-              <Ionicons name="trash-outline" size={20} color="#D64545" />
-              <Text style={[styles.menuText, { color: "#D64545" }]}>
+              <Ionicons name="trash-outline" size={20} color={Colors.error} />
+              <Text style={[styles.menuText, { color: Colors.error }]}>
                 Delete
               </Text>
             </Pressable>

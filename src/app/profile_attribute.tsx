@@ -6,6 +6,7 @@ import {
     updateUserAttributes,
 } from "../db/userAttributes";
 // All of the imports
+import { useTheme } from "@/components/theme/GetTheme";
 import { useProfileStyles } from "@/components/theme/profileThemes";
 import CircumferenceInput from "@/components/unitLocalization/CircumferenceInput";
 import HeightInput from "@/components/unitLocalization/HeightInput";
@@ -29,6 +30,7 @@ import ModalDropdown from "../components/forms/ModalDropdown3";
 // NEED TO REPLACE!!!
 // Right now it creates new variables, but it should pull from local SQL once implemented
 export default function AttributeScreen() {
+    const { colors: Colors } = useTheme();
     const styles = useProfileStyles(); // shared styles from GlobalStyles.ts
     
     const [birthdate, setBirthdate] = useState <Date | null>(null);

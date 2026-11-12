@@ -2,8 +2,15 @@
 import { useTheme } from "@/components/theme/GetTheme";
 import { router } from "expo-router";
 
-import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
-
+import {
+    Alert,
+    Image,
+    Pressable,
+    ScrollView,
+    Text,
+    TextInput,
+    View
+} from "react-native";
 
 import { faCameraRetro, faMessage } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
@@ -30,8 +37,8 @@ export default function CoachScreen() {
 
 
 
-  // Navigate to the home page.
-  const handleHome = () => {
+  // Navigate to the workout section.
+  const handlesHome = () => {
     router.push("/home");
   };
   // Navigate to the workout section.
@@ -53,7 +60,10 @@ export default function CoachScreen() {
   const handleChat = () => {
     router.push("./coachChat");
   };
-
+  // Navigate to the AI coaching section.
+  const handleCoach = () => {
+    router.push("/coach");
+  };
 
   const handlePickVideo = async () => {
     if(!exerciseName.trim()) {
@@ -131,12 +141,6 @@ export default function CoachScreen() {
             <Text style={styles.title}>AI Coach</Text>
             <Text style={styles.greeting}>Move better. Train smarter.</Text>
           </View>
-
-          {/* Temporary profile shortcut.
-                This can later be replaced with an avatar or profile image. */}
-          <Pressable style={styles.profileButton} onPress={handleProfile}>
-            <Text style={styles.profileButtonText}>👤</Text>
-          </Pressable>
         </View>
 
         {/* Quicks actions buttons */}
@@ -144,7 +148,7 @@ export default function CoachScreen() {
           <Text style={styles.sectionTitle}>Quick Actions</Text>
           <TextInput style={styles.exerciseInput} 
             placeholder="Exercise name (e.g., Squat)"
-            placeholderTextColor={Colors.textSecondary}
+            placeholderTextColor={Colors.secondaryText}
             value={exerciseName}
             onChangeText={setExerciseName}
             editable={!isAnalyzing}
@@ -161,6 +165,7 @@ export default function CoachScreen() {
               <FontAwesomeIcon
                 icon={faMessage}
                 style={styles.quickActionIcon}
+                color={Colors.primaryText}
               />
               <Text style={styles.quickActionText}>Open Chat</Text>
             </Pressable>
@@ -177,6 +182,7 @@ export default function CoachScreen() {
               <FontAwesomeIcon
                 icon={faCameraRetro}
                 style={styles.quickActionIcon}
+                color={Colors.primaryText}
               />
               <Text style={styles.quickActionText}>Upload Video</Text>
             </Pressable>
@@ -260,11 +266,12 @@ export default function CoachScreen() {
             <Text style={styles.coachTitle}>AI Insights</Text>
 
             <Text style={styles.coachDescription}>
-              * Lorem ipsum dolor sit amet consectetur adipisicing elit.
+              Lorem ipsum dolor sit amet consectetur adipisicing elit.
               Dolorem, doloribus?
             </Text>
+
             <Text style={styles.coachDescription}>
-              * Lorem ipsum dolor sit amet consectetur adipisicing elit. Vitae
+              Lorem ipsum dolor sit amet consectetur adipisicing elit. Vitae
               fugiat cum illo odit veniam voluptates!
             </Text>
           </View>
@@ -274,34 +281,53 @@ export default function CoachScreen() {
 
       
 
-      {/* -------------------------------------------------------------- */}
+      {/* --------------------------------------------------------------------------- */}
       {/* Bottom Navigation */}
 
       <View style={styles.bottomNavigation}>
-        {/* Home is the currently active screen. */}
-
-        <Pressable style={styles.navItem} onPress={handleHome}>
-          <Text style={styles.navIcon}>⌂</Text>
+        <Pressable style={styles.navItem} onPress={handlesHome}>
+          <Image
+          source={require('@/assets/images/house.png')}
+          style={styles.navIcon}
+          resizeMode="contain"
+          />
           <Text style={styles.navText}>Home</Text>
         </Pressable>
 
         <Pressable style={styles.navItem} onPress={handleWorkouts}>
-          <Text style={styles.navIcon}>🏋️</Text>
+          <Image
+          source={require('@/assets/images/dumbbell.png')}
+          style={styles.navIcon}
+          resizeMode="contain"
+          />
           <Text style={styles.navText}>Workouts</Text>
         </Pressable>
 
         <Pressable style={styles.navItem}>
-          <Text style={styles.activeNavIcon}>✨</Text>
+          <Image
+          source={require('@/assets/images/sparkles.png')}
+          style={styles.activeNavIcon}
+          resizeMode="contain"
+          />
           <Text style={styles.activeNavText}>Coach</Text>
-        </Pressable>history
+        </Pressable>
 
+        {/* History is the currently active screen. */}
         <Pressable style={styles.navItem} onPress={handleHistory}>
-          <Text style={styles.navIcon}>📊</Text>
+          <Image
+          source={require('@/assets/images/chart.png')}
+          style={styles.navIcon}
+          resizeMode="contain"
+          />
           <Text style={styles.navText}>History</Text>
         </Pressable>
 
         <Pressable style={styles.navItem} onPress={handleProfile}>
-          <Text style={styles.navIcon}>👤</Text>
+          <Image
+          source={require('@/assets/images/user.png')}
+          style={styles.navIcon}
+          resizeMode="contain"
+          />
           <Text style={styles.navText}>Profile</Text>
         </Pressable>
       </View>

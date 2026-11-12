@@ -2,15 +2,19 @@
 import { useTheme } from "@/components/theme/GetTheme";
 import { useProfileStyles } from "@/components/theme/profileThemes";
 import { getSettings, updateSettingsBasic } from "@/db/settings";
-import { faCircleArrowLeft } from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { Button, Icon } from "@rneui/themed"; // New button lets Icons be used
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { Alert, Pressable, Text, View } from "react-native";
+import {
+    Alert,
+    Image,
+    Pressable,
+    Text,
+    View
+} from "react-native";
 import ModalDropdown from "../components/forms/ModalDropdown2"; // uses a modified dropdown
-
-
+import { clearLocalUserData} from "../api/syncBackend";
+import * as SecureStore from 'expo-secure-store';
 // --------------------------------------------------------------------------
 
 // Descriptors for all of the buttons that change to match selection
@@ -89,16 +93,9 @@ export default function ProfileScreen() {
 
   // Navigation bar functions
   // Navigate to the home page.
-  const handleHome = async () => {
+  const handlesHome = async () => {
     await handleSave();
     router.push("/home");
-  };
-
-
-  // Navigate to workout history and progress.
-  const handleHistory = async () => {
-    await handleSave();
-    router.push("/history");
   };
 
   // Navigate to the workout screen.
@@ -111,6 +108,16 @@ export default function ProfileScreen() {
   const handleCoach = async () => {
     await handleSave();
     router.push("/coach");
+  };
+
+  // Navigate to the user profile screen.
+  const handleProfile = () => {
+    router.push("/profile");
+  };
+
+  // Navigate to the history screen.
+  const handleHistory = () => {
+    router.push("/history");
   };
   //------------------------------------------------------------
 
@@ -157,14 +164,28 @@ export default function ProfileScreen() {
     );
 };
 
+const handleLogOut = async () => { 
+    try {
+        // wipe local db
+        await clearLocalUserData();
+        // remove session token
+        await SecureStore.deleteItemAsync("fitness_session_token");
+        // go back to login
+        router.push("/");
+        
+    } catch (error) {
+        console.error("Error during logout:", error);
+    }
+};
+
   /*=======================================================================================================
   A set of buttons split into categories. Each has an icon, title, description, and descriptor to show current choice. 
   
   Follows the following color theme:
-    Category textStyle: Colors.textPrimary
-    Button textStyle: Colors.textPrimary
+    Category textStyle: Colors.primaryText
+    Button textStyle: Colors.primaryText
     Button BG: Colors.Primary
-    Icons: Colors.textPrimary
+    Icons: Colors.primaryText
   */
   
   return (
@@ -172,22 +193,12 @@ export default function ProfileScreen() {
 
       {/* Back button and title */}
       <View style={styles.titleBar}>
-        <Pressable
-          style={styles.backButton}
-          onPress={handleBack}
-        >
-          <FontAwesomeIcon
-            icon={faCircleArrowLeft}
-            style={styles.backIcon}
-            size={30}
-          />
-        </Pressable>
         <Text style={styles.title}>Settings</Text>
       </View>
 
       {/* Leads to screen to modify user's attributes (eg. height, birthdate, neck circumferance, waist circumferance) */}
       <View  style={styles.category}>
-      <Text>PROFILE</Text>
+      <Text style={styles.categoryTitle}>PROFILE</Text>
         <Button
           title={
             <View style={{ flex: 1, marginLeft: 40, flexDirection: "row", alignItems: "center" }}>
@@ -196,7 +207,7 @@ export default function ProfileScreen() {
                 <Text style={styles.buttonText}>
                   Physical Attributes
                 </Text>
-                <Text>
+                <Text style={styles.buttonSubtext}>
                   height, age, neck circumference, etc
                 </Text>
               </View>
@@ -205,7 +216,7 @@ export default function ProfileScreen() {
                 <Icon
                   name="chevron-forward-outline"
                   type="ionicon"
-                  color={Colors.textPrimary}
+                  color={Colors.primaryText}
                   size={20}
                 />
               </View>
@@ -214,7 +225,7 @@ export default function ProfileScreen() {
           icon={{
             name: "person-outline",
             type: "ionicon",
-            color: Colors.textPrimary,
+            color: Colors.primaryText,
           }}
           iconPosition="left"
           iconContainerStyle={styles.buttonIconContainer}
@@ -227,7 +238,7 @@ export default function ProfileScreen() {
       {/* App Apearance category */}
       <View  style={styles.category}>
 
-        <Text>APPEARANCE</Text>
+        <Text style={styles.categoryTitle}>APPEARANCE</Text>
         {/* Update Visible features (eg. workout screen, weight screen, AI, steps) in a seperate screen */}
         <Button
           title={
@@ -236,7 +247,7 @@ export default function ProfileScreen() {
                 <Text style={styles.buttonText}>
                   Widget Preferences
                 </Text>
-                <Text>
+                <Text style={styles.buttonSubtext}>
                   show/hide screens
                 </Text>
               </View>
@@ -245,7 +256,7 @@ export default function ProfileScreen() {
                 <Icon
                   name="chevron-forward-outline"
                   type="ionicon"
-                  color={Colors.textPrimary}
+                  color={Colors.primaryText}
                   size={20}
                 />
               </View>
@@ -254,7 +265,7 @@ export default function ProfileScreen() {
           icon={{
             name: "settings-outline",
             type: "ionicon",
-            color: Colors.textPrimary,
+            color: Colors.primaryText,
           }}
           iconPosition="left"
           iconContainerStyle={styles.buttonIconContainer}
@@ -271,19 +282,19 @@ export default function ProfileScreen() {
                 <Text style={styles.buttonText}>
                   Measurement Units
                 </Text>
-                <Text>
+                <Text style={styles.buttonSubtext}>
                   imperial or metric
                 </Text>
               </View>
 
               <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <Text> 
+                <Text style={styles.buttonKey}> 
                   {unit === "metric" ? "Metric" : "Imperial"} 
                 </Text>
                 <Icon
                   name="chevron-forward-outline"
                   type="ionicon"
-                  color={Colors.textPrimary}
+                  color={Colors.primaryText}
                   size={20}
                 />
               </View>
@@ -292,7 +303,7 @@ export default function ProfileScreen() {
           icon={{
             name: "swap-horizontal-outline",
             type: "ionicon",
-            color: Colors.textPrimary,
+            color: Colors.primaryText,
           }}
           iconPosition="left"
           iconContainerStyle={styles.buttonIconContainer}
@@ -309,13 +320,13 @@ export default function ProfileScreen() {
                 <Text style={styles.buttonText}>
                   App Themes
                 </Text>
-                <Text>
+                <Text style={styles.buttonSubtext}>
                   styling of the app
                 </Text>
               </View>
 
               <View style={{ flexDirection: "row", alignItems: "center" }}>
-              <Text>
+              <Text style={styles.buttonKey}>
                 {theme === "default"
                   ? "System Default"
                   : theme === "dark"
@@ -325,7 +336,7 @@ export default function ProfileScreen() {
                 <Icon
                   name="chevron-forward-outline"
                   type="ionicon"
-                  color={Colors.textPrimary}
+                  color={Colors.primaryText}
                   size={20}
                 />
               </View>
@@ -334,7 +345,7 @@ export default function ProfileScreen() {
           icon={{
             name: "contrast-outline",
             type: "ionicon",
-            color: Colors.textPrimary,
+            color: Colors.primaryText,
           }}
           iconPosition="left"
           iconContainerStyle={styles.buttonIconContainer}
@@ -346,7 +357,7 @@ export default function ProfileScreen() {
 
       {/* Permissions category */}
       <View  style={styles.category}>
-        <Text>PERMISSIONS</Text>
+        <Text style={styles.categoryTitle}>PERMISSIONS</Text>
 
         {/* Leads to a screen to choose notification settings in a seperate screen */}
         <Button
@@ -356,14 +367,14 @@ export default function ProfileScreen() {
                 <Text style={styles.buttonText}>
                   Notifications
                 </Text>
-                <Text>
+                <Text style={styles.buttonSubtext}>
                   recieve reminders
                 </Text>
               </View>
 
               <View style={{ flexDirection: "row", alignItems: "center" }}>
                 {/*Changes text according to notification value*/}
-                <Text>
+                <Text style={styles.buttonKey}>
                   {notifications === 111
                     ? "On - all"
                     : notifications === 0
@@ -373,7 +384,7 @@ export default function ProfileScreen() {
                 <Icon
                   name="chevron-forward-outline"
                   type="ionicon"
-                  color={Colors.textPrimary}
+                  color={Colors.primaryText}
                   size={20}
                 />
               </View>
@@ -382,7 +393,7 @@ export default function ProfileScreen() {
           icon={{
             name: "notifications-outline",
             type: "ionicon",
-            color: Colors.textPrimary,
+            color: Colors.primaryText,
           }}
           iconPosition="left"
           iconContainerStyle={styles.buttonIconContainer}
@@ -399,17 +410,17 @@ export default function ProfileScreen() {
                 <Text style={styles.buttonText}>
                   Watch Health Data
                 </Text>
-                <Text>
+                <Text style={styles.buttonSubtext}>
                   get steps and exercise data
                 </Text>
               </View>
 
               <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <Text>{watch ? "On" : "Off"}</Text>
+                <Text style={styles.buttonKey}>{watch ? "On" : "Off"}</Text>
                 <Icon
                   name="chevron-forward-outline"
                   type="ionicon"
-                  color={Colors.textPrimary}
+                  color={Colors.primaryText}
                   size={20}
                 />
               </View>
@@ -418,7 +429,7 @@ export default function ProfileScreen() {
           icon={{
             name: "footsteps-outline",
             type: "ionicon",
-            color: Colors.textPrimary,
+            color: Colors.primaryText,
           }}
           iconPosition="left"
           iconContainerStyle={styles.buttonIconContainer}
@@ -435,17 +446,17 @@ export default function ProfileScreen() {
                 <Text style={styles.buttonText}>
                   Cloud Backup
                 </Text>
-                <Text>
+                <Text style={styles.buttonSubtext}>
                   save workouts and user data to the cloud
                 </Text>
               </View>
 
               <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <Text>{cloud ? "On" : "Off"}</Text>
+                <Text style={styles.buttonKey}>{cloud ? "On" : "Off"}</Text>
                 <Icon
                   name="chevron-forward-outline"
                   type="ionicon"
-                  color={Colors.textPrimary}
+                  color={Colors.primaryText}
                   size={20}
                 />
               </View>
@@ -454,7 +465,7 @@ export default function ProfileScreen() {
           icon={{
             name: "cloud-outline",
             type: "ionicon",
-            color: Colors.textPrimary,
+            color: Colors.primaryText,
           }}
           iconPosition="left"
           iconContainerStyle={styles.buttonIconContainer}
@@ -473,8 +484,43 @@ export default function ProfileScreen() {
                 <Text style={styles.buttonText}>
                   Delete Account
                 </Text>
-                <Text>
+                <Text style={styles.buttonSubtext}>
                   permanently deletes your account and data
+                </Text>
+              </View>
+
+              <View style={{ flexDirection: "row", alignItems: "center" }}>
+                <Icon
+                  name="chevron-forward-outline"
+                  type="ionicon"
+                  color={Colors.primaryText}
+                  size={20}
+                />
+              </View>
+            </View>
+          }
+          icon={{
+            name: "trash-outline",
+            type: "ionicon",
+            color: Colors.primaryText,
+          }}
+          iconPosition="left"
+          iconContainerStyle={styles.buttonIconContainer}
+          titleStyle={styles.buttonTitleStyle}
+          buttonStyle={styles.buttonStyleStd}
+          onPress={showDeleteMenu}
+        />
+
+             {/* log out btn */}
+      <Button
+          title={
+            <View style={{ flex: 1, marginLeft: 40, flexDirection: "row", alignItems: "center" }}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.buttonText}>
+                  Log Out
+                </Text>
+                <Text>
+                  Sign out of account
                 </Text>
               </View>
 
@@ -489,7 +535,7 @@ export default function ProfileScreen() {
             </View>
           }
           icon={{
-            name: "trash-outline",
+            name: "log-out-outline",
             type: "ionicon",
             color: Colors.textPrimary,
           }}
@@ -497,7 +543,7 @@ export default function ProfileScreen() {
           iconContainerStyle={styles.buttonIconContainer}
           titleStyle={styles.buttonTitleStyle}
           buttonStyle={styles.buttonStyleStd}
-          onPress={showDeleteMenu}
+          onPress={handleLogOut}
         />
       
 
@@ -574,34 +620,53 @@ export default function ProfileScreen() {
           }
         }}
       />
-    {/* -------------------------------------------------------------- */}
+    {/* --------------------------------------------------------------------------- */}
       {/* Bottom Navigation */}
 
       <View style={styles.bottomNavigation}>
-        {/* Home is the currently active screen. */}
-
-        <Pressable style={styles.navItem} onPress={handleHome}>
-          <Text style={styles.navIcon}>⌂</Text>
+        <Pressable style={styles.navItem} onPress={handlesHome}>
+          <Image
+          source={require('@/assets/images/house.png')}
+          style={styles.navIcon}
+          resizeMode="contain"
+          />
           <Text style={styles.navText}>Home</Text>
         </Pressable>
 
         <Pressable style={styles.navItem} onPress={handleWorkouts}>
-          <Text style={styles.navIcon}>🏋️</Text>
+          <Image
+          source={require('@/assets/images/dumbbell.png')}
+          style={styles.navIcon}
+          resizeMode="contain"
+          />
           <Text style={styles.navText}>Workouts</Text>
         </Pressable>
 
         <Pressable style={styles.navItem} onPress={handleCoach}>
-          <Text style={styles.navIcon}>✨</Text>
+          <Image
+          source={require('@/assets/images/sparkles.png')}
+          style={styles.navIcon}
+          resizeMode="contain"
+          />
           <Text style={styles.navText}>Coach</Text>
         </Pressable>
 
+        {/* History is the currently active screen. */}
         <Pressable style={styles.navItem} onPress={handleHistory}>
-          <Text style={styles.navIcon}>📊</Text>
+          <Image
+          source={require('@/assets/images/chart.png')}
+          style={styles.navIcon}
+          resizeMode="contain"
+          />
           <Text style={styles.navText}>History</Text>
         </Pressable>
 
         <Pressable style={styles.navItem}>
-          <Text style={styles.activeNavIcon}>👤</Text>
+          <Image
+          source={require('@/assets/images/user.png')}
+          style={styles.activeNavIcon}
+          resizeMode="contain"
+          />
           <Text style={styles.activeNavText}>Profile</Text>
         </Pressable>
       </View>

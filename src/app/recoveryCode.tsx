@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import { Text, View } from "react-native";
 
+import { useTheme } from "@/components/theme/GetTheme";
 import { useLoginStyles } from "@/components/theme/loginThemes";
 import PrimaryButton from "../components/buttons/PrimaryButton";
 import FormInput from "../components/forms/FormInput";
@@ -8,6 +9,7 @@ import FormInput from "../components/forms/FormInput";
 
 export default function recoveryCodeScreen() {
   const styles = useLoginStyles(); // shared styles from GlobalStyles.ts
+  const { colors: Colors } = useTheme();
 
   const handleEnter = () => {
     router.push("/passwordReset");

@@ -1,4 +1,5 @@
-import { Colors } from "@/constants/Colors";
+
+import { useTheme } from "@/components/theme/GetTheme";
 import { faCircleArrowLeft } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
@@ -31,13 +32,20 @@ interface WorkoutOptionsMenuProps {
   onEdit: (workoutId: number) => void;
   onDelete: (workoutId: number) => void;
 }
-interface ExerciseItem {
+export interface ExerciseItem {
   workout_id: number;
   exercise_id: number;
   name: string;
-  muscle_group: string | null;
+  force: string | null;
+  level: string | null;
+  mechanic: string | null;
   equipment: string | null;
+  category: string | null;
+  met_value: number | null;
+  primary_muscles: string[] | null;
+  secondary_muscles: string[] | null;
   instructions: string[] | null;
+  images: string[] | null;
   sort_order: number | null;
   sets_target: number | null;
   reps_target: number | null;
@@ -53,6 +61,7 @@ interface WorkoutSetItem {
 }
 
 export default function viewActiveWworkouts() {
+  const { colors: Colors } = useTheme();
   const styles=useDetailedWorkoutStyles()
   // go back to previous page
   const handleBacktrack = () => {
@@ -89,9 +98,9 @@ export default function viewActiveWworkouts() {
           getLoggedSetsForWorkout(numId),
         ]);
 
-        console.log("Fetched Workout Data:", workoutData);
+        // console.log("Fetched Workout Data:", workoutData);
         console.log("Fetched Connected Exercises:", exercisesData);
-        console.log("Fetched Logged Sets:", setsData);
+        // console.log("Fetched Logged Sets:", setsData);
         setMenuWorkoutId(Number(workoutId))
 
         setWorkout(workoutData);
@@ -259,7 +268,7 @@ export default function viewActiveWworkouts() {
           onPress={handleOpenMenu}
           hitSlop={10}
         >
-          <Ionicons name="ellipsis-vertical" color="#5B6D87" size={23} />
+          <Ionicons name="ellipsis-vertical" color={Colors.secondaryText} size={23} />
         </Pressable>
 
         <Modal
@@ -275,7 +284,7 @@ export default function viewActiveWworkouts() {
                 <Ionicons
                   name="create-outline"
                   size={20}
-                  color={Colors.textPrimary}
+                  color={Colors.primaryText}
                 />
                 <Text style={styles.menuText}>Edit</Text>
               </Pressable>
@@ -283,8 +292,8 @@ export default function viewActiveWworkouts() {
               <View style={styles.menuDivider} />
 
               <Pressable style={styles.menuItem} onPress={handleDeleteWorkout}>
-                <Ionicons name="trash-outline" size={20} color="#D64545" />
-                <Text style={[styles.menuText, { color: "#D64545" }]}>
+                <Ionicons name="trash-outline" size={20} color={Colors.error} />
+                <Text style={[styles.menuText, { color: Colors.error }]}>
                   Delete
                 </Text>
               </Pressable>

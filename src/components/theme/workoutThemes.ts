@@ -28,7 +28,7 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
   },
 
   title: {
-    color: Colors.textPrimary,
+    color: Colors.primaryText,
     fontSize: 38,
     fontWeight: "800",
     letterSpacing: -1.2,
@@ -36,12 +36,13 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
   },
 
   subtitle: {
-    color: Colors.textSecondary,
+    color: Colors.secondaryText,
     fontSize: 19,
     fontWeight: "400",
   },
 
   calendarButton: {
+    color: Colors.primaryText,
     paddingTop: 0,
     width: 44,
     height: 44,
@@ -55,7 +56,7 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
   },
 
   sectionTitle: {
-    color: Colors.textSecondary,
+    color: Colors.secondaryText,
     fontSize: 20,
     fontWeight: "600",
     marginBottom: Layout.spacingSm,
@@ -72,10 +73,10 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
     flexDirection: "row",
     alignItems: "center",
 
-    backgroundColor: Colors.background,
+    backgroundColor: Colors.surface,
     borderRadius: 17,
     borderWidth: 1,
-    borderColor: "#EAF0F7",
+    borderColor: Colors.border,
 
     paddingVertical: 22,
     paddingHorizontal: 17,
@@ -99,7 +100,7 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
   },
 
   dayText: {
-    color: Colors.textSecondary,
+    color: Colors.secondaryText,
     fontSize: 16,
     fontWeight: "700",
     letterSpacing: 0.8,
@@ -107,7 +108,7 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
   },
 
   startTimeText: {
-    color: Colors.textPrimary,
+    color: Colors.primaryText,
     fontSize: 18,
     fontWeight: "600",
     letterSpacing: -0.5,
@@ -116,7 +117,7 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
   cardDivider: {
     width: 1,
     alignSelf: "stretch",
-    backgroundColor: "#E2E9F2",
+    backgroundColor: Colors.surface,
     marginRight: 16,
   },
 
@@ -141,7 +142,7 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
 
   // Workout name.
   workoutName: {
-    color: Colors.textPrimary,
+    color: Colors.primaryText,
     fontSize: 20,
     fontWeight: "700",
     letterSpacing: -0.4,
@@ -157,7 +158,7 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
   },
 
   durationText: {
-    color: Colors.textSecondary,
+    color: Colors.secondaryText,
     fontSize: 17,
     fontWeight: "400",
   },
@@ -189,7 +190,7 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
 
     paddingHorizontal: 18,
 
-    shadowColor: Colors.primary,
+    shadowColor: Colors.shadow,
     shadowOffset: {
       width: 0,
       height: 5,
@@ -200,7 +201,7 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
   },
 
   newWorkoutText: {
-    color: "#FFFFFF",
+    color: Colors.primaryContainer,
     fontSize: 17,
     fontWeight: "600",
     marginLeft: 13,
@@ -208,13 +209,13 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
 
   // Workout text styles retained for compatibility.
   buttonTextTitle: {
-    color: Colors.textPrimary,
+    color: Colors.primaryText,
     fontSize: 16,
     fontWeight: "600",
   },
 
   buttonTextSubtitle: {
-    color: Colors.textSecondary,
+    color: Colors.secondaryText,
     fontSize: 14,
   },
 
@@ -245,15 +246,16 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
   navIcon: {
     fontSize: 20,
     marginBottom: 4,
+    tintColor: Colors.primaryText,
   },
 
   navText: {
-    color: Colors.textSecondary,
+    color: Colors.secondaryText,
     fontSize: 11,
   },
 
   activeNavIcon: {
-    color: Colors.primary,
+    tintColor: Colors.primary,
     fontSize: 24,
     marginBottom: 2,
   },
@@ -276,9 +278,9 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
     backgroundColor: Colors.background,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#EAF0F7",
+    borderColor: Colors.border,
 
-    shadowColor: "#243B59",
+    shadowColor: Colors.shadow,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.15,
     shadowRadius: 10,
@@ -294,14 +296,14 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
   },
 
   menuText: {
-    color: Colors.textPrimary,
+    color: Colors.primaryText,
     fontSize: 16,
     fontWeight: "500",
   },
 
   menuDivider: {
     height: 1,
-    backgroundColor: "#E2E9F2",
+    backgroundColor: Colors.background,
   },
 
   // Form
@@ -312,7 +314,7 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
   },
 
   fieldLabel: {
-    color: Colors.textSecondary,
+    color: Colors.secondaryText,
     fontSize: 15,
     fontWeight: "600",
     marginTop: Layout.spacingLg,
@@ -321,13 +323,13 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
 
   fieldInput: {
     minHeight: 56,
-    color: Colors.textPrimary,
+    color: Colors.primaryText,
     fontSize: 17,
     fontWeight: "400",
     backgroundColor: Colors.background,
     borderRadius: 17,
     borderWidth: 1,
-    borderColor: "#EAF0F7",
+    borderColor: Colors.border,
     paddingHorizontal: 17,
   },
 
@@ -345,18 +347,18 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
     backgroundColor: Colors.background,
     borderRadius: 17,
     borderWidth: 1,
-    borderColor: "#EAF0F7",
+    borderColor: Colors.border,
     paddingHorizontal: 17,
   },
 
   fieldText: {
-    color: Colors.textPrimary,
+    color: Colors.primaryText,
     fontSize: 17,
     fontWeight: "400",
   },
 
   fieldPlaceholder: {
-    color: Colors.textSecondary,
+    color: Colors.secondaryText,
     fontSize: 17,
     fontWeight: "400",
   },
@@ -380,7 +382,7 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
   },
 
   saveButtonText: {
-    color: "#FFFFFF",
+    color: Colors.primaryText,
     fontSize: 17,
     fontWeight: "600",
   },
@@ -394,22 +396,22 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
   exerciseCountText: {
     fontSize: 14,
     fontWeight: "500",
-    color: Colors.textSecondary || "#666",
+    color: Colors.secondaryText || "#16d426",
   },
 
   exerciseCountContainer: {
     alignItems: "flex-end",
   },
   exerciseItem: {
-    backgroundColor: "#fff",
+    backgroundColor: Colors.background,
     borderRadius: 12,
     padding: 16,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: "#e1e8ed",
+    borderColor: Colors.border,
 
     // shadow
-    shadowColor: "#000",
+    shadowColor: Colors.shadow,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
     shadowRadius: 4,
@@ -437,21 +439,21 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
   },
   exerciseDetails: {
     fontSize: 13,
-    color: Colors.textSecondary,
+    color: Colors.secondaryText,
   },
 
   activeWorkoutCard: {
     minHeight: 100,
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: Colors.primaryLight,
+    backgroundColor: Colors.surface,
     borderRadius: 17,
     borderWidth: 1,
-    borderColor: "#EAF0F7",
+    borderColor: Colors.border,
     paddingVertical: 22,
     paddingHorizontal: 17,
     marginBottom: 50,
-    shadowColor: "#243B59",
+    shadowColor: Colors.shadow,
     shadowOffset: {
       width: 0,
       height: 3,
@@ -483,7 +485,7 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
   // Modal Styles
   modalOverlay: {
     flex: 1,
-    backgroundColor: "rgba(36, 59, 89, 0.45)", // tinted with your shadow color
+    backgroundColor: Colors.surface, // tinted with your shadow color
     justifyContent: "center",
     paddingHorizontal: Layout.screenPadding,
   },
@@ -492,9 +494,9 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
     backgroundColor: Colors.background,
     borderRadius: 17,
     borderWidth: 1,
-    borderColor: "#EAF0F7",
+    borderColor: Colors.border,
     padding: 22,
-    shadowColor: "#243B59",
+    shadowColor: Colors.shadow,
     shadowOffset: {
       width: 0,
       height: 3,
@@ -505,7 +507,7 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
   },
 
   modalTitle: {
-    color: Colors.textPrimary,
+    color: Colors.primaryText,
     fontSize: 28,
     fontWeight: "800",
     letterSpacing: -0.8,
@@ -514,13 +516,13 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
 
   modalInput: {
     minHeight: 56,
-    color: Colors.textPrimary,
+    color: Colors.primaryText,
     fontSize: 17,
     fontWeight: "400",
     backgroundColor: Colors.background,
     borderRadius: 17,
     borderWidth: 1,
-    borderColor: "#EAF0F7",
+    borderColor: Colors.border,
     paddingHorizontal: 17,
     marginBottom: Layout.spacingLg,
   },
@@ -539,17 +541,17 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
     backgroundColor: Colors.background,
     borderRadius: 17,
     borderWidth: 1,
-    borderColor: "#EAF0F7",
+    borderColor: Colors.border,
     paddingHorizontal: 12,
   },
 
   modalOptionSelected: {
-    backgroundColor: Colors.primaryLight,
-    borderColor: Colors.primary,
+    backgroundColor: Colors.primary,
+    borderColor: Colors.border,
   },
 
   modalOptionText: {
-    color: Colors.textPrimary,
+    color: Colors.primaryText,
     fontSize: 17,
     fontWeight: "600",
   },
@@ -569,7 +571,7 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
   },
 
   modalCancelText: {
-    color: Colors.textSecondary,
+    color: Colors.secondaryText,
     fontSize: 17,
     fontWeight: "600",
   },
@@ -587,7 +589,7 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
   },
 
   modalSaveText: {
-    color: "#FFFFFF",
+    color: Colors.primaryText,
     fontSize: 17,
     fontWeight: "600",
   },
@@ -607,7 +609,7 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
   searchContainer: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#f0f0f0",
+    backgroundColor: Colors.background,
     paddingHorizontal: 12,
     borderRadius: 8,
     marginBottom: 16,
@@ -622,7 +624,7 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
   },
   emptyText: {
     fontSize: 16,
-    color: Colors.textSecondary,
+    color: Colors.secondaryText,
   },
 
   list: {
@@ -647,7 +649,7 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
     paddingVertical: 8,
     paddingHorizontal: 12,
     borderRadius: 8,
-    backgroundColor: Colors.primaryLight,
+    backgroundColor: Colors.primary,
   },
   pageControlButtonDisabled: {
     backgroundColor: Colors.border,
@@ -659,12 +661,12 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
     marginHorizontal: 4,
   },
   pageControlButtonTextDisabled: {
-    color: Colors.textSecondary,
+    color: Colors.secondaryText,
   },
   pageText: {
     fontSize: 14,
     fontWeight: "500",
-    color: Colors.textSecondary,
+    color: Colors.secondaryText,
   },
 
   cardHeader: {
@@ -684,7 +686,7 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
   expandButton: {
     padding: 6,
     borderRadius: 20,
-    backgroundColor: "#f5f5f5",
+    backgroundColor: Colors.surface,
   },
 
   //   muscle badge styles
@@ -695,7 +697,7 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
     marginTop: 6,
   },
   muscleBadge: {
-    backgroundColor: Colors.primaryLight,
+    backgroundColor: Colors.primary,
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 12,
@@ -718,7 +720,7 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
     right: 16,
   },
   confirmButtonText: {
-    color: Colors.primaryLight,
+    color: Colors.primary,
     fontSize: 16,
     fontWeight: "bold",
   },
@@ -750,7 +752,7 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
   headerText: {
     fontSize: 22,
     fontWeight: "black",
-    color: Colors.textPrimary,
+    color: Colors.primaryText,
   },
 
   // style for modal
@@ -780,7 +782,7 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
   resetButtonText: {
     fontSize: 14,
     fontWeight: "500",
-    color: "#EF4444",
+    color: Colors.error,
   },
   modalButtonContainer: {
     width: "100%",
@@ -803,12 +805,12 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
     backgroundColor: Colors.background,
     borderRadius: 17,
     borderWidth: 1,
-    borderColor: "#EAF0F7",
+    borderColor: Colors.border,
     paddingHorizontal: 17,
   },
   filterText: {
     fontSize: 14,
-    color: Colors.textSecondary,
+    color: Colors.secondaryText,
   },
 
   dragHandleContainer: {
@@ -819,13 +821,13 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
     width: wp("10%"),
     height: 5,
     borderRadius: 3,
-    backgroundColor: "#D1D5DB",
+    backgroundColor: Colors.background,
   },
 
   sectionLabel: {
     fontSize: 18,
     fontWeight: "700",
-    color: Colors.textPrimary,
+    color: Colors.primaryText,
     marginTop: hp("3%"),
     marginBottom: hp("1%"),
   },
@@ -852,11 +854,11 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
   itemSelectButtonText: {
     fontSize: 15,
     fontWeight: "600",
-    color: Colors.textPrimary,
+    color: Colors.primaryText,
     textTransform: "capitalize",
   },
   itemSelectTextActive: {
-    color: "#FFFFFF",
+    color: Colors.surface,
   },
   categorySelection: {
     paddingBottom: 10,
@@ -870,7 +872,7 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
   },
   errorText: {
     fontSize: 16,
-    color: Colors.textSecondary,
+    color: Colors.secondaryText,
   },
 
   //   top container
@@ -892,17 +894,17 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
     flex: 1,
     fontSize: 28,
     fontWeight: "800",
-    color: Colors.textPrimary,
+    color: Colors.primaryText,
     letterSpacing: -0.5,
   },
   createdDateText: {
     fontSize: 13,
-    color: Colors.textSecondary,
+    color: Colors.secondaryText,
     fontWeight: "500",
   },
   workoutDescription: {
     fontSize: 16,
-    color: Colors.textSecondary,
+    color: Colors.secondaryText,
     lineHeight: 22,
   },
 
@@ -917,11 +919,11 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
     gap: 12,
   },
   exerciseCard: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: Colors.surface,
     borderRadius: 14,
     padding: 16,
     borderWidth: 1,
-    borderColor: "#EAF0F7",
+    borderColor: Colors.border,
     marginBottom: 12,
   },
   
@@ -929,7 +931,7 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: "#F0F4F8",
+    backgroundColor: Colors.surface,
     alignItems: "center",
     justifyContent: "center",
     marginRight: 12,
@@ -937,7 +939,7 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
   orderBadgeText: {
     fontSize: 15,
     fontWeight: "700",
-    color: Colors.textSecondary,
+    color: Colors.secondaryText,
   },
   exerciseInfo: {
     flex: 1,
@@ -950,7 +952,7 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
   },
   targetDot: {
     fontSize: 12,
-    color: Colors.textSecondary,
+    color: Colors.secondaryText,
   },
 
   loggedRow: {
@@ -960,7 +962,7 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
   },
   targetBadgeText: {
     fontSize: 13,
-    color: Colors.secondary,
+    color: Colors.secondaryText,
     fontWeight: "500",
   },
   loggedBadgeText: {
@@ -974,14 +976,14 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
     overflow: "hidden",
   },
   logButton: {
-    backgroundColor: Colors.primary ?? "#007AFF",
+    backgroundColor: Colors.primary ?? "#2bff00",
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 8,
     marginLeft: 8,
   },
   logButtonText: {
-    color: "#FFFFFF",
+    color: Colors.primaryText,
     fontSize: 13,
     fontWeight: "700",
   },
@@ -989,13 +991,13 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
     marginTop: 12,
     paddingTop: 8,
     borderTopWidth: 1,
-    borderTopColor: "#F0F4F8",
+    borderTopColor: Colors.border,
     alignItems: "center",
   },
   dropdownToggleText: {
     fontSize: 12,
     fontWeight: "600",
-    color: Colors.primary ?? "#007AFF",
+    color: Colors.primary ?? "#00ff00",
   },
   instructionsBox: {
     marginTop: 8,
@@ -1003,7 +1005,7 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
   
   instructionsText: {
     fontSize: 13,
-    color: Colors.textSecondary,
+    color: Colors.secondaryText,
     lineHeight: 18,
   },
 
@@ -1016,7 +1018,7 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
   },
   modalView: {
     margin: 20,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: Colors.surface,
     borderRadius: 16,
     padding: 18,
     alignItems: "center",
@@ -1032,6 +1034,44 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
   inputContainer: {
     width: "100%",
     marginBottom: 16,
+  },
+
+  dropdownList: {
+    marginTop: 8,
+    backgroundColor: Colors.background,
+    borderRadius: 17,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    overflow: "hidden",
+
+    shadowColor: Colors.shadow,
+    shadowOffset: {
+      width: 0,
+      height: 3,
+    },
+    shadowOpacity: 0.05,
+    shadowRadius: 9,
+    elevation: 2,
+  },
+
+  dropdownItem: {
+    minHeight: 52,
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 17,
+    gap: 12,
+  },
+
+  dropdownItemSelected: {
+    backgroundColor: Colors.primaryText,
+  },
+
+  optionIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
   },
 
   })

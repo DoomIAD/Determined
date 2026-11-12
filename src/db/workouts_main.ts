@@ -95,8 +95,7 @@ export async function getWorkoutById(workoutId: number) {
     );
 
     return result ?? null;
-}
-export async function getExercisesForWorkout(workoutId: number) {
+}export async function getExercisesForWorkout(workoutId: number) {
     const db = await dbPromise;
 
     const result = await db.getAllAsync<any>(
@@ -107,9 +106,16 @@ export async function getExercisesForWorkout(workoutId: number) {
             we.sets_target,
             we.reps_target,
             e.name,
+            e.\`force\` AS force,
+            e.level,
+            e.mechanic,
+            e.equipment,
+            e.category,
+            e.met_value,
+            e.primary_muscles,
+            e.secondary_muscles,
             e.instructions,
-            e.muscle_group,
-            e.equipment
+            e.images
          FROM workout_exercises we
          INNER JOIN exercises e ON we.exercise_id = e.exercise_id
          WHERE we.workout_id = ?
@@ -119,19 +125,27 @@ export async function getExercisesForWorkout(workoutId: number) {
 
     return result.map((row) => {
         let parsedInstructions: string[] = [];
+        let parsedPrimaryMuscles: string[] = [];
+        let parsedSecondaryMuscles: string[] = [];
+        let parsedImages: string[] = [];
 
-        if (row.instructions) {
+        // Helper to safely parse JSON arrays stored in text columns
+        const safeParseJson = (val: string) => {
+            if (!val) return [];
             try {
-                const parsed = JSON.parse(row.instructions);
-                parsedInstructions = Array.isArray(parsed) ? parsed : [row.instructions];
+                const parsed = JSON.parse(val);
+                return Array.isArray(parsed) ? parsed : [val];
             } catch {
-                parsedInstructions = [row.instructions];
+                return [val];
             }
-        }
+        };
 
         return {
             ...row,
-            instructions: parsedInstructions,
+            instructions: safeParseJson(row.instructions),
+            primary_muscles: safeParseJson(row.primary_muscles),
+            secondary_muscles: safeParseJson(row.secondary_muscles),
+            images: safeParseJson(row.images),
         };
     });
 }
