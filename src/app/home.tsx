@@ -17,6 +17,7 @@ import { useTheme } from "@/components/theme/GetTheme";
 import { useHomeStyles } from "@/components/theme/homeThemes";
 import useWeightUnits from "@/components/unitLocalization/useWeightUnits";
 import { getMostRecentWeight, getWeightHistory, WeightEntry } from "@/db/weight_entries";
+import { getActiveSchedule, getExercisesForWorkout, getWorkoutsForSchedule } from "@/db/workouts_main";
 import { getPastExercises, PastExercise } from "@/db/workoutSets";
 import { useEffect, useState } from "react";
 import { useUser } from "../context/UserContext";
@@ -32,19 +33,6 @@ export default function HomeScreen() {
   
   // Get the account returned by the login endpoint.
   const { user } = useUser();
-
-  // Temporary mock data for Sprint 1.
-  // Later, this data will come from the Spring Boot backend.
-  const todaysWorkout = {
-    name: "Upper Body",
-    exercises: [
-      "Bench Press - 3 sets",
-      "Barbell Row - 3 sets",
-      "Shoulder Press - 3 sets",
-      "Bicep Curl - 3 sets",
-    ],
-  };
-
 
   // Navigate to the workout section.
   const handlesHome = () => {
@@ -74,6 +62,9 @@ export default function HomeScreen() {
   const { unit, fromKg, toKg } = useWeightUnits();
   const [weightHistory, setWeightHistory] = useState<WeightEntry[]>([]);
   const [pastExercises, setPastExercises] = useState<PastExercise[]>([]);
+  const [scheduleRecurrenceType, setScheduleRecurrenceType] = useState<number | null>(null);
+  const [workouts, setWorkouts] = useState<any[]>([]);
+  const [todaysExercises, setTodaysExercises] = useState<{ name: string; sets_target: number }[]>([]);
 
 //--------------------------------------------------------------------
   // Pulls values from DB and places into above
@@ -99,6 +90,35 @@ export default function HomeScreen() {
           // Load the ten most recent exercises.
           const exercises = await getPastExercises(10);
           setPastExercises(exercises);
+
+          //----------------------------------------------------------
+          // Workout widget imports
+          const schedule = await getActiveSchedule();
+
+          if (!schedule) {
+            return;
+          }
+
+          // If there is an active schedule, load its workouts
+
+          if (schedule.recurrence_type != null) {
+            setScheduleRecurrenceType(schedule.recurrence_type);
+          }
+
+          if (schedule.schedule_id) {
+            const workouts = await getWorkoutsForSchedule(schedule.schedule_id);
+            setWorkouts(workouts);
+          }
+
+          if (workouts.length > 0) {
+            const exercises = await getExercisesForWorkout(todaysWorkout.workout_id);
+            const exerciseMap = exercises.map((exercise) => ({
+              name: exercise.name,
+              sets_target: exercise.sets_target,
+            }));
+            setTodaysExercises(exerciseMap);
+          }
+
       }
 
       loadHistory();
@@ -123,6 +143,103 @@ export default function HomeScreen() {
     .at(-1) ?? null;
 
   // --------------------------------------------------------------------------
+  // Workout widget calculations
+
+  //------------------------------------------------------------------------
+
+  // Take the day index and recurrence type to determine the correct day label.
+  // reccurance=0 is fixed; recurrence=1 is based on an order rather than day
+  function findDay(dayIndex: number, reccuranceType: number | null): string {
+    const dayOfWeek = new Date().getDay();
+    const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    if (reccuranceType == 0 || reccuranceType == null) {
+      return days[dayIndex];
+    } else {
+      // Day 1 = today, day 2 = tomorrow, etc.
+      return days[(dayOfWeek + dayIndex - 1 + 7) % 7];
+    }
+  }
+
+  // Takes the icon index to choose icon, FG, and BG
+  function makeIcon(index: number) {
+    const workoutStyles = {
+      1: {
+        workoutIcon: "bicycle-outline",
+        iconColor: "#E67E22",
+        backgroundColor: "#FDF0E3",
+      },
+      2: {
+        workoutIcon: "barbell-outline",
+        iconColor: "#3498DB",
+        backgroundColor: "#E8F4FD",
+      },
+      3: {
+        workoutIcon: "walk-outline",
+        iconColor: "#27AE60",
+        backgroundColor: "#E8F8EF",
+      },
+      4: {
+        workoutIcon: "body-outline",
+        iconColor: "#9B59B6",
+        backgroundColor: "#F3E8F9",
+      },
+      5: {
+        workoutIcon: "fitness-outline",
+        iconColor: "#E74C3C",
+        backgroundColor: "#FDECEA",
+      },
+      6: {
+        workoutIcon: "water-outline",
+        iconColor: "#16A6B6",
+        backgroundColor: "#E5F7FA",
+      },
+      default: {
+        workoutIcon: "fitness-outline",
+        iconColor: "#808080",
+        backgroundColor: "#F0F0F0",
+      },
+    } as const;
+    return (
+      workoutStyles[index as keyof typeof workoutStyles] ??
+      workoutStyles.default
+    );
+  }
+
+  // Formats from military time to 12hr time
+  function formatTime(time: string): string {
+    if (!time) return "";
+    const [hour, minute] = time.split(":").map(Number);
+    const ampm = hour >= 12 ? "PM" : "AM";
+    const formattedHour = hour % 12 || 12;
+    return `${formattedHour}:${minute.toString().padStart(2, "0")} ${ampm}`;
+  }
+
+  // How many days from today a workout falls (0 = today).
+  function daysFromToday(
+    dayIndex: number,
+    recurrenceType: number | null,
+  ): number {
+    if (recurrenceType == 0 || recurrenceType == null) {
+      // Fixed schedule: day_of_week is a real weekday (0 = Sunday).
+      return (dayIndex - new Date().getDay() + 7) % 7;
+    }
+    // Order-based schedule: day_of_week is already an offset from today.
+    return dayIndex;
+  }
+
+  // Converts "HH:MM" to minutes so same-day workouts sort by start time.
+  function timeToMinutes(time: string): number {
+    const [hour, minute] = (time ?? "").split(":").map(Number);
+    return (hour || 0) * 60 + (minute || 0);
+  }
+
+  const todaysWorkout = workouts.find((workout) => {
+    return daysFromToday(
+      workout.day_of_week,
+      scheduleRecurrenceType
+    ) === 0;
+  });
+  //--------------------------------------------------------------------------
 
   return (
     <View style={styles.screen}>
@@ -191,27 +308,46 @@ export default function HomeScreen() {
 
         <View style={styles.section}>
           <View style={styles.card}>
-            <Text style={styles.workoutName}>
-              {todaysWorkout.name}
-            </Text>
+            {todaysWorkout ? (
+              <>
+                <Text style={styles.workoutName}>
+                  {todaysWorkout.name}
+                  {/* {todaysWorkout.start_time} */}
+                  {/* {todaysWorkout.estimated_time} */}
+                </Text>
 
-            {/* Display each exercise in today's workout plan. */}
-            {todaysWorkout.exercises.map((exercise) => (
-              <Text key={exercise} style={styles.exerciseText}>
-                • {exercise}
-              </Text>
-            ))}
+                {/* Display each exercise in today's workout plan. */}
+                {todaysExercises.length > 0 ? (
+                  todaysExercises.map((exercise, index) => (
+                    <View key={index}>
+                      <Text>{exercise.name}</Text>
+                      <Text>{exercise.sets_target} Sets</Text>
+                    </View>
+                  ))
+                ) : (
+                  <Text>No exercises found for this workout.</Text>
+                )}
 
-            {/* For Sprint 1 this button only navigates to Workouts.
-                Later, it will begin an actual workout session. */}
-            <Pressable
-              style={styles.primaryAction}
-              onPress={handleWorkouts}
-            >
-              <Text style={styles.primaryActionText}>
-                Start Workout
-              </Text>
-            </Pressable>
+                <Pressable
+                  style={styles.primaryAction}
+                  onPress={handleWorkouts}
+                >
+                  <Text style={styles.primaryActionText}>
+                    Start Workout
+                  </Text>
+                </Pressable>
+              </>
+            ) : (
+              <View>
+                <Text style={styles.workoutName}>
+                  Rest Day
+                </Text>
+
+                <Text>
+                  No workout is scheduled for today. Enjoy your rest!
+                </Text>
+              </View>
+            )}
           </View>
         </View>
         {/* -------------------------------------------------------------- */}
