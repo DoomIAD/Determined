@@ -4,6 +4,7 @@ import { useProfileStyles } from "@/components/theme/profileThemes";
 import { getSettings, updateSettingsBasic } from "@/db/settings";
 import { Button, Icon } from "@rneui/themed"; // New button lets Icons be used
 import { router } from "expo-router";
+import * as SecureStore from 'expo-secure-store';
 import { useEffect, useState } from "react";
 import {
     Alert,
@@ -12,9 +13,8 @@ import {
     Text,
     View
 } from "react-native";
+import { clearLocalUserData } from "../api/syncBackend";
 import ModalDropdown from "../components/forms/ModalDropdown2"; // uses a modified dropdown
-import { clearLocalUserData} from "../api/syncBackend";
-import * as SecureStore from 'expo-secure-store';
 // --------------------------------------------------------------------------
 
 // Descriptors for all of the buttons that change to match selection
@@ -239,7 +239,9 @@ const handleLogOut = async () => {
       <View  style={styles.category}>
 
         <Text style={styles.categoryTitle}>APPEARANCE</Text>
-        {/* Update Visible features (eg. workout screen, weight screen, AI, steps) in a seperate screen */}
+
+        {/* 
+        Update Visible features (eg. workout screen, weight screen, AI, steps) in a seperate screen
         <Button
           title={
             <View style={{ flex: 1, marginLeft: 40, flexDirection: "row", alignItems: "center" }}>
@@ -273,6 +275,7 @@ const handleLogOut = async () => {
           buttonStyle={styles.buttonStyleTop}
           onPress={() => router.push("/profile_widget")}
         />
+        */}
 
         {/* Choose between metric and imperial units via alert menu and updates unit */}
         <Button
@@ -350,14 +353,10 @@ const handleLogOut = async () => {
           iconPosition="left"
           iconContainerStyle={styles.buttonIconContainer}
           titleStyle={styles.buttonTitleStyle}
-          buttonStyle={styles.buttonStyleBot}
+          buttonStyle={styles.buttonStyleMid}
           onPress={showThemesMenu}
         />
-      </View>
 
-      {/* Permissions category */}
-      <View  style={styles.category}>
-        <Text style={styles.categoryTitle}>PERMISSIONS</Text>
 
         {/* Leads to a screen to choose notification settings in a seperate screen */}
         <Button
@@ -398,11 +397,17 @@ const handleLogOut = async () => {
           iconPosition="left"
           iconContainerStyle={styles.buttonIconContainer}
           titleStyle={styles.buttonTitleStyle}
-          buttonStyle={styles.buttonStyleTop}
+          buttonStyle={styles.buttonStyleBot}
           onPress={() => router.push("/profile_notification")}
         />
+      </View>
 
-        {/* Brings up on/off dialog for health data perms via alert menu and update watch*/}
+      {/* Permissions category
+      <View  style={styles.category}>
+        <Text style={styles.categoryTitle}>PERMISSIONS</Text>
+      */}
+
+        {/* Brings up on/off dialog for health data perms via alert menu and update watch
         <Button
           title={
             <View style={{ flex: 1, marginLeft: 40, flexDirection: "row", alignItems: "center" }}>
@@ -437,8 +442,9 @@ const handleLogOut = async () => {
           buttonStyle={styles.buttonStyleMid}
           onPress={showWatchMenu}
         />
+        */}
 
-        {/* Brings up on/off dialog for cloud backup of health data (weight, measurements, excercises) via alert menu and update cloud*/}
+        {/* Brings up on/off dialog for cloud backup of health data (weight, measurements, excercises) via alert menu and update cloud
         <Button
                     title={
             <View style={{ flex: 1, marginLeft: 40, flexDirection: "row", alignItems: "center" }}>
@@ -475,8 +481,9 @@ const handleLogOut = async () => {
         />
 
       </View>
+      */}
 
-      {/* Logs out user and deletes their account from the cloud (with confirmation dialog) via alert menu and update description.delete*/}
+      {/* Logs out user and deletes their account from the cloud (with confirmation dialog) via alert menu and update description.delete
       <Button
           title={
             <View style={{ flex: 1, marginLeft: 40, flexDirection: "row", alignItems: "center" }}>
@@ -510,8 +517,9 @@ const handleLogOut = async () => {
           buttonStyle={styles.buttonStyleStd}
           onPress={showDeleteMenu}
         />
+        */}
 
-             {/* log out btn */}
+      {/* log out btn */}
       <Button
           title={
             <View style={{ flex: 1, marginLeft: 40, flexDirection: "row", alignItems: "center" }}>
@@ -519,7 +527,7 @@ const handleLogOut = async () => {
                 <Text style={styles.buttonText}>
                   Log Out
                 </Text>
-                <Text>
+                <Text style={styles.buttonSubtext}>
                   Sign out of account
                 </Text>
               </View>
@@ -528,7 +536,7 @@ const handleLogOut = async () => {
                 <Icon
                   name="chevron-forward-outline"
                   type="ionicon"
-                  color={Colors.textPrimary}
+                  color={Colors.primaryText}
                   size={20}
                 />
               </View>
@@ -537,7 +545,7 @@ const handleLogOut = async () => {
           icon={{
             name: "log-out-outline",
             type: "ionicon",
-            color: Colors.textPrimary,
+            color: Colors.primaryText,
           }}
           iconPosition="left"
           iconContainerStyle={styles.buttonIconContainer}

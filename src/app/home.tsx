@@ -15,6 +15,10 @@ import {
 
 import { useTheme } from "@/components/theme/GetTheme";
 import { useHomeStyles } from "@/components/theme/homeThemes";
+import useWeightUnits from "@/components/unitLocalization/useWeightUnits";
+import { getMostRecentWeight, getWeightHistory, WeightEntry } from "@/db/weight_entries";
+import { getPastExercises, PastExercise } from "@/db/workoutSets";
+import { useEffect, useState } from "react";
 import { useUser } from "../context/UserContext";
 
 
@@ -41,20 +45,6 @@ export default function HomeScreen() {
     ],
   };
 
-  // Temporary recent workout data.
-  // This will eventually come from completed workout sessions.
-  const recentActivity = [
-    {
-      id: 1,
-      workout: "Push Day",
-      date: "Aug 28",
-    },
-    {
-      id: 2,
-      workout: "Leg Day",
-      date: "Aug 26",
-    },
-  ];
 
   // Navigate to the workout section.
   const handlesHome = () => {
@@ -79,6 +69,59 @@ export default function HomeScreen() {
     router.push("/history");
   };
 
+
+  const [currentWeight, setCurrentWeight] = useState<WeightEntry | null>(null);
+  const { unit, fromKg, toKg } = useWeightUnits();
+  const [weightHistory, setWeightHistory] = useState<WeightEntry[]>([]);
+  const [pastExercises, setPastExercises] = useState<PastExercise[]>([]);
+
+//--------------------------------------------------------------------
+  // Pulls values from DB and places into above
+  useEffect(() => {
+// Retrieve all initial history, weight, workout, and activity data from the database.
+      async function loadHistory() {
+          // Gets user_id, unless none available
+          // const userId = await getUserId();
+        const userId = user?.userId;
+        if (typeof userId !== "number") {
+          console.log("No valid user ID available yet.");
+          return;
+        }
+
+          // Load all recorded weights for the weight chart.
+          const history = await getWeightHistory(userId);
+          setWeightHistory(history);
+
+          // Load the most recent weight for the current-weight display.
+          const current = await getMostRecentWeight(userId);
+          setCurrentWeight(current);
+
+          // Load the ten most recent exercises.
+          const exercises = await getPastExercises(10);
+          setPastExercises(exercises);
+      }
+
+      loadHistory();
+  }, []);
+  //--------------------------------------------------------------------
+  // Weight widget calculations
+
+  // Calculate the date 7 days ago
+  const cutoff = new Date();
+  cutoff.setHours(0, 0, 0, 0);
+  cutoff.setDate(cutoff.getDate() - 7);
+
+  // "2026-10-14" -> local Date
+  const parseDate = (raw: string) => {
+    const [y, m, d] = raw.split(/[T ]/)[0].split("-").map(Number);
+    return new Date(y, m - 1, d);
+  };
+  
+  // Find the most recent weight recorded at least 7 days ago
+  const previousWeight = weightHistory
+    .filter((entry) => parseDate(entry.entryDate ?? "") <= cutoff)
+    .at(-1) ?? null;
+
   // --------------------------------------------------------------------------
 
   return (
@@ -95,10 +138,17 @@ export default function HomeScreen() {
 
         <View style={styles.header}>
           <View>
-            <Text style={styles.greeting}>
-              Welcome Back{user ? `, ${user.displayName}` : ""}
+            <Text style={styles.title}>
+              Welcome Back,{user ? `, ${user.displayName}` : ""}
             </Text>
-            <Text style={styles.title}>Home</Text>
+            {/*Today's date*/}
+            <Text style={styles.subtitle}>
+              {new Date().toLocaleDateString("en-US", {
+                weekday: "long",
+                month: "long",
+                day: "numeric",
+              })}
+            </Text>
           </View>
         </View>
 
@@ -106,8 +156,40 @@ export default function HomeScreen() {
         {/* Today's Workout */}
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Today's Workout</Text>
+          <Text style={styles.sectionTitle}>Daily Overview</Text>
+          
+          <View style={styles.rowSection}>
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>
+                Current Weight
+              </Text>
+              <Text style={styles.cardMainText}>
+                {currentWeight ? `${fromKg(currentWeight.weightKg)} ${unit}` : "--"}  
+              </Text>
+              <Text style={styles.cardSubtext}>
+                {previousWeight ? `${fromKg(currentWeight.weightKg - previousWeight.weightKg)} ${unit}` : "--"} this week
+              </Text>
+            </View>
 
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>
+                Bench Press
+              </Text>
+
+                <Text style={styles.cardMainText}>
+                190 lbs
+                </Text>
+                <Text style={styles.cardSubtext}>
+                + 20 lbs this month
+                </Text>
+
+            </View>
+          </View>
+        </View>
+
+        {/*-------------------------------------------------------------------------------*/}
+
+        <View style={styles.section}>
           <View style={styles.card}>
             <Text style={styles.workoutName}>
               {todaysWorkout.name}
@@ -132,7 +214,6 @@ export default function HomeScreen() {
             </Pressable>
           </View>
         </View>
-
         {/* -------------------------------------------------------------- */}
         {/* AI Coach */}
 
@@ -153,8 +234,7 @@ export default function HomeScreen() {
               </Text>
 
               <Text style={styles.coachDescription}>
-                Record an exercise and receive AI-powered feedback
-                on your movement and technique.
+                Get live advice from your AI coach to improve your movement and technique.
               </Text>
 
               <Text style={styles.coachLink}>
@@ -192,52 +272,6 @@ export default function HomeScreen() {
                 Progress
               </Text>
             </Pressable>
-          </View>
-        </View>
-
-        {/* -------------------------------------------------------------- */}
-        {/* Recent Activity */}
-
-        <View style={styles.section}>
-          <View style={styles.sectionHeaderRow}>
-            <Text style={styles.sectionTitle}>
-              Recent Activity
-            </Text>
-
-            <Pressable onPress={handleHistory}>
-              <Text style={styles.seeAllText}>
-                See All
-              </Text>
-            </Pressable>
-          </View>
-
-          <View style={styles.card}>
-            {/* Render each recent workout entry. */}
-            {recentActivity.map((activity, index) => (
-              <View
-                key={activity.id}
-                style={[
-                  styles.activityRow,
-
-                  // Add a divider between activity rows,
-                  // but not after the final item.
-                  index !== recentActivity.length - 1 &&
-                    styles.activityDivider,
-                ]}
-              >
-                <View>
-                  <Text style={styles.activityWorkout}>
-                    {activity.workout}
-                  </Text>
-
-                  <Text style={styles.activityDate}>
-                    {activity.date}
-                  </Text>
-                </View>
-
-                <Text style={styles.activityArrow}>›</Text>
-              </View>
-            ))}
           </View>
         </View>
       </ScrollView>

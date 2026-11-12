@@ -39,6 +39,12 @@ export const createHomeStyles = (Colors: ThemeColors) =>
     fontWeight: "700",
   },
 
+  subtitle: {
+    color: Colors.primaryText,
+    fontSize: 15,
+    fontWeight: "700",
+  },
+
   // Temporary circular profile button.
   profileButton: {
     width: 44,
@@ -58,6 +64,15 @@ export const createHomeStyles = (Colors: ThemeColors) =>
     marginBottom: Layout.spacingXl,
   },
 
+  rowSection: {
+    marginBottom: Layout.spacingSm,
+    //marginHorizontal: 4,
+    flexDirection: 'row',
+    alignItems: 'center',
+    //justifyContent: 'space-between',
+    gap: 12,
+  },
+
   sectionTitle: {
     color: Colors.primaryText,
     fontSize: 18,
@@ -69,14 +84,33 @@ export const createHomeStyles = (Colors: ThemeColors) =>
   card: {
     backgroundColor: Colors.surface,
     borderRadius: Layout.borderRadiusLg,
-    padding: Layout.spacingLg,
+    padding: Layout.spacingMd,
+    flex: 1,
   },
 
   workoutName: {
     color: Colors.primaryText,
+    fontSize: 25,
+    fontWeight: "700",
+    marginBottom: Layout.spacingMd,
+  },
+
+  cardTitle: {
+    color: Colors.primaryText,
     fontSize: 20,
     fontWeight: "700",
     marginBottom: Layout.spacingMd,
+  },
+  cardMainText: {
+    color: Colors.primaryText,
+    fontSize: 35,
+    fontWeight: "700",
+    
+  },
+  cardSubtext: {
+    color: Colors.secondaryText,
+    fontSize: 15,
+    marginBottom: Layout.spacingSm,
   },
 
   exerciseText: {
