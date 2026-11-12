@@ -39,7 +39,8 @@ import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { useEffect } from "react";
 import { LineChart } from "react-native-gifted-charts";
 import { useUser } from "../context/UserContext";
-import { logDatabaseRows } from "@/api/syncBackend";
+import * as Network from "expo-network";
+import { logWeightApi } from "@/api/weightEntry";
 
 // --------------------------------------------------------------------------
 
@@ -158,6 +159,9 @@ export default function HistoryScreen() {
 
   // log weight with error handling
   const handleConfirmWeight = async () => {
+    const networkState = await Network.getNetworkStateAsync();
+    const isOnline = networkState.isConnected && networkState.isInternetReachable;
+
     if (placeholderWeight <= 0) {
       setWeightError("Weight must be greater than 0.");
       return;
@@ -175,10 +179,38 @@ export default function HistoryScreen() {
 
     // Save the entered weight for the current user.
     const weightKg = toKg(placeholderWeight);
-    await setWeight({
-        userId,
-        weightKg,
-    });
+
+    try {
+      if (isOnline) {
+        // post data to backend db
+        const response = await logWeightApi({
+          userId: userId,
+          weightKg: weightKg,
+        });
+
+        // save to local db
+        await setWeight({
+            userId,
+            weightKg,
+            synced: 1, // set to synced
+        });
+      } else {
+        // save local change as not synced when offline
+        await setWeight({
+            userId,
+            weightKg,
+            synced: 0, // set to not sync
+        });
+      }
+    } catch (error) {
+      console.error("Error:", error);
+      // save local change as not synced 
+      await setWeight({
+          userId,
+          weightKg,
+          synced: 0, // set to not sync
+      });
+    }
 
     // Updates SQL table with users inputed daily weight. Will replace today's weight if one has already been added
     const history = await getWeightHistory(userId);

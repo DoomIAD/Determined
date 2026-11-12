@@ -1,18 +1,19 @@
 import { dbPromise } from "../db/database";
 
-const API_URL = process.env.EXPO_PUBLIC_API_URL;
+const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL;
 import * as SQLite from "expo-sqlite";
 const db = SQLite.openDatabaseSync("fitness.db");
 import { addNewSetToWorkoutExercise, createWorkoutApi, WorkoutPayload } from "./workout";
+import { logWeightApi } from "./weightEntry";
 
 export async function downloadUserDataToLocalDb(userId: number) {
-    if (!API_URL) {
+    if (!API_BASE_URL) {
         throw new Error("No api url available");
     }
 
     try {
         // make api call to get user info
-        const endpoint = `${API_URL}/api/users/GetFullSyncData/users/${userId}`;
+        const endpoint = `${API_BASE_URL}/api/users/GetFullSyncData/users/${userId}`;
 
         const response = await fetch(endpoint, {
             method: "GET",
@@ -173,8 +174,6 @@ export async function downloadUserDataToLocalDb(userId: number) {
             await db.execAsync(`PRAGMA foreign_keys = ON;`);
         }
 
-        console.log("Local database successfully synced");
-
     } catch (error) {
         console.error("Failed to sync user data:", error);
         throw error;
@@ -189,7 +188,6 @@ export async function syncPendingWorkoutsToCloud() {
     const pendingWorkouts = await db.getAllAsync(
       "SELECT * FROM workouts WHERE synced = 0 AND is_deleted = 0;"
     );
-    console.log("Pending workouts fetched:", pendingWorkouts);
 
     // if there are pending workouts, loop through them and send to the server
     if (pendingWorkouts && pendingWorkouts.length > 0) {
@@ -220,12 +218,11 @@ export async function syncPendingWorkoutsToCloud() {
         iconId: workoutItem.iconId,
         exerciseIds: parsedExerciseIds,
         };
-        console.log("Workout payload prepared:", payload);
+
 
 
         // make local db update to mark synced = 1 and update workout_id to the returned server ID
         const serverResponse = await createWorkoutApi(payload);
-        console.log("Server response received:", serverResponse);
         const serverId = serverResponse?.id || serverResponse?.workoutId;
 
         if (serverId && workoutId !== undefined) {
@@ -253,7 +250,7 @@ export async function syncPendingWorkoutsToCloud() {
         try {
           const workoutId = workoutItem.workout_id;
 
-          const deleteUrl = `${API_URL}/api/workout/DeleteWorkout/workouts/${workoutId}`;
+          const deleteUrl = `${API_BASE_URL}/api/workout/DeleteWorkout/workouts/${workoutId}`;
 
           const response = await fetch(deleteUrl, { 
             method: "DELETE",
@@ -297,7 +294,7 @@ export async function syncPendingWorkoutsToCloud() {
           const exerciseId = mapping.exercise_id;
 
 
-          const deleteUrl = `${API_URL}/api/workout/DeleteSetInWorkoutExercise/workoutsets/${workoutId}`;
+          const deleteUrl = `${API_BASE_URL}/api/workout/DeleteSetInWorkoutExercise/workoutsets/${workoutId}`;
 
           const response = await fetch(deleteUrl, { 
             method: "DELETE",
@@ -327,7 +324,7 @@ export async function syncPendingWorkoutsToCloud() {
       SELECT ws.* 
       FROM workout_sets ws
       JOIN workouts w ON ws.workout_id = w.workout_id
-      WHERE ws.synced = 0 AND ws.is_deleted = 0 AND w.synced = 1;
+      WHERE ws.synced = 0 AND w.synced = 1;
     ` as any).catch(() => []);
 
     if (pendingSets && pendingSets.length > 0) {
@@ -363,38 +360,37 @@ export async function syncPendingWorkoutsToCloud() {
       }
     }
 
-    // check for any pending deletions in the workout_sets table
-    const pendingSetDeletions = await db.getAllAsync(`
-      SELECT ws.* 
-      FROM workout_sets ws
-      WHERE ws.synced = 0 AND ws.is_deleted = 1;
-    ` as any).catch(() => []);
+    // sync weight entries
+    const pendingWeights = await db.getAllAsync(
+      "SELECT * FROM weight_entries WHERE synced = 0;"
+    ).catch(() => []);
 
-    if (pendingSetDeletions && pendingSetDeletions.length > 0) {
-      for (const setItem of pendingSetDeletions as any[]) {
+    // if there are pending weight entries, loop through them and send to the server
+    if (pendingWeights && pendingWeights.length > 0) {
+      for (const weightItem of pendingWeights as any[]) {
         try {
-          const workoutSetId = setItem.workout_set_id ?? setItem.id;
-
-          const deleteUrl = `${API_URL}/api/workout/DeleteWorkoutSet/${workoutSetId}`;
-
-          const response = await fetch(deleteUrl, { 
-            method: "DELETE",
-            headers: {
-              "accept": "*/*"
-            }
-          });
-
-          if (!response.ok && response.status !== 404) {
-            throw new Error(`Failed to delete set: ${response.status}`);
+          const userId = weightItem.user_id ?? weightItem.userId;
+          const weightKg = weightItem.weight_kg ?? weightItem.weightKg;
+          const entryDate = weightItem.entry_date ?? weightItem.entryDate;
+            
+          if (!userId || weightKg === undefined) {
+            console.error("Missing user id or weight for sync");
+            continue;
           }
 
-          // remove locally
+          // update the server with the weight entry
+          await logWeightApi({
+            userId: Number(userId),
+            weightKg: Number(weightKg),
+          });
+
+          // set to synced in local db
           await db.runAsync(
-            "DELETE FROM workout_sets WHERE workout_set_id = ?;",
-            [workoutSetId]
+            "UPDATE weight_entries SET synced = 1 WHERE user_id = ? AND entry_date = ?;",
+            [userId, entryDate]
           );
-        } catch (setError) {
-          console.error(`Error syncing workout set deletion:`, setError);
+        } catch (weightError) {
+          console.error("Error:", weightError);
         }
       }
     }

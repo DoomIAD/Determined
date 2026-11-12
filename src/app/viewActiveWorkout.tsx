@@ -30,6 +30,7 @@ import {
 import * as Network from "expo-network";
 import { addNewSetToWorkoutExercise, deleteWorkoutApi } from "@/api/workout";
 import { insertWorkoutSetLocally } from "@/db/workoutSets";
+import { printWorkoutSets } from "@/api/syncBackend";
 
 interface WorkoutOptionsMenuProps {
   workoutId: number;
@@ -188,6 +189,7 @@ const activeExerciseId = targetExerciseId ?? selectedExerciseId;
         
 
         if (!finalWorkoutSetId) {
+          console.error("Server did not return a valid workout set ID.");
           throw new Error("Server did not return a valid workout set ID.");
         }
 
@@ -209,7 +211,7 @@ const activeExerciseId = targetExerciseId ?? selectedExerciseId;
           activeExerciseId,
           placeholderRep,
           placeholderRepWeight,
-          null, // Pass null so it auto-generates a local id
+          null, 
           new Date().toISOString(),
           0, // set to not sync
         );
@@ -224,7 +226,7 @@ const activeExerciseId = targetExerciseId ?? selectedExerciseId;
           activeExerciseId,
           placeholderRep,
           placeholderRepWeight,
-          null, // Pass null so it auto-generates a local id
+          null, 
           new Date().toISOString(),
           0, // set to not sync
         );
@@ -234,6 +236,7 @@ const activeExerciseId = targetExerciseId ?? selectedExerciseId;
     const savedRep = placeholderRep;
     const savedWeight = placeholderRepWeight;
     
+    await printWorkoutSets(workoutId);
     
     const newSetItem: WorkoutSetItem = {
       workout_set_id: finalWorkoutSetId ?? Date.now(),
