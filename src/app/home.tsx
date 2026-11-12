@@ -18,7 +18,7 @@ import { useHomeStyles } from "@/components/theme/homeThemes";
 import useWeightUnits from "@/components/unitLocalization/useWeightUnits";
 import { getMostRecentWeight, getWeightHistory, WeightEntry } from "@/db/weight_entries";
 import { getActiveSchedule, getExercisesForWorkout, getWorkoutsForSchedule } from "@/db/workouts_main";
-import { getExerciseSets, PastExercise } from "@/db/workoutSets";
+import { getExerciseSets } from "@/db/workoutSets";
 import { useEffect, useState } from "react";
 import { useUser } from "../context/UserContext";
 
@@ -61,122 +61,108 @@ export default function HomeScreen() {
   const [currentWeight, setCurrentWeight] = useState<WeightEntry | null>(null);
   const { unit, fromKg, toKg } = useWeightUnits();
   const [weightHistory, setWeightHistory] = useState<WeightEntry[]>([]);
-  const [pastExercises, setPastExercises] = useState<PastExercise[]>([]);
   const [scheduleRecurrenceType, setScheduleRecurrenceType] = useState<number | null>(null);
   const [workouts, setWorkouts] = useState<any[]>([]);
   const [todaysExercises, setTodaysExercises] = useState<{ name: string; sets_target: number }[]>([]);
   const [liftChange, setLiftChange] = useState<any>(null);
   const [mostRecentWeight, setMostRecentWeight] = useState<any>(null);
   const [randomExercise, setRandomExercise] = useState<any>(null);
+  const [needsWeightLog, setNeedsWeightLog] = useState(false);
 
-//--------------------------------------------------------------------
+  //--------------------------------------------------------------------
   // Pulls values from DB and places into above
   useEffect(() => {
-  // Retrieve all initial history, weight, workout, and activity data from the database.
-      async function loadHistory() {
-        // Gets user_id, unless none available
-        // const userId = await getUserId();
-        const userId = user?.userId;
-        if (typeof userId !== "number") {
-          console.log("No valid user ID available yet.");
-          return;
-        }
-          //------------------------------------------------------------
-          // Weight widget imports
-          const history = await getWeightHistory(userId);
-          setWeightHistory(history);
-
-          // Load the most recent weight for the current-weight display.
-          const current = await getMostRecentWeight(userId);
-          setCurrentWeight(current);
-
-          //----------------------------------------------------------
-          // Workout widget imports
-          const schedule = await getActiveSchedule();
-
-          if (!schedule) {
-            return;
-          }
-
-          // If there is an active schedule, load its workouts
-
-          if (schedule.recurrence_type != null) {
-            setScheduleRecurrenceType(schedule.recurrence_type);
-          }
-
-          if (schedule.schedule_id) {
-            const workouts = await getWorkoutsForSchedule(schedule.schedule_id);
-            setWorkouts(workouts);
-          }
-
-          if (workouts.length > 0) {
-            const exercises = await getExercisesForWorkout(todaysWorkout.workout_id);
-            const exerciseMap = exercises.map((exercise) => ({
-              name: exercise.name,
-              sets_target: exercise.sets_target,
-            }));
-            setTodaysExercises(exerciseMap);
-          }
-
-          //----------------------------------------------------------
-          // Past workout improvement widget imports
-
-          if (todaysWorkout) {
-              const exercises = await getExercisesForWorkout(
-                  todaysWorkout.workout_id
-              );
-
-              if (exercises.length > 0) {
-                  // Randomly select an exercise.
-                  const randomIndex = Math.floor(
-                      Math.random() * exercises.length
-                  );
-
-                  const selectedExercise = exercises[randomIndex];
-
-                  const exerciseId = selectedExercise.exercise_id;
-                  setRandomExercise(selectedExercise.name);
-
-                  // Retrieve all recorded sets for the selected exercise.
-                  const exerciseSets = await getExerciseSets(exerciseId);
-
-                  // Calculate date 30 days ago.
-                  const oneMonthAgo = new Date();
-                  oneMonthAgo.setDate(oneMonthAgo.getDate() - 30);
-
-                  // Filter sets recorded within the last 30 days.
-                  const setsWithinMonth = exerciseSets.filter((set) => {
-                      const completedAt = new Date(set.completed_at);
-                      return completedAt >= oneMonthAgo;
-                  });
-
-                  // Oldest recorded weight within the last 30 days.
-                  const oldestWeight = setsWithinMonth.length > 0
-                      ? setsWithinMonth[0]
-                      : null;
-
-                  // Most recently recorded weight.
-                  const mostRecentWeight = exerciseSets.length > 0
-                      ? exerciseSets[exerciseSets.length - 1]
-                      : null;
-
-                  // Calculate the change in lift weight.
-                  const liftChange = mostRecentWeight && oldestWeight
-                      ? mostRecentWeight.weightKg - oldestWeight.weightKg
-                      : null;
-
-                  setLiftChange(liftChange);
-              } else {
-                  setLiftChange(null);
-              }
-          } else {
-              setLiftChange(null);
-          }
-
+    async function loadHistory() {
+      // Gets user_id, unless none available
+      // const userId = await getUserId();
+      const userId = user?.userId;
+      if (typeof userId !== "number") {
+        console.log("No valid user ID available yet.");
+        return;
       }
 
-      loadHistory();
-  }, []);
+      //------------------------------------------------------------
+      // Weight widget imports
+
+      const history = await getWeightHistory(userId);
+      setWeightHistory(history);
+
+      const current = await getMostRecentWeight(userId);
+      setCurrentWeight(current);
+
+      if (current) {
+        const lastLogged = parseDate(current.entryDate ?? "");
+        const today = new Date();
+        setNeedsWeightLog(
+          !(
+            lastLogged.getDate() === today.getDate() &&
+            lastLogged.getMonth() === today.getMonth() &&
+            lastLogged.getFullYear() === today.getFullYear()
+          )
+        );
+      } else {
+        setNeedsWeightLog(true);
+      }
+
+      // Workout widget
+      const schedule = await getActiveSchedule();
+      if (!schedule?.schedule_id) return;
+
+      const recurrence = schedule.recurrence_type ?? null;
+      setScheduleRecurrenceType(recurrence);
+
+      const scheduleWorkouts = await getWorkoutsForSchedule(schedule.schedule_id);
+      setWorkouts(scheduleWorkouts);
+
+      // Compute today's workout from the fresh data, not stale state
+      const today = scheduleWorkouts.find(
+        (w) => daysFromToday(w.day_of_week, recurrence) === 0
+      );
+
+      if (!today) {
+        setTodaysExercises([]);
+        setLiftChange(null);
+        setMostRecentWeight(null);
+        return;
+      }
+
+      const exercises = await getExercisesForWorkout(today.workout_id);
+      setTodaysExercises(
+        exercises.map((e) => ({ name: e.name, sets_target: e.sets_target }))
+      );
+
+      //----------------------------------------------------------
+      // Past workout improvement widget imports
+
+      if (exercises.length === 0) {
+        setLiftChange(null);
+        setMostRecentWeight(null);
+        return;
+      }
+
+      const selected = exercises[Math.floor(Math.random() * exercises.length)];
+      setRandomExercise(selected.name);
+
+      const exerciseSets = await getExerciseSets(selected.exercise_id);
+
+      const oneMonthAgo = new Date();
+      oneMonthAgo.setDate(oneMonthAgo.getDate() - 30);
+
+      const setsWithinMonth = exerciseSets.filter(
+        (s) => new Date(s.completed_at) >= oneMonthAgo
+      );
+
+      const oldestSet = setsWithinMonth[0] ?? null;
+      const latestSet = exerciseSets[exerciseSets.length - 1] ?? null;
+
+      setMostRecentWeight(latestSet);   // <-- was never being set
+      setLiftChange(
+        latestSet && oldestSet ? latestSet.weightKg - oldestSet.weightKg : null
+      );
+    }
+
+    loadHistory();
+  }, [user?.userId]);
   //--------------------------------------------------------------------
   // Weight widget calculations
 
@@ -237,7 +223,7 @@ export default function HomeScreen() {
         <View style={styles.header}>
           <View>
             <Text style={styles.title}>
-              Welcome Back,{user ? `, ${user.displayName}` : ""}
+              Welcome Back{user ? `, ${user.displayName}` : ""}
             </Text>
             {/*Today's date*/}
             <Text style={styles.subtitle}>
@@ -259,15 +245,27 @@ export default function HomeScreen() {
           <View style={styles.rowSection}>
             <View style={styles.card}>
               <Text style={styles.cardTitle}>
-                Current Weight
+                  Current Weight
               </Text>
+
               <Text style={styles.cardMainText}>
-                {currentWeight ? `${fromKg(currentWeight.weightKg)} ${unit}` : "--"}  
+                  {currentWeight
+                      ? `${fromKg(currentWeight.weightKg)} ${unit}`
+                      : "--"}
               </Text>
+
               <Text style={styles.cardSubtext}>
-                {liftChange !== null ? `${fromKg(liftChange)} ${unit}` : "--"} this week
+                {currentWeight && previousWeight
+                  ? `${fromKg(currentWeight.weightKg - previousWeight.weightKg)} ${unit}`
+                  : "--"} this week
               </Text>
-            </View>
+
+              {needsWeightLog && (
+                  <Text style={styles.cardSubtext}>
+                      Remember to log your weight today!
+                  </Text>
+              )}
+          </View>
 
             <View style={styles.card}>
               <Text style={styles.cardTitle}>
