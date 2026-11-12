@@ -35,13 +35,14 @@ export async function downloadUserDataToLocalDb(userId: number) {
                     // user attributes
                     await db.runAsync(
                         `INSERT OR REPLACE INTO user_attributes (
-                            user_id, birthdate, gender, height_cm, neck_circumference, waist_circumference, goal_weight
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+                            user_id, birthdate, gender, height_cm, weight_kg, neck_circumference, waist_circumference, goal_weight
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
                         [
                             userId,
                             attr.birthdate || null,
                             attr.gender || null,
                             attr.heightCm ?? attr.height_cm ?? null,
+                            attr.weightKg ?? attr.weight_kg ?? null,
                             attr.neckCircumference ?? attr.neck_circumference ?? null,
                             attr.waistCircumference ?? attr.waist_circumference ?? null,
                             attr.goalWeight ?? attr.goal_weight ?? null

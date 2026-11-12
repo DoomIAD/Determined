@@ -25,6 +25,9 @@ public class UserAttribute {
     @Column(name = "height_cm", precision = 5, scale = 2)
     private BigDecimal heightCm;
 
+    @Column(name = "weight_kg", precision = 5, scale = 2)
+    private BigDecimal weightKg;
+
     @Column(name = "neck_circumference", precision = 5, scale = 2)
     private BigDecimal neckCircumference;
 
@@ -34,15 +37,16 @@ public class UserAttribute {
     @Column(name = "goal_weight", precision = 6, scale = 2)
     private BigDecimal goalWeight;
 
-    protected UserAttribute() {
+    public UserAttribute() {
     }
 
-    public UserAttribute(User user, LocalDate birthdate, String gender, BigDecimal heightCm,
+    public UserAttribute(User user, LocalDate birthdate, String gender, BigDecimal heightCm, BigDecimal weightKg,
             BigDecimal neckCircumference, BigDecimal waistCircumference, BigDecimal goalWeight) {
         this.user = user;
         this.birthdate = birthdate;
         this.gender = gender;
         this.heightCm = heightCm;
+        this.weightKg = weightKg;
         this.neckCircumference = neckCircumference;
         this.waistCircumference = waistCircumference;
         this.goalWeight = goalWeight;
@@ -88,6 +92,15 @@ public class UserAttribute {
     public void setHeightCm(BigDecimal heightCm) {
         this.heightCm = heightCm;
     }
+
+    public BigDecimal getWeightKg() {
+        return weightKg;
+    }
+
+    public void setWeightKg(BigDecimal weightKg) {
+        this.weightKg = weightKg;
+    }
+
 
     public BigDecimal getNeckCircumference() {
         return neckCircumference;

@@ -56,12 +56,20 @@ export async function initializeDatabase() {
     await db.execAsync(`
         PRAGMA foreign_keys = ON;
 
+        CREATE TABLE IF NOT EXISTS users (
+            user_id INTEGER PRIMARY KEY,
+            email TEXT,
+            display_name TEXT,
+            synced INTEGER DEFAULT 1
+        );
+
         CREATE TABLE IF NOT EXISTS user_attributes (
             user_id INTEGER PRIMARY KEY,
 
             birthdate TEXT,
             gender TEXT,
             height_cm REAL,
+            weight_kg REAL,
             neck_circumference REAL,
             waist_circumference REAL,
             goal_weight REAL,

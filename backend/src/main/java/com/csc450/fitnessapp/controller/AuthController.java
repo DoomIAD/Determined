@@ -61,9 +61,17 @@ public class AuthController {
         try {
             User newUser = userService.registerUser(request);
 
+        // Create a new session for the newly registered user.
+        String token = sessionService.createSession(newUser);
+
             return ResponseEntity
                     .status(HttpStatus.CREATED)
-                    .body(new UserResponse(newUser));
+                    .body(
+                        new LoginResponse(
+                                    new UserResponse(newUser),
+                                    token
+                            )
+                    );
 
         } catch (IllegalArgumentException exception) {
             return ResponseEntity

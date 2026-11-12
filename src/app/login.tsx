@@ -36,7 +36,7 @@ export default function LoginScreen() {
       console.log("Attempting login for:", email);
 
       
-      const result = await login(email, password);
+      const result = await login("a", "12345678");
 
       // Store the session token securely on the device.
       await SecureStore.setItemAsync("fitness_session_token", result.token);

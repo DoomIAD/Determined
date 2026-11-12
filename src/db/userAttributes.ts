@@ -43,6 +43,7 @@ export async function updateUserAttributes(
     birthdate: Date | null,
     gender: "male" | "female" | "other" | null,
     heightCm: number | null,
+    weightKg: number | null,
     neckCircumference: number | null,
     waistCircumference: number | null
 ): Promise<void> {
@@ -53,11 +54,13 @@ export async function updateUserAttributes(
          SET birthdate = ?,
              gender = ?,
              height_cm = ?,
+             weight_kg = ?,
              neck_circumference = ?,
              waist_circumference = ?`,
         birthdate?.toISOString() ?? null,
         gender ?? null,
         heightCm ?? null,
+        weightKg ?? null,
         neckCircumference ?? null,
         waistCircumference ?? null
     );

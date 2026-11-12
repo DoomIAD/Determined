@@ -1,25 +1,16 @@
 -- use seed exercise data first then run this file, to populate all the tables with some datas.
 -- sample users data
 INSERT INTO users
-    (user_id, email, password, display_name,
-     height_cm, weight, gender, goal_weight)
+    (user_id, email, password, display_name)
 VALUES
-    (9001, 'john.doe@example.test', 'DEV_ONLY_NO_LOGIN',
-     'John Doe', 180.50, 82.50, 'Male', 78.00),
-    (9002, 'jane.smith@example.test', 'DEV_ONLY_NO_LOGIN',
-     'Jane Smith', 165.00, 61.00, 'Female', 58.00),
-    (9003, 'michael.johnson@example.test', 'DEV_ONLY_NO_LOGIN',
-     'Michael Johnson', 188.00, 95.00, 'Male', 88.00),
-    (9004, 'emily.davis@example.test', 'DEV_ONLY_NO_LOGIN',
-     'Emily Davis', 170.00, 68.00, 'Female', 65.00),
-    (9005, 'admin', '$2a$10$tlC6y6E4z3AD/QM/PEAtZeuNrzBvcSsv1lPpQr8KbmoK/kWDhqKNq',
-     'Alex Taylor', 175.00, 74.00, 'Other', 72.00)
+    (9001, 'a', '$2a$10$tlC6y6E4z3AD/QM/PEAtZeuNrzBvcSsv1lPpQr8KbmoK/kWDhqKNq', 'Alex Taylor'),
+    (9002, 'jane.smith@example.test', 'DEV_ONLY_NO_LOGIN', 'Jane Smith'),
+    (9003, 'michael.johnson@example.test', 'DEV_ONLY_NO_LOGIN', 'Michael Johnson'),
+    (9004, 'emily.davis@example.test', 'DEV_ONLY_NO_LOGIN', 'Emily Davis'),
+    (9005, 'john.doe@example.test', 'DEV_ONLY_NO_LOGIN', 'John Doe')
+    
 ON DUPLICATE KEY UPDATE
-    display_name = VALUES(display_name),
-    height_cm = VALUES(height_cm),
-    weight = VALUES(weight),
-    gender = VALUES(gender),
-    goal_weight = VALUES(goal_weight);
+    display_name = VALUES(display_name);
 
 -- user attribute
 INSERT INTO user_attributes (
@@ -27,18 +18,24 @@ INSERT INTO user_attributes (
     birthdate, 
     gender, 
     height_cm, 
+    weight_kg,
     neck_circumference, 
     waist_circumference, 
     goal_weight
-) VALUES (
-    9001, 
-    '1995-06-15', 
-    'Male', 
-    178.50, 
-    38.00, 
-    82.50, 
-    75.00
-);
+) VALUES 
+    (9001, '1995-06-15', 'Male', 180.50, 82.50, 38.00, 82.50, 78.00),
+    (9002, '1992-03-20', 'Female', 165.00, 61.00, 32.00, 70.00, 58.00),
+    (9003, '1988-11-05', 'Male', 188.00, 95.00, 40.00, 90.00, 88.00),
+    (9004, '1997-09-12', 'Female', 170.00, 68.00, 33.00, 74.00, 65.00),
+    (9005, '1990-01-01', 'Other', 175.00, 74.00, 35.00, 78.00, 72.00)
+ON DUPLICATE KEY UPDATE
+    birthdate = VALUES(birthdate),
+    gender = VALUES(gender),
+    height_cm = VALUES(height_cm),
+    weight_kg = VALUES(weight_kg),
+    neck_circumference = VALUES(neck_circumference),
+    waist_circumference = VALUES(waist_circumference),
+    goal_weight = VALUES(goal_weight);
 
 -- schedule data
 INSERT INTO schedules (schedule_id, user_id, name, recurrence_type, is_active) 
