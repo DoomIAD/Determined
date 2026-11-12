@@ -18,7 +18,7 @@ import { useHomeStyles } from "@/components/theme/homeThemes";
 import useWeightUnits from "@/components/unitLocalization/useWeightUnits";
 import { getMostRecentWeight, getWeightHistory, WeightEntry } from "@/db/weight_entries";
 import { getActiveSchedule, getExercisesForWorkout, getWorkoutsForSchedule } from "@/db/workouts_main";
-import { getPastExercises, PastExercise } from "@/db/workoutSets";
+import { getExerciseSets, PastExercise } from "@/db/workoutSets";
 import { useEffect, useState } from "react";
 import { useUser } from "../context/UserContext";
 
@@ -65,31 +65,30 @@ export default function HomeScreen() {
   const [scheduleRecurrenceType, setScheduleRecurrenceType] = useState<number | null>(null);
   const [workouts, setWorkouts] = useState<any[]>([]);
   const [todaysExercises, setTodaysExercises] = useState<{ name: string; sets_target: number }[]>([]);
+  const [liftChange, setLiftChange] = useState<any>(null);
+  const [mostRecentWeight, setMostRecentWeight] = useState<any>(null);
+  const [randomExercise, setRandomExercise] = useState<any>(null);
 
 //--------------------------------------------------------------------
   // Pulls values from DB and places into above
   useEffect(() => {
-// Retrieve all initial history, weight, workout, and activity data from the database.
+  // Retrieve all initial history, weight, workout, and activity data from the database.
       async function loadHistory() {
-          // Gets user_id, unless none available
-          // const userId = await getUserId();
+        // Gets user_id, unless none available
+        // const userId = await getUserId();
         const userId = user?.userId;
         if (typeof userId !== "number") {
           console.log("No valid user ID available yet.");
           return;
         }
-
-          // Load all recorded weights for the weight chart.
+          //------------------------------------------------------------
+          // Weight widget imports
           const history = await getWeightHistory(userId);
           setWeightHistory(history);
 
           // Load the most recent weight for the current-weight display.
           const current = await getMostRecentWeight(userId);
           setCurrentWeight(current);
-
-          // Load the ten most recent exercises.
-          const exercises = await getPastExercises(10);
-          setPastExercises(exercises);
 
           //----------------------------------------------------------
           // Workout widget imports
@@ -117,6 +116,61 @@ export default function HomeScreen() {
               sets_target: exercise.sets_target,
             }));
             setTodaysExercises(exerciseMap);
+          }
+
+          //----------------------------------------------------------
+          // Past workout improvement widget imports
+
+          if (todaysWorkout) {
+              const exercises = await getExercisesForWorkout(
+                  todaysWorkout.workout_id
+              );
+
+              if (exercises.length > 0) {
+                  // Randomly select an exercise.
+                  const randomIndex = Math.floor(
+                      Math.random() * exercises.length
+                  );
+
+                  const selectedExercise = exercises[randomIndex];
+
+                  const exerciseId = selectedExercise.exercise_id;
+                  setRandomExercise(selectedExercise.name);
+
+                  // Retrieve all recorded sets for the selected exercise.
+                  const exerciseSets = await getExerciseSets(exerciseId);
+
+                  // Calculate date 30 days ago.
+                  const oneMonthAgo = new Date();
+                  oneMonthAgo.setDate(oneMonthAgo.getDate() - 30);
+
+                  // Filter sets recorded within the last 30 days.
+                  const setsWithinMonth = exerciseSets.filter((set) => {
+                      const completedAt = new Date(set.completed_at);
+                      return completedAt >= oneMonthAgo;
+                  });
+
+                  // Oldest recorded weight within the last 30 days.
+                  const oldestWeight = setsWithinMonth.length > 0
+                      ? setsWithinMonth[0]
+                      : null;
+
+                  // Most recently recorded weight.
+                  const mostRecentWeight = exerciseSets.length > 0
+                      ? exerciseSets[exerciseSets.length - 1]
+                      : null;
+
+                  // Calculate the change in lift weight.
+                  const liftChange = mostRecentWeight && oldestWeight
+                      ? mostRecentWeight.weightKg - oldestWeight.weightKg
+                      : null;
+
+                  setLiftChange(liftChange);
+              } else {
+                  setLiftChange(null);
+              }
+          } else {
+              setLiftChange(null);
           }
 
       }
@@ -147,73 +201,6 @@ export default function HomeScreen() {
 
   //------------------------------------------------------------------------
 
-  // Take the day index and recurrence type to determine the correct day label.
-  // reccurance=0 is fixed; recurrence=1 is based on an order rather than day
-  function findDay(dayIndex: number, reccuranceType: number | null): string {
-    const dayOfWeek = new Date().getDay();
-    const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-    if (reccuranceType == 0 || reccuranceType == null) {
-      return days[dayIndex];
-    } else {
-      // Day 1 = today, day 2 = tomorrow, etc.
-      return days[(dayOfWeek + dayIndex - 1 + 7) % 7];
-    }
-  }
-
-  // Takes the icon index to choose icon, FG, and BG
-  function makeIcon(index: number) {
-    const workoutStyles = {
-      1: {
-        workoutIcon: "bicycle-outline",
-        iconColor: "#E67E22",
-        backgroundColor: "#FDF0E3",
-      },
-      2: {
-        workoutIcon: "barbell-outline",
-        iconColor: "#3498DB",
-        backgroundColor: "#E8F4FD",
-      },
-      3: {
-        workoutIcon: "walk-outline",
-        iconColor: "#27AE60",
-        backgroundColor: "#E8F8EF",
-      },
-      4: {
-        workoutIcon: "body-outline",
-        iconColor: "#9B59B6",
-        backgroundColor: "#F3E8F9",
-      },
-      5: {
-        workoutIcon: "fitness-outline",
-        iconColor: "#E74C3C",
-        backgroundColor: "#FDECEA",
-      },
-      6: {
-        workoutIcon: "water-outline",
-        iconColor: "#16A6B6",
-        backgroundColor: "#E5F7FA",
-      },
-      default: {
-        workoutIcon: "fitness-outline",
-        iconColor: "#808080",
-        backgroundColor: "#F0F0F0",
-      },
-    } as const;
-    return (
-      workoutStyles[index as keyof typeof workoutStyles] ??
-      workoutStyles.default
-    );
-  }
-
-  // Formats from military time to 12hr time
-  function formatTime(time: string): string {
-    if (!time) return "";
-    const [hour, minute] = time.split(":").map(Number);
-    const ampm = hour >= 12 ? "PM" : "AM";
-    const formattedHour = hour % 12 || 12;
-    return `${formattedHour}:${minute.toString().padStart(2, "0")} ${ampm}`;
-  }
-
   // How many days from today a workout falls (0 = today).
   function daysFromToday(
     dayIndex: number,
@@ -225,12 +212,6 @@ export default function HomeScreen() {
     }
     // Order-based schedule: day_of_week is already an offset from today.
     return dayIndex;
-  }
-
-  // Converts "HH:MM" to minutes so same-day workouts sort by start time.
-  function timeToMinutes(time: string): number {
-    const [hour, minute] = (time ?? "").split(":").map(Number);
-    return (hour || 0) * 60 + (minute || 0);
   }
 
   const todaysWorkout = workouts.find((workout) => {
@@ -284,20 +265,20 @@ export default function HomeScreen() {
                 {currentWeight ? `${fromKg(currentWeight.weightKg)} ${unit}` : "--"}  
               </Text>
               <Text style={styles.cardSubtext}>
-                {previousWeight ? `${fromKg(currentWeight.weightKg - previousWeight.weightKg)} ${unit}` : "--"} this week
+                {liftChange !== null ? `${fromKg(liftChange)} ${unit}` : "--"} this week
               </Text>
             </View>
 
             <View style={styles.card}>
               <Text style={styles.cardTitle}>
-                Bench Press
+                {randomExercise ? `Recent ${randomExercise} Lift` : "Recent Lift"}
               </Text>
 
                 <Text style={styles.cardMainText}>
-                190 lbs
+                {mostRecentWeight ? `${fromKg(mostRecentWeight.weightKg)} ${unit}` : "--"}
                 </Text>
                 <Text style={styles.cardSubtext}>
-                + 20 lbs this month
+                {liftChange !== null ? `${fromKg(liftChange)} ${unit}` : "--"} this month
                 </Text>
 
             </View>
