@@ -42,12 +42,15 @@ public class WorkoutSetService {
                 .orElseThrow(() -> new RuntimeException(
                         "WorkoutExercise not found for workoutId: " + workoutId + " and exerciseId: " + exerciseId));
 
+
+        LocalDateTime completedAt = LocalDateTime.now();
+        
         // Create new workout set entity
         WorkoutSet workoutSet = new WorkoutSet(
                 workoutExercise,
                 request.getReps(),
                 request.getWeight(),
-                null);
+                completedAt);
 
         // save to db
         WorkoutSet saved = workoutSetRepository.save(workoutSet);

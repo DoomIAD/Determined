@@ -3,7 +3,7 @@ import { dbPromise } from "../db/database";
 const API_URL = process.env.EXPO_PUBLIC_API_URL;
 import * as SQLite from "expo-sqlite";
 const db = SQLite.openDatabaseSync("fitness.db");
-import { createWorkoutApi, WorkoutPayload } from "./workout";
+import { addNewSetToWorkoutExercise, createWorkoutApi, WorkoutPayload } from "./workout";
 
 export async function downloadUserDataToLocalDb(userId: number) {
     if (!API_URL) {
@@ -318,6 +318,83 @@ export async function syncPendingWorkoutsToCloud() {
           
         } catch (mappingError) {
           console.error(`Error:`, mappingError);
+        }
+      }
+    }
+
+    // check for any pending workout sets that need to be synced
+    const pendingSets = await db.getAllAsync(`
+      SELECT ws.* 
+      FROM workout_sets ws
+      JOIN workouts w ON ws.workout_id = w.workout_id
+      WHERE ws.synced = 0 AND ws.is_deleted = 0 AND w.synced = 1;
+    ` as any).catch(() => []);
+
+    if (pendingSets && pendingSets.length > 0) {
+      for (const setItem of pendingSets as any[]) {
+        try {
+          const localWorkoutSetId = setItem.workout_set_id ?? setItem.id;
+          const workoutId = setItem.workout_id;
+          const exerciseId = setItem.exercise_id;
+          const reps = setItem.reps;
+          const weight = setItem.weight;
+          const completedAt = setItem.completed_at || new Date().toISOString();
+
+          // Push new set to backend server
+          const response = await addNewSetToWorkoutExercise({
+            workoutId: Number(workoutId),
+            exerciseId: Number(exerciseId),
+            reps: Number(reps),
+            weight: Number(weight),
+          });
+
+          const serverSetId = response?.workoutSetId ?? response?.id;
+
+          // make local db update to mark synced = 1 and update workout_set_id to the returned server ID
+          if (serverSetId && localWorkoutSetId !== undefined) {
+            await db.runAsync(
+              "UPDATE workout_sets SET workout_set_id = ?, synced = 1 WHERE workout_set_id = ?;",
+              [serverSetId, localWorkoutSetId]
+            );
+          }
+        } catch (setError) {
+          console.error(`Error syncing workout set:`, setError);
+        }
+      }
+    }
+
+    // check for any pending deletions in the workout_sets table
+    const pendingSetDeletions = await db.getAllAsync(`
+      SELECT ws.* 
+      FROM workout_sets ws
+      WHERE ws.synced = 0 AND ws.is_deleted = 1;
+    ` as any).catch(() => []);
+
+    if (pendingSetDeletions && pendingSetDeletions.length > 0) {
+      for (const setItem of pendingSetDeletions as any[]) {
+        try {
+          const workoutSetId = setItem.workout_set_id ?? setItem.id;
+
+          const deleteUrl = `${API_URL}/api/workout/DeleteWorkoutSet/${workoutSetId}`;
+
+          const response = await fetch(deleteUrl, { 
+            method: "DELETE",
+            headers: {
+              "accept": "*/*"
+            }
+          });
+
+          if (!response.ok && response.status !== 404) {
+            throw new Error(`Failed to delete set: ${response.status}`);
+          }
+
+          // remove locally
+          await db.runAsync(
+            "DELETE FROM workout_sets WHERE workout_set_id = ?;",
+            [workoutSetId]
+          );
+        } catch (setError) {
+          console.error(`Error syncing workout set deletion:`, setError);
         }
       }
     }
