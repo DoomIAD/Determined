@@ -7,6 +7,7 @@ import {
     Pressable,
     ScrollView,
     Text,
+    TouchableOpacity,
     View
 } from "react-native";
 
@@ -259,12 +260,6 @@ export default function HomeScreen() {
                   ? `${fromKg(currentWeight.weightKg - previousWeight.weightKg)} ${unit}`
                   : "--"} this week
               </Text>
-
-              {needsWeightLog && (
-                  <Text style={styles.cardSubtext}>
-                      Remember to log your weight today!
-                  </Text>
-              )}
           </View>
 
             <View style={styles.card}>
@@ -281,7 +276,18 @@ export default function HomeScreen() {
 
             </View>
           </View>
+          {needsWeightLog && (
+              <TouchableOpacity
+                  onPress={() => router.push("/history")}
+                  activeOpacity={0.7}
+              >
+                  <Text style={styles.cardSubtext2}>
+                      Log Today's Weight
+                  </Text>
+              </TouchableOpacity>
+          )}
         </View>
+        
 
         {/*-------------------------------------------------------------------------------*/}
 
@@ -299,12 +305,18 @@ export default function HomeScreen() {
                 {todaysExercises.length > 0 ? (
                   todaysExercises.map((exercise, index) => (
                     <View key={index}>
-                      <Text>{exercise.name}</Text>
-                      <Text>{exercise.sets_target} Sets</Text>
+                      <Text style={styles.cardText}>
+                        {exercise.name}
+                      </Text>
+                      <Text style={styles.cardText}>
+                        {exercise.sets_target} Sets
+                      </Text>
                     </View>
                   ))
                 ) : (
-                  <Text>No exercises found for this workout.</Text>
+                  <Text style={styles.cardText}>
+                    No exercises found for this workout.
+                  </Text>
                 )}
 
                 <Pressable
@@ -322,8 +334,8 @@ export default function HomeScreen() {
                   Rest Day
                 </Text>
 
-                <Text>
-                  No workout is scheduled for today. Enjoy your rest!
+                <Text style={styles.cardText}>
+                  No workouts scheduled today
                 </Text>
               </View>
             )}

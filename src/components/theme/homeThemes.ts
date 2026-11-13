@@ -112,6 +112,11 @@ export const createHomeStyles = (Colors: ThemeColors) =>
     fontSize: 15,
     marginBottom: Layout.spacingSm,
   },
+  cardSubtext2: {
+    color: Colors.primary,
+    fontSize: 17,
+    marginBottom: Layout.spacingSm,
+  },
 
   exerciseText: {
     color: Colors.secondaryText,
@@ -207,6 +212,12 @@ export const createHomeStyles = (Colors: ThemeColors) =>
   seeAllText: {
     color: Colors.primary,
     fontWeight: "600",
+    marginBottom: Layout.spacingMd,
+  },
+
+  cardText: {
+    color: Colors.primaryText,
+    fontSize: 14,
     marginBottom: Layout.spacingMd,
   },
 
