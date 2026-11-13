@@ -4,7 +4,6 @@ import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.Optional;
 
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import com.csc450.fitnessapp.model.PasswordResetToken;
@@ -17,7 +16,7 @@ public class PasswordResetService {
 
     private final UserRepository userRepository;
     private final PasswordResetTokenRepository tokenRepository;
-    private final PasswordEncoder passwordEncoder;
+    private final PasswordService passwordService;
     private final EmailService emailService;
 
     private final SecureRandom secureRandom = new SecureRandom();
@@ -25,12 +24,12 @@ public class PasswordResetService {
     public PasswordResetService(
             UserRepository userRepository,
             PasswordResetTokenRepository tokenRepository,
-            PasswordEncoder passwordEncoder,
+            PasswordService passwordService,
             EmailService emailService) {
 
         this.userRepository = userRepository;
         this.tokenRepository = tokenRepository;
-        this.passwordEncoder = passwordEncoder;
+        this.passwordService = passwordService;
         this.emailService = emailService;
     }
 
@@ -62,7 +61,7 @@ public class PasswordResetService {
 
         // Store hashed code
         token.setCodeHash(
-                passwordEncoder.encode(code)
+                passwordService.hashPassword(code)
         );
 
         // Code expires in 10 minutes
@@ -113,7 +112,7 @@ public class PasswordResetService {
         }
 
         // Verify code
-        if (!passwordEncoder.matches(
+        if (!passwordService.matches(
                 code,
                 token.getCodeHash())) {
 
@@ -135,7 +134,7 @@ public class PasswordResetService {
 
         // Hash and update password
         user.setPassword(
-                passwordEncoder.encode(newPassword)
+                passwordService.hashPassword(newPassword)
         );
 
         userRepository.save(user);
