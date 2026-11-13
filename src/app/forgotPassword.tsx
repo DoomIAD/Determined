@@ -6,6 +6,7 @@ import { useTheme } from "@/components/theme/GetTheme";
 import { useLoginStyles } from "@/components/theme/loginThemes";
 import { useState } from "react";
 
+import { forgotPassword } from "@/api/auth";
 import PrimaryButton from "../components/buttons/PrimaryButton";
 import FormInput from "../components/forms/FormInput";
 
@@ -17,22 +18,35 @@ export default function forgotPasswordScreen() {
     const [email, setEmail] = useState("");
     const [errorMessage, setErrorMessage] = useState("");
     const validEmail = /\S+@\S+\.\S+/.test(email);
+    const [loading, setLoading] = useState(false);
     
-    const handleReset = () => {
-        // Make sure the required fields contain something before continuing.
-        if (!email) {
-            setErrorMessage("Please complete all fields.");
-            return;
-        }
-        // Checks if email is formatted xxxx@xxxx.xxx
-        if (!validEmail) {
-            setErrorMessage("invalid email address");
-            return;
-        }
-        // Clear any previous error message after validation succeeds.
+    const handleReset = async () => {
+      if (!email) {
+        setErrorMessage("Please complete all fields.");
+        return;
+      }
+
+      if (!validEmail) {
+        setErrorMessage("Invalid email address.");
+        return;
+      }
+
+      try {
+        setLoading(true);
         setErrorMessage("");
 
-        router.push("/recoveryCode");
+        await forgotPassword(email.trim());
+
+        router.push({
+          pathname: "/recoveryCode",
+          params: { email: email.trim() }
+        });
+
+      } catch (error) {
+        setErrorMessage("Unable to send reset code. Please try again.");
+      } finally {
+        setLoading(false);
+      }
     };
 
   return (
@@ -57,9 +71,10 @@ export default function forgotPasswordScreen() {
         ) : null}
 
         <PrimaryButton
-          title="Send Code"
+          title={loading ? "Sending..." : "Send Code"}
           onPress={handleReset}
           style={styles.loginButton}
+          disabled={loading}
         />
       </View>
     </View>

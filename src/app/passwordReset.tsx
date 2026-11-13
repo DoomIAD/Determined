@@ -1,6 +1,7 @@
+import { resetPassword } from "@/api/auth";
 import { useTheme } from "@/components/theme/GetTheme";
 import { useLoginStyles } from "@/components/theme/loginThemes";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Text, View } from "react-native";
 import PrimaryButton from "../components/buttons/PrimaryButton";
@@ -15,21 +16,45 @@ export default function passwordResetScreen() {
     const [password, setPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
 
-    const handleReset = () => {
-        // Make sure the required fields contain something before continuing.
+    const { email, code } = useLocalSearchParams<{
+        email: string;
+        code: string;
+    }>();
+
+    const [loading, setLoading] = useState(false);
+
+    const handleReset = async () => {
         if (!password || !confirmPassword) {
             setErrorMessage("Please complete all fields.");
             return;
         }
-        // Make sure both password fields contain the same value.
+
         if (password !== confirmPassword) {
             setErrorMessage("Passwords do not match.");
             return;
         }
-        // Clear any previous error message after validation succeeds.
-        setErrorMessage("");
 
-        router.push("/login");
+        try {
+            setLoading(true);
+            setErrorMessage("");
+
+            await resetPassword(
+                email,
+                code,
+                password
+            );
+
+            router.replace("/login");
+
+        } catch (error) {
+            setErrorMessage(
+                error instanceof Error
+                    ? error.message
+                    : "Unable to reset password."
+            );
+        } finally {
+            setLoading(false);
+        }
     };
 
   return (
@@ -59,9 +84,10 @@ export default function passwordResetScreen() {
         ) : null}
 
         <PrimaryButton
-            title="Confirm"
+            title={loading ? "Resetting..." : "Confirm"}
             onPress={handleReset}
-            style={styles.loginButton}    
+            style={styles.loginButton}
+            disabled={loading}
         />
       </View>
     </View>
