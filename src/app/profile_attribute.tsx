@@ -49,7 +49,12 @@ export default function AttributeScreen() {
   // Pulls values from DB and places into above
   useEffect(() => {
     async function loadAttributes() {
-      const attributes = await getUserAttributes();
+    const userId = user?.userId || null;
+    if (!userId) {
+      console.error("User ID is not available.");
+      return;
+    }
+      const attributes = await getUserAttributes(userId);
 
       if (!attributes) {
         return;

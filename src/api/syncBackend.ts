@@ -6,6 +6,8 @@ const db = SQLite.openDatabaseSync("fitness.db");
 import { addNewSetToWorkoutExercise, createWorkoutApi, WorkoutPayload } from "./workout";
 import { logWeightApi } from "./weightEntry";
 import { createOrUpdateUserAttributes } from "./userAttributes";
+import { createScheduleOnline, deleteScheduleOnline } from "../api/schedule";
+
 
 export async function downloadUserDataToLocalDb(userId: number) {
     if (!API_BASE_URL) {
@@ -361,6 +363,74 @@ export async function syncPendingWorkoutsToCloud() {
       }
     }
 
+
+    // check schedules for any changes
+    const pendingSchedules = await db.getAllAsync(
+      "SELECT * FROM schedules WHERE synced = 0 AND is_deleted = 0;"
+    ).catch(() => []);
+
+    if (pendingSchedules && pendingSchedules.length > 0) {
+      for (const scheduleItem of pendingSchedules as any[]) {
+        const localScheduleId = scheduleItem.schedule_id ?? scheduleItem.id;
+
+        try {
+          const userId = scheduleItem.user_id ?? scheduleItem.userId;
+          if (!userId) {
+            console.error("No user id for schedule sync");
+            continue;
+          }
+
+          const schedulePayload = {
+            userId: Number(userId),
+            name: scheduleItem.name,
+            recurrenceType: scheduleItem.recurrence_type ?? scheduleItem.recurrenceType,
+            isActive: scheduleItem.is_active === 1 || scheduleItem.isActive === true,
+          };
+
+          // get new schedule id and update local db id
+          const serverResponse = await createScheduleOnline(schedulePayload);
+          const serverScheduleId = serverResponse?.scheduleId ?? serverResponse?.scheduleId;
+
+          // Update local db: mark synced = 1 and update local schedule_id to match the server ID
+          if (serverScheduleId && localScheduleId !== undefined) {
+            await db.runAsync(
+              "UPDATE schedules SET schedule_id = ?, synced = 1 WHERE schedule_id = ?;",
+              [serverScheduleId, localScheduleId]
+            );
+          }
+        } catch (scheduleError) {
+          console.error(`Error:`, scheduleError);
+        }
+      }
+    }
+
+    // check schedule table for deletion
+    const pendingScheduleDeletions = await db.getAllAsync(`
+      SELECT schedule_id 
+      FROM schedules
+      WHERE synced = 0 AND is_deleted = 1;
+    ` as any).catch(() => []);
+
+    if (pendingScheduleDeletions && pendingScheduleDeletions.length > 0) {
+      for (const scheduleItem of pendingScheduleDeletions as any[]) {
+        try {
+          const scheduleId = scheduleItem.schedule_id;
+
+          // delete schedule
+          await deleteScheduleOnline(scheduleId);
+
+          // remove locally
+          await db.runAsync(
+            "DELETE FROM schedules WHERE schedule_id = ?;",
+            [scheduleId]
+          );
+        } catch (scheduleDeleteError) {
+          console.error("Error syncing schedule deletion:", scheduleDeleteError);
+        }
+      }
+    }
+
+
     // sync weight entries
     const pendingWeights = await db.getAllAsync(
       "SELECT * FROM weight_entries WHERE synced = 0;"
@@ -447,4 +517,7 @@ export async function syncPendingWorkoutsToCloud() {
         }
       }
     }
+
+
+    
 }

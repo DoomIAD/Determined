@@ -8,16 +8,28 @@ export type UserAttributes = {
     neck_circumference: number | null;
     waist_circumference: number | null;
     goal_weight: number | null;
+    weight_kg: number | null;
 };
 
-export async function getUserAttributes(): Promise<UserAttributes | null> {
+// export async function getUserAttributes(): Promise<UserAttributes | null> {
+//     const db = await dbPromise;
+
+//     const attributes = await db.getFirstAsync<UserAttributes>(
+//         "SELECT * FROM user_attributes LIMIT 1"
+//     );
+
+//     return attributes ?? null;
+// }
+
+export async function getUserAttributes(userId: number): Promise<UserAttributes | null> {
     const db = await dbPromise;
 
-    const attributes = await db.getFirstAsync<UserAttributes>(
-        "SELECT * FROM user_attributes LIMIT 1"
+    const result = await db.getFirstAsync<UserAttributes>(
+        "SELECT * FROM user_attributes WHERE user_id = ? LIMIT 1",
+        [userId]
     );
 
-    return attributes ?? null;
+    return result ?? null;
 }
 
 // Saves the user ID from the cloud users table
@@ -71,14 +83,16 @@ export async function updateUserAttributes(
 
 // Updates goal weight
 export async function updateGoalWeight(
-    goalWeight: number
+    goalWeight: number,
+    synced: number = 0
 ): Promise<void> {
     const db = await dbPromise;
 
     await db.runAsync(
         `UPDATE user_attributes
-         SET goal_weight = ?`,
-        goalWeight
+         SET goal_weight = ?, synced = ?`,
+        goalWeight,
+        synced
     );
 }
 
