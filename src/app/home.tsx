@@ -117,7 +117,7 @@ export default function HomeScreen() {
 
       // Compute today's workout from the fresh data, not stale state
       const today = scheduleWorkouts.find(
-        (w) => daysFromToday(w.day_of_week, recurrence) === 0
+        (w) => w.day_of_week != null && daysFromToday(w.day_of_week, recurrence) === 0
       );
 
       if (!today) {
@@ -150,7 +150,7 @@ export default function HomeScreen() {
       oneMonthAgo.setDate(oneMonthAgo.getDate() - 30);
 
       const setsWithinMonth = exerciseSets.filter(
-        (s) => new Date(s.completed_at) >= oneMonthAgo
+        (s) => s.completed_at != null && new Date(s.completed_at) >= oneMonthAgo
       );
 
       const oldestSet = setsWithinMonth[0] ?? null;
@@ -158,7 +158,7 @@ export default function HomeScreen() {
 
       setMostRecentWeight(latestSet);   // <-- was never being set
       setLiftChange(
-        latestSet && oldestSet ? latestSet.weightKg - oldestSet.weightKg : null
+        latestSet?.weight != null && oldestSet?.weight != null ? latestSet.weight - oldestSet.weight : null
       );
     }
 
