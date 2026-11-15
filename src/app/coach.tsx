@@ -4,6 +4,7 @@ import { router } from "expo-router";
 
 import {
     Alert,
+    StyleSheet,
     Image,
     Pressable,
     ScrollView,
@@ -63,6 +64,10 @@ export default function CoachScreen() {
   // Navigate to the AI coaching section.
   const handleCoach = () => {
     router.push("/coach");
+  };
+
+  const handleLiveCoach = () => {
+    router.push("../liveCoach");
   };
 
   const handlePickVideo = async () => {
@@ -141,6 +146,25 @@ export default function CoachScreen() {
             <Text style={styles.title}>AI Coach</Text>
             <Text style={styles.greeting}>Move better. Train smarter.</Text>
           </View>
+        </View>
+
+        {/* Sprint 12: Live camera-based AI coaching entry point. */}
+        <View style={liveCoachStyles.section}>
+          <View style={liveCoachStyles.headingRow}>
+            <Text style={[liveCoachStyles.heading, { color: Colors.primaryText }]}>Live AI Coach</Text>
+            <Text style={liveCoachStyles.tag}>LIVE TRACKING</Text>
+          </View>
+          <Text style={[liveCoachStyles.description, { color: Colors.secondaryText }]}>
+            Track exercise repetitions, see your MediaPipe skeleton, and hear real-time AI coaching.
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Open Live AI Coach camera"
+            onPress={handleLiveCoach}
+            style={({ pressed }) => [liveCoachStyles.button, pressed && liveCoachStyles.buttonPressed]}
+          >
+            <Text style={liveCoachStyles.buttonText}>Open Live AI Coach</Text>
+          </Pressable>
         </View>
 
         {/* Quicks actions buttons */}
@@ -335,3 +359,38 @@ export default function CoachScreen() {
   );
 }
 
+
+// Isolated styles keep the team's existing coachThemes and navigation unchanged.
+const liveCoachStyles = StyleSheet.create({
+  section: {
+    backgroundColor: "#ede9ff",
+    borderRadius: 18,
+    padding: 18,
+    marginBottom: 18,
+  },
+  headingRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    flexWrap: "wrap",
+    gap: 8,
+    marginBottom: 8,
+  },
+  heading: { fontSize: 20, fontWeight: "800" },
+  tag: {
+    color: "#5545b8",
+    fontSize: 10,
+    fontWeight: "800",
+    letterSpacing: 0.8,
+  },
+  description: { fontSize: 14, lineHeight: 21, marginBottom: 14 },
+  button: {
+    backgroundColor: "#6c63ff",
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    borderRadius: 12,
+    alignItems: "center",
+  },
+  buttonPressed: { opacity: 0.8 },
+  buttonText: { color: "#ffffff", fontSize: 15, fontWeight: "800" },
+});
