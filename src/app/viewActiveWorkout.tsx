@@ -30,7 +30,6 @@ import {
 import * as Network from "expo-network";
 import { addNewSetToWorkoutExercise, deleteWorkoutApi } from "@/api/workout";
 import { insertWorkoutSetLocally } from "@/db/workoutSets";
-import { printWorkoutSets } from "@/api/syncBackend";
 
 interface WorkoutOptionsMenuProps {
   workoutId: number;
@@ -236,7 +235,6 @@ const activeExerciseId = targetExerciseId ?? selectedExerciseId;
     const savedRep = placeholderRep;
     const savedWeight = placeholderRepWeight;
     
-    await printWorkoutSets(workoutId);
     
     const newSetItem: WorkoutSetItem = {
       workout_set_id: finalWorkoutSetId ?? Date.now(),

@@ -5,8 +5,11 @@ import com.csc450.fitnessapp.model.User;
 import com.csc450.fitnessapp.model.UserAttribute;
 import com.csc450.fitnessapp.repository.UserAttributeRepository;
 import com.csc450.fitnessapp.repository.UserRepository; // Make sure to import your User repository
+
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class UserAttributeService {
@@ -17,36 +20,43 @@ public class UserAttributeService {
     @Autowired
     private UserRepository userRepository; 
 
-    public UserAttributeResponse saveOrUpdateAttributes(int userId, UserAttributeResponse dto) {
-        // find user by userId
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("User Not Found: " + userId));
+public UserAttributeResponse saveOrUpdateAttributes(int userId, UserAttributeResponse dto) {
+        // find the user by userId, throw exception if not found
+    User user = userRepository.findById(userId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User Not Found: " + userId));
 
-        // find existing UserAttribute or create a new one
-        UserAttribute attribute = userAttributeRepository.findById(userId)
-                .orElse(new UserAttribute());
+//    see if user attribute exists, if not create a new one
+    UserAttribute attribute = userAttributeRepository.findById(userId)
+            .orElseGet(() -> {
+                UserAttribute newAttr = new UserAttribute();
+                newAttr.setUserId(userId); 
+                return newAttr;
+            });
 
-        // set the user to the attribute and update the fields
-        attribute.setUser(user); 
-        attribute.setBirthdate(dto.getBirthdate());
-        attribute.setGender(dto.getGender());
-        attribute.setHeightCm(dto.getHeightCm());
-        attribute.setWeightKg(dto.getWeightKg());
-        attribute.setNeckCircumference(dto.getNeckCircumference());
-        attribute.setWaistCircumference(dto.getWaistCircumference());
-        attribute.setGoalWeight(dto.getGoalWeight());
+    // update the attribute fields with the values
+    attribute.setUser(user); 
+    attribute.setBirthdate(dto.getBirthdate());
+    attribute.setGender(dto.getGender());
+    attribute.setHeightCm(dto.getHeightCm());
+    attribute.setWeightKg(dto.getWeightKg());
+    attribute.setNeckCircumference(dto.getNeckCircumference());
+    attribute.setWaistCircumference(dto.getWaistCircumference());
+    attribute.setGoalWeight(dto.getGoalWeight());
 
-        UserAttribute saved = userAttributeRepository.save(attribute);
+    UserAttribute saved = userAttributeRepository.save(attribute);
 
-        return new UserAttributeResponse(
-                saved.getUserId(),
-                saved.getBirthdate(),
-                saved.getGender(),
-                saved.getHeightCm(),
-                saved.getWeightKg(),
-                saved.getNeckCircumference(),
-                saved.getWaistCircumference(),
-                saved.getGoalWeight()
-        );
-    }
+    // send back a response with the saved values
+    return new UserAttributeResponse(
+            saved.getUserId(),
+            saved.getBirthdate(),
+            saved.getGender(),
+            saved.getHeightCm(),
+            saved.getWeightKg(),
+            saved.getNeckCircumference(),
+            saved.getWaistCircumference(),
+            saved.getGoalWeight()
+    );
+}
+
+
 }

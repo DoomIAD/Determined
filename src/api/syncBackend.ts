@@ -5,6 +5,7 @@ import * as SQLite from "expo-sqlite";
 const db = SQLite.openDatabaseSync("fitness.db");
 import { addNewSetToWorkoutExercise, createWorkoutApi, WorkoutPayload } from "./workout";
 import { logWeightApi } from "./weightEntry";
+import { createOrUpdateUserAttributes } from "./userAttributes";
 
 export async function downloadUserDataToLocalDb(userId: number) {
     if (!API_BASE_URL) {
@@ -398,4 +399,52 @@ export async function syncPendingWorkoutsToCloud() {
   } catch (error) {
     console.error("Error", error);
   }
+// check for any pending user attributes that need to be synced
+  const pendingAttributes = await db.getAllAsync(
+      "SELECT * FROM user_attributes WHERE synced = 0;"
+    ).catch(() => []);
+
+    // if there are pending user attributes, loop through them and send to the server
+    if (pendingAttributes && pendingAttributes.length > 0) {
+      for (const attrItem of pendingAttributes as any[]) {
+        try {
+          const userId = attrItem.user_id ?? attrItem.userId;
+
+          if (!userId) {
+            console.error("Missing user id");
+            continue;
+          }
+          let rawBirthdate = attrItem.birthdate;
+          let formattedBirthdate = "";
+          if (rawBirthdate) {
+            formattedBirthdate = rawBirthdate.includes("T") 
+              ? rawBirthdate.split("T")[0] 
+              : rawBirthdate;
+          }
+
+          // Build the payload object so we can log it cleanly
+          const payload = {
+            userId: Number(userId),
+            birthdate: formattedBirthdate,
+            gender: attrItem.gender ?? null,
+            heightCm: attrItem.height_cm ?? attrItem.heightCm ?? 0,
+            weightKg: attrItem.weight_kg ?? attrItem.weightKg ?? 0,
+            neckCircumference: attrItem.neck_circumference ?? attrItem.neckCircumference ?? 0,
+            waistCircumference: attrItem.waist_circumference ?? attrItem.waist_circumference ?? 0,
+            goalWeight: attrItem.goal_weight ?? attrItem.goalWeight ?? 0,
+          };
+
+          // send the user attributes to the server
+          await createOrUpdateUserAttributes(payload);
+
+          // mark local user attributes as synced
+          await db.runAsync(
+            "UPDATE user_attributes SET synced = 1 WHERE user_id = ?;",
+            [userId]
+          );
+        } catch (error) {
+          console.error("Error:", error);
+        }
+      }
+    }
 }

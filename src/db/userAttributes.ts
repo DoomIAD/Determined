@@ -45,7 +45,8 @@ export async function updateUserAttributes(
     heightCm: number | null,
     weightKg: number | null,
     neckCircumference: number | null,
-    waistCircumference: number | null
+    waistCircumference: number | null,
+    synced: number = 1
 ): Promise<void> {
     const db = await dbPromise;
 
@@ -56,13 +57,15 @@ export async function updateUserAttributes(
              height_cm = ?,
              weight_kg = ?,
              neck_circumference = ?,
-             waist_circumference = ?`,
+             waist_circumference = ?,
+             synced = ?`,
         birthdate?.toISOString() ?? null,
         gender ?? null,
         heightCm ?? null,
         weightKg ?? null,
         neckCircumference ?? null,
-        waistCircumference ?? null
+        waistCircumference ?? null,
+        synced
     );
 }
 

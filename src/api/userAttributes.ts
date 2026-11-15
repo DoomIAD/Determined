@@ -12,6 +12,7 @@ export interface UserAttributePayload {
 }
 
 export async function createOrUpdateUserAttributes(payload: UserAttributePayload): Promise<any> {
+    console.log(JSON.stringify(payload, null, 2));
     const response = await fetch(`${API_URL}/api/users/CreateOrUpdateAttribute`, {
         method: "POST",
         headers: {
@@ -22,6 +23,8 @@ export async function createOrUpdateUserAttributes(payload: UserAttributePayload
     });
 
     if (!response.ok) {
+        const errorBody = await response.text();
+        console.error(`Failed to save user attributes: ${response.status}`);
         throw new Error(`Failed to save user attributes: ${response.status}`);
     }
 
