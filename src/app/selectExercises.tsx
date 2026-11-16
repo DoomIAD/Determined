@@ -5,29 +5,32 @@ import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import {
-    ActivityIndicator,
-    Animated,
-    FlatList,
-    Modal,
-    PanResponder,
-    Pressable,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View
+  ActivityIndicator,
+  Animated,
+  FlatList,
+  Modal,
+  PanResponder,
+  Pressable,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from "react-native";
 import { ExerciseResponse, getAllExercises } from "../api/exercise";
 
 import { useWorkoutStyles } from "@/components/theme/workoutThemes";
 import WorkoutDropdown, {
-    DropdownOption,
+  DropdownOption,
 } from "../components/forms/workoutDropdown";
 
 export default function SelectExercisesScreen() {
   const { colors: Colors } = useTheme();
   const styles = useWorkoutStyles();
   const router = useRouter();
-  const params = useLocalSearchParams<{ initialSelected?: string }>();
+  const params = useLocalSearchParams<{
+    selectedExercises?: string;
+    initialSelected?: string;
+  }>();
 
   // State for fetched exercises and UI loading status
   const [exercises, setExercises] = useState<ExerciseResponse[]>([]);
@@ -54,25 +57,35 @@ export default function SelectExercisesScreen() {
   const isLastPage =
     pageData.totalPages === 0 || page >= pageData.totalPages - 1;
 
+  // set exercise id on whichever thats not empty
+  const getExerciseId = (ex: any): number | null => {
+    const id = Number(ex?.exerciseId ?? ex?.id ?? ex?.exercise_id);
+    return Number.isFinite(id) && id > 0 ? id : null;
+  };
+
   //   function to toggle the selected state of an exercise
   const [selectedMap, setSelectedMap] = useState<
     Record<number, ExerciseResponse>
   >(() => {
-    if (params.initialSelected) {
-      try {
-        const parsed: ExerciseResponse[] = JSON.parse(params.initialSelected);
-        return parsed.reduce(
-          (acc, ex) => {
-            acc[ex.exerciseId] = ex;
-            return acc;
-          },
-          {} as Record<number, ExerciseResponse>,
-        );
-      } catch (e) {
-        console.error("Failed to parse initialSelected exercises", e);
+    // check params and set data
+    const rawData = params.selectedExercises ?? params.initialSelected;
+
+    if (!rawData) return {};
+
+    // parse and build map of exercises
+    try {
+      const parsed: any[] = JSON.parse(rawData);
+      const map: Record<number, ExerciseResponse> = {};
+      // loop through and get id
+      for (const ex of parsed) {
+        const id = getExerciseId(ex);
+        if (id !== null) map[id] = { ...ex, exerciseId: id };
       }
+      return map;
+    } catch (e) {
+      console.error("Failed to parse incoming selected exercises", e);
+      return {};
     }
-    return {};
   });
 
   //   function to toggle the expanded state of an exercise card
@@ -138,13 +151,14 @@ export default function SelectExercisesScreen() {
   const handleSelectExercises = (): ExerciseResponse[] => {
     const selectedList = Object.values(selectedMap);
 
-    // Navigate back using dismissTo to pass params directly to the existing instance
-    router.dismissTo({
-      pathname: "/workouts_create",
-      params: {
+    // go back
+    router.back();
+
+    setTimeout(() => {
+      router.setParams({
         selectedExercises: JSON.stringify(selectedList),
-      },
-    });
+      });
+    }, 50);
 
     return selectedList;
   };
@@ -446,7 +460,7 @@ export default function SelectExercisesScreen() {
               <View style={styles.dragHandle} />
             </View>
 
-                        <TouchableOpacity
+            <TouchableOpacity
               onPress={handleResetFilters}
               style={styles.resetBtnContainer}
             >
@@ -580,7 +594,6 @@ export default function SelectExercisesScreen() {
               }}
             />
 
-
             <View style={styles.modalButtonContainer}>
               <Pressable
                 style={styles.modalButton}
@@ -595,4 +608,3 @@ export default function SelectExercisesScreen() {
     </View>
   );
 }
-

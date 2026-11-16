@@ -23,7 +23,9 @@ public class WeightEntryService {
 
     @Transactional
     public WeightEntryResponse logWeight(WeightEntryRequest request) {
-        WeightEntry.WeightEntryId id = new WeightEntry.WeightEntryId(request.getEntryDate(), request.getUserId());
+        LocalDate today = LocalDate.now();
+
+        WeightEntry.WeightEntryId id = new WeightEntry.WeightEntryId(today, request.getUserId());
         WeightEntry weightEntry = new WeightEntry(id, request.getWeightKg());
 
         WeightEntry savedEntry = weightEntryRepository.save(weightEntry);

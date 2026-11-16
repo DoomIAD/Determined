@@ -29,22 +29,6 @@ public class User {
     @Column(name = "display_name", nullable = false, length = 120)
     private String displayName;
 
-    //User Height in cm
-    @Column(name = "height_cm", precision = 5, scale = 2)
-    private BigDecimal heightCm;
-
-    //User Weight
-    @Column(precision = 6, scale = 2)
-    private BigDecimal weight;
-
-    //Gender
-    @Column(length = 20)
-    private String gender;
-
-    //Target Weight
-    @Column(name = "goal_weight", precision =6, scale =2)
-    private BigDecimal goalWeight;
-
     //Timestamp
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
@@ -99,37 +83,6 @@ public class User {
 
     public void setDisplayName(String displayName) {
         this.displayName = displayName;
-    }
-    public BigDecimal getHeightCm() {
-        return heightCm;
-    }
-
-    public void setHeightCm(BigDecimal heightCm) {
-        this.heightCm = heightCm;
-    }
-
-    public BigDecimal getWeight() {
-        return weight;
-    }
-
-    public void setWeight(BigDecimal weight) {
-        this.weight = weight;
-    }
-
-    public String getGender() {
-        return gender;
-    }
-
-    public void setGender(String gender) {
-        this.gender = gender;
-    }
-
-    public BigDecimal getGoalWeight() {
-        return goalWeight;
-    }
-
-    public void setGoalWeight(BigDecimal goalWeight) {
-        this.goalWeight = goalWeight;
     }
 
     public LocalDateTime getCreatedAt() {

@@ -48,7 +48,7 @@ export type RegisterRequest = {
 };
 
 // Register a new user and return their account information.
-export async function register(data: RegisterRequest): Promise<UserResponse> {
+export async function register(data: RegisterRequest): Promise<LoginResponse> {
   if (!API_URL) {
     throw new Error("EXPO_PUBLIC_API_URL is not configured.");
   }
@@ -79,5 +79,5 @@ export async function register(data: RegisterRequest): Promise<UserResponse> {
       }
       throw new Error(message);
     }
-    return (await response.json()) as UserResponse;
+    return (await response.json()) as LoginResponse;
 }

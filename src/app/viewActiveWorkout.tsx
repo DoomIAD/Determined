@@ -1,4 +1,3 @@
-
 import { useTheme } from "@/components/theme/GetTheme";
 import { faCircleArrowLeft } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
@@ -6,26 +5,31 @@ import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import {
-    ActivityIndicator,
-    Alert,
-    FlatList,
-    GestureResponderEvent,
-    Modal,
-    Pressable,
-    Text,
-    TouchableOpacity,
-    useWindowDimensions,
-    View
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  GestureResponderEvent,
+  Modal,
+  Pressable,
+  Text,
+  TouchableOpacity,
+  useWindowDimensions,
+  View,
 } from "react-native";
 import FormInput from "../components/forms/FormInput";
 
 import { useDetailedWorkoutStyles } from "@/components/theme/detailedworkoutThemes";
 import {
-    deleteWorkout,
-    getExercisesForWorkout,
-    getLoggedSetsForWorkout,
-    getWorkoutById,
+  deleteWorkout,
+  getExercisesForWorkout,
+  getLoggedSetsForWorkout,
+  getWorkoutById,
+  offlineDeleteWorkout,
 } from "@/db/workouts_main";
+
+import * as Network from "expo-network";
+import { addNewSetToWorkoutExercise, deleteWorkoutApi } from "@/api/workout";
+import { insertWorkoutSetLocally } from "@/db/workoutSets";
 
 interface WorkoutOptionsMenuProps {
   workoutId: number;
@@ -62,7 +66,7 @@ interface WorkoutSetItem {
 
 export default function viewActiveWworkouts() {
   const { colors: Colors } = useTheme();
-  const styles=useDetailedWorkoutStyles()
+  const styles = useDetailedWorkoutStyles();
   // go back to previous page
   const handleBacktrack = () => {
     if (router.canGoBack()) {
@@ -73,7 +77,12 @@ export default function viewActiveWworkouts() {
   };
 
   // variable to store workout and exercisedata
-  const { workoutId } = useLocalSearchParams<{ workoutId: string }>();
+  const { workoutId: workoutIdParam } = useLocalSearchParams<{
+    workoutId: string;
+  }>();
+
+  // convert workoutIdParam to number if it exists, otherwise set to null
+  const workoutId = workoutIdParam ? Number(workoutIdParam) : null;
 
   const [workout, setWorkout] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -98,10 +107,7 @@ export default function viewActiveWworkouts() {
           getLoggedSetsForWorkout(numId),
         ]);
 
-        // console.log("Fetched Workout Data:", workoutData);
-        console.log("Fetched Connected Exercises:", exercisesData);
-        // console.log("Fetched Logged Sets:", setsData);
-        setMenuWorkoutId(Number(workoutId))
+        setMenuWorkoutId(Number(workoutId));
 
         setWorkout(workoutData);
         setExercises(exercisesData);
@@ -125,27 +131,121 @@ export default function viewActiveWworkouts() {
   const [isMenuVisible, setIsMenuVisible] = useState(false);
   const [menuTop, setMenuTop] = useState(0);
 
-
-
   //   track log rep modal visibility
-    const [repModalVisible, setRepModalVisible] = useState(false);
+  const [repModalVisible, setRepModalVisible] = useState(false);
   const [rep, setRep] = useState<number>(0);
+  const [repWeight, setRepWeight] = useState<number>(0);
 
   const [placeholderRep, setPlaceholderRep] = useState<number>(0);
-      // error msg function for log weight modal
+  const [placeholderRepWeight, setPlaceholderRepWeight] = useState<number>(0);
+
+  // error msg function for log weight modal
   const [repError, setRepError] = useState<string>("");
 
+  // state to track the selected exercise for logging
+  const [selectedExerciseId, setSelectedExerciseId] = useState<number | null>(null);
+
   // log weight with error handling
-  const handleConfirmRep = async () => {
-    if (placeholderRep <= 0) {
-      setRepError("Reps must be greater than 0.");
+const handleConfirmRep = async (targetExerciseId?: number) => {
+
+const activeExerciseId = targetExerciseId ?? selectedExerciseId;
+
+    if (placeholderRep <= 0 && placeholderRepWeight <= 0) {
+      setRepError("Reps and weight must be greater than 0.");
+      return;
+    } else if (workoutId === null) {
+      setRepError("Invalid workout ID.");
+      return;
+    } else if (activeExerciseId === null || activeExerciseId === undefined) {
+      setRepError("Invalid exercise ID.");
       return;
     }
-    else{
-        setRep(placeholderRep);
-        setRepModalVisible(false);
+    // update the rep and repWeight state with the placeholder values and reset the placeholders
+    setRep(placeholderRep);
+    setRepWeight(placeholderRepWeight);
+    setPlaceholderRep(0);
+    setPlaceholderRepWeight(0);
+
+    const networkState = await Network.getNetworkStateAsync();
+    const isOnline =
+      networkState.isConnected && networkState.isInternetReachable;
+
+    let finalWorkoutSetId: number | null = null;
+    try {
+      if (isOnline) {
+        // post data to backend db
+        const response = await addNewSetToWorkoutExercise({
+          workoutId: workoutId,
+          exerciseId: activeExerciseId,
+          reps: placeholderRep,
+          weight: placeholderRepWeight
+        });
+
+        finalWorkoutSetId = response.workoutSetId ?? response.id;
+        
+
+        if (!finalWorkoutSetId) {
+          console.error("Server did not return a valid workout set ID.");
+          throw new Error("Server did not return a valid workout set ID.");
+        }
+
+        // save local change as synced
+        await insertWorkoutSetLocally(
+          workoutId,
+          activeExerciseId,
+          placeholderRep,
+          placeholderRepWeight,
+          finalWorkoutSetId,
+          new Date().toISOString(),
+          1, // set to synced
+        );
+      } else {
+        // save local change as not synced
+        finalWorkoutSetId = Date.now();
+        await insertWorkoutSetLocally(
+          workoutId,
+          activeExerciseId,
+          placeholderRep,
+          placeholderRepWeight,
+          null, 
+          new Date().toISOString(),
+          0, // set to not sync
+        );
+
+      }
+    } catch (error) {
+      console.error("Failed to add set online", error);
+      // save local change as not synced
+      finalWorkoutSetId = Date.now();
+              await insertWorkoutSetLocally(
+          workoutId,
+          activeExerciseId,
+          placeholderRep,
+          placeholderRepWeight,
+          null, 
+          new Date().toISOString(),
+          0, // set to not sync
+        );
     }
-};
+
+    // Update the loggedSets state to include the new set
+    const savedRep = placeholderRep;
+    const savedWeight = placeholderRepWeight;
+    
+    
+    const newSetItem: WorkoutSetItem = {
+      workout_set_id: finalWorkoutSetId ?? Date.now(),
+      workout_id: workoutId,
+      exercise_id: activeExerciseId,
+      reps: savedRep,
+      weight: savedWeight,
+      completed_at: new Date().toISOString(),
+    };
+
+    setLoggedSets((prevSets) => [...prevSets, newSetItem]);
+
+    setRepModalVisible(false);
+  };
 
   const handleOpenMenu = (event: GestureResponderEvent) => {
     // Calculates menu position while staying on screen
@@ -159,11 +259,10 @@ export default function viewActiveWworkouts() {
 
   const handleEditPress = () => {
     handleCloseMenu();
-    // onEdit(workoutId);
+    handleEditWorkout();
   };
 
-
-    // Closes the workout options menu
+  // Closes the workout options menu
   const closeMenu = () => setMenuWorkoutId(null);
   const [menuWorkoutId, setMenuWorkoutId] = useState<number | null>(null);
 
@@ -172,10 +271,18 @@ export default function viewActiveWworkouts() {
     if (menuWorkoutId === null) return;
     const id = menuWorkoutId;
     closeMenu();
-    //router.push({ pathname: "/workouts_edit", params: { workoutId: id } });
-    console.log("Editing workout:", id);
-  };
+    console.log("is pressed");
 
+    router.push({
+      pathname: "/workouts_create", 
+      params: {
+        workoutId: String(id),
+        scheduleId: workout?.schedule_id ? String(workout.schedule_id) : "",
+        scheduleName: workout?.schedule_name ?? workout?.name ?? "Schedule",
+        recurrenceType: workout?.recurrence_type ? String(workout.recurrence_type) : "0",
+      },
+    });
+  };
 
   const handleDeleteWorkout = () => {
     if (menuWorkoutId === null) return;
@@ -189,9 +296,29 @@ export default function viewActiveWworkouts() {
           text: "Delete",
           style: "destructive",
           onPress: async () => {
-            // Deletes selected workout from the database
-            await deleteWorkout(id);
-            // go back to workouts
+            try {
+              const networkState = await Network.getNetworkStateAsync();
+              const isOnline =
+                networkState.isConnected && networkState.isInternetReachable;
+
+              if (isOnline) {
+                // delete from server first, then delete locally if successful
+                await deleteWorkoutApi(id);
+                await deleteWorkout(id);
+              } else {
+                console.log("[DeleteWorkout] Offline mode active.");
+
+                // delete locally and mark for sync later
+                await offlineDeleteWorkout(id);
+              }
+            } catch (error) {
+              console.error(
+                "[DeleteWorkout] ERROR CAUGHT: Failed to delete workout online",
+                error,
+              );
+
+              await offlineDeleteWorkout(id);
+            }
             router.replace("/workouts");
           },
         },
@@ -199,8 +326,6 @@ export default function viewActiveWworkouts() {
     }, 300);
   };
 
-
-    
   //   keep track of exercise item state
   const [expandedExerciseId, setExpandedExerciseId] = useState<number | null>(
     null,
@@ -212,6 +337,7 @@ export default function viewActiveWworkouts() {
 
   const handleLogExercise = (exerciseId: number) => {
     console.log(`Log set for exercise ID: ${exerciseId}`);
+    setSelectedExerciseId(exerciseId);
     setRepModalVisible(true);
     // Place your set logging or workout execution logic here
   };
@@ -268,7 +394,11 @@ export default function viewActiveWworkouts() {
           onPress={handleOpenMenu}
           hitSlop={10}
         >
-          <Ionicons name="ellipsis-vertical" color={Colors.secondaryText} size={23} />
+          <Ionicons
+            name="ellipsis-vertical"
+            color={Colors.secondaryText}
+            size={23}
+          />
         </Pressable>
 
         <Modal
@@ -303,46 +433,62 @@ export default function viewActiveWworkouts() {
       </View>
 
       {/* modal for logging reps */}
-              <Modal
-                animationType="slide"
-                transparent={true}
-                visible={repModalVisible}
-                onRequestClose={() => {
-                  Alert.alert("Modal has been closed.");
-                  setRepModalVisible(!repModalVisible);
+      <Modal
+        animationType="slide"
+        transparent={true}
+        visible={repModalVisible}
+        onRequestClose={() => {
+          Alert.alert("Modal has been closed.");
+          setRepModalVisible(!repModalVisible);
+        }}
+      >
+        <View style={styles.centeredView}>
+          <View style={styles.modalView}>
+            <Text style={styles.modalTitle}>Log Today's Weight</Text>
+
+            <View style={styles.inputContainer}>
+              <FormInput
+                label={`Enter rep`}
+                placeholder="Enter reps"
+                onChangeText={(text) => {
+                  const num = parseFloat(text);
+                  setPlaceholderRep(isNaN(num) ? 0 : num);
+                  if (repError) setRepError(""); // Clear error on typing
                 }}
+                keyboardType="numeric"
+              />
+              {repError ? (
+                <Text style={styles.errorText}>{repError}</Text>
+              ) : null}
+            </View>
+
+                        <View style={styles.inputContainer}>
+              <FormInput
+                label={`Enter weight`}
+                placeholder="Enter weight"
+                onChangeText={(text) => {
+                  const num = parseFloat(text);
+                  setPlaceholderRepWeight(isNaN(num) ? 0 : num);
+                  if (repError) setRepError(""); // Clear error on typing
+                }}
+                keyboardType="numeric"
+              />
+              {repError ? (
+                <Text style={styles.errorText}>{repError}</Text>
+              ) : null}
+            </View>
+
+            <View style={styles.modalButtonContainer}>
+              <Pressable
+                style={[styles.modalButton]}
+                onPress={() => handleConfirmRep()}
               >
-                <View style={styles.centeredView}>
-                  <View style={styles.modalView}>
-                    <Text style={styles.modalTitle}>Log Today's Weight</Text>
-      
-                    <View style={styles.inputContainer}>
-                      <FormInput
-                        label={`Enter rep`}
-                        placeholder="Enter reps"
-                        onChangeText={(text) => {
-                          const num = parseFloat(text);
-                          setPlaceholderRep(isNaN(num) ? 0 : num);
-                          if (repError) setRepError(""); // Clear error on typing
-                        }}
-                        keyboardType="numeric"
-                      />
-                      {repError ? (
-                        <Text style={styles.errorText}>{repError}</Text>
-                      ) : null}
-                    </View>
-      
-                    <View style={styles.modalButtonContainer}>
-                      <Pressable
-                        style={[styles.modalButton]}
-                        onPress={handleConfirmRep}
-                      >
-                        <Text style={styles.textStyle}>Confirm</Text>
-                      </Pressable>
-                    </View>
-                  </View>
-                </View>
-              </Modal>
+                <Text style={styles.textStyle}>Confirm</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
 
       {/* name and desc */}
       <View style={styles.detailsContainer}>
@@ -361,7 +507,7 @@ export default function viewActiveWworkouts() {
         </View>
 
         <Text style={styles.workoutDescription}>
-          {"Description: " + workout.description }
+          {"Description: " + workout.description}
         </Text>
       </View>
 
@@ -466,4 +612,3 @@ export default function viewActiveWworkouts() {
     </View>
   );
 }
-

@@ -42,28 +42,31 @@ public class ScheduleService {
     }
 
     // Update an existing schedule
-    public ScheduleResponse updateSchedule(int scheduleId, int userId, Schedule updatedDetails) {
-        Schedule existingSchedule = getScheduleByIdAndUserId(scheduleId, userId);
-        if (existingSchedule == null) {
-            throw new RuntimeException("Schedule not found or unauthorized for user ID: " + userId);
-        }
+    public ScheduleResponse updateSchedule(int scheduleId, Schedule updatedDetails) {
+        Schedule existingSchedule = scheduleRepository.findById(scheduleId)
+                .orElseThrow(() -> new RuntimeException("Schedule not found with id: " + scheduleId));
 
-        // Update fields (adjust fields to match your Schedule entity setters)
-        existingSchedule.setName(updatedDetails.getName());
-        existingSchedule.setRecurrenceType(updatedDetails.getRecurrenceType());
-        existingSchedule.setIsActive(updatedDetails.getIsActive());
+        // Update allowed fields only if they are provided in the updatedDetails except
+        // for userId and scheduleId which should not be updated
+        if (updatedDetails.getName() != null) {
+            existingSchedule.setName(updatedDetails.getName());
+        }
+        if (updatedDetails.getRecurrenceType() != null) {
+            existingSchedule.setRecurrenceType(updatedDetails.getRecurrenceType());
+        }
+        if (updatedDetails.getIsActive() != null) {
+            existingSchedule.setIsActive(updatedDetails.getIsActive());
+        }
 
         Schedule savedSchedule = scheduleRepository.save(existingSchedule);
         return new ScheduleResponse(savedSchedule);
     }
 
     // Delete a schedule
-    public void deleteSchedule(int scheduleId, int userId) {
-        Schedule schedule = getScheduleByIdAndUserId(scheduleId, userId);
-        if (schedule != null) {
-            scheduleRepository.delete(schedule);
-        } else {
-            throw new RuntimeException("Schedule not found or unauthorized for user ID: " + userId);
-        }
+    public void deleteSchedule(int scheduleId) {
+        Schedule schedule = scheduleRepository.findById(scheduleId)
+                .orElseThrow(() -> new RuntimeException("Schedule not found with id: " + scheduleId));
+
+        scheduleRepository.delete(schedule);
     }
 }

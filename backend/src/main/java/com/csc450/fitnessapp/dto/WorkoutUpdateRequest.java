@@ -1,32 +1,37 @@
 package com.csc450.fitnessapp.dto;
+import java.time.LocalTime;
+import java.util.List;
 
 public class WorkoutUpdateRequest {
 
-    private String workoutName;
+    private String name; 
+    private String description;
+    private Integer scheduleId;
+    private Integer dayOfWeek;
+    private LocalTime startTime;
+    private Integer iconId;
+    private List<Integer> exerciseIds;
 
-    private String workoutDescription;
+// Getters and Setters
+    public String getName() { return name; }
+    public void setName(String name) { this.name = name; }
 
-    public WorkoutUpdateRequest() {
-    }
+    public String getDescription() { return description; }
+    public void setDescription(String description) { this.description = description; }
 
-    public WorkoutUpdateRequest(String workoutName, String workoutDescription) {
-        this.workoutName = workoutName;
-        this.workoutDescription = workoutDescription;
-    }
+    public Integer getScheduleId() { return scheduleId; }
+    public void setScheduleId(Integer scheduleId) { this.scheduleId = scheduleId; }
 
-    public String getWorkoutName() {
-        return workoutName;
-    }
+    public Integer getDayOfWeek() { return dayOfWeek; }
+    public void setDayOfWeek(Integer dayOfWeek) { this.dayOfWeek = dayOfWeek; }
 
-    public void setWorkoutName(String workoutName) {
-        this.workoutName = workoutName;
-    }
+    public LocalTime getStartTime() { return startTime; }
+    public void setStartTime(LocalTime startTime) { this.startTime = startTime; }
 
-    public String getWorkoutDescription() {
-        return workoutDescription;
-    }
+    public Integer getIconId() { return iconId; }
+    public void setIconId(Integer iconId) { this.iconId = iconId; }
 
-    public void setWorkoutDescription(String workoutDescription) {
-        this.workoutDescription = workoutDescription;
-    }
+    public List<Integer> getExerciseIds() { return exerciseIds; }
+    public void setExerciseIds(List<Integer> exerciseIds) { this.exerciseIds = exerciseIds; }
+
 }

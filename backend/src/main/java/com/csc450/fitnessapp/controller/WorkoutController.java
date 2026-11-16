@@ -1,5 +1,6 @@
 package com.csc450.fitnessapp.controller;
 
+import com.csc450.fitnessapp.dto.ScheduleResponse;
 import com.csc450.fitnessapp.dto.WorkoutExerciseRequest;
 import com.csc450.fitnessapp.dto.WorkoutExerciseResponse;
 import com.csc450.fitnessapp.dto.WorkoutExerciseUpdateRequest;
@@ -9,7 +10,10 @@ import com.csc450.fitnessapp.dto.WorkoutSetRequest;
 import com.csc450.fitnessapp.dto.WorkoutSetResponse;
 import com.csc450.fitnessapp.dto.WorkoutSetUpdateRequest;
 import com.csc450.fitnessapp.dto.WorkoutUpdateRequest;
+import com.csc450.fitnessapp.dto.WorkoutWithExercisesRequest;
+import com.csc450.fitnessapp.model.Schedule;
 import com.csc450.fitnessapp.model.Workout;
+import com.csc450.fitnessapp.service.ScheduleService;
 import com.csc450.fitnessapp.service.WorkoutExerciseService;
 import com.csc450.fitnessapp.service.WorkoutSetService;
 
@@ -32,13 +36,15 @@ public class WorkoutController {
     // private final ScheduledExecutorService workoutExerciseService;
     private final WorkoutExerciseService workoutExerciseService;
     private final WorkoutSetService workoutSetService;
+    private final ScheduleService scheduleService;
 
     // Inject both services via constructor
     public WorkoutController(WorkoutService workoutService, WorkoutExerciseService workoutExerciseService,
-            WorkoutSetService workoutSetService) {
+            WorkoutSetService workoutSetService, ScheduleService scheduleService) {
         this.workoutService = workoutService;
         this.workoutExerciseService = workoutExerciseService;
         this.workoutSetService = workoutSetService;
+        this.scheduleService = scheduleService;
     }
 
     // Return all workouts
@@ -92,6 +98,15 @@ public class WorkoutController {
         return ResponseEntity.status(HttpStatus.CREATED).body(createdWorkout);
     }
 
+    // Create a new workout with exercises on top
+    @PostMapping("/AddNewWorkoutWithExercises")
+    public ResponseEntity<WorkoutResponse> createWorkoutWithExercises(
+            @RequestBody WorkoutWithExercisesRequest request) {
+
+        WorkoutResponse response = workoutService.createWorkoutWithExercises(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
     // Create a new record in workout exercise
     @PostMapping("/AddNewExerciseToWorkout")
     public ResponseEntity<WorkoutExerciseResponse> addExerciseToWorkout(
@@ -109,6 +124,14 @@ public class WorkoutController {
                 request.getExerciseId(),
                 request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    // create a new schedule
+    @PostMapping("/CreateSchedule")
+    public ResponseEntity<ScheduleResponse> createSchedule(@RequestBody Schedule schedule) {
+        schedule.setScheduleId(null);
+        ScheduleResponse response = scheduleService.createSchedule(schedule);
+        return ResponseEntity.ok(response);
     }
 
     // Edit existing workout
@@ -159,6 +182,17 @@ public class WorkoutController {
         return ResponseEntity.ok(response);
     }
 
+    // Edit a schedule
+    @PutMapping("/EditSchedule")
+    public ResponseEntity<ScheduleResponse> editSchedule(
+            @RequestBody Schedule updatedDetails) {
+
+        int scheduleId = updatedDetails.getScheduleId();
+
+        ScheduleResponse response = scheduleService.updateSchedule(scheduleId, updatedDetails);
+        return ResponseEntity.ok(response);
+    }
+
     // Delete a workout
     @DeleteMapping("/DeleteWorkout/workouts/{workoutId}")
     public ResponseEntity<Void> deleteWorkout(@PathVariable int workoutId) {
@@ -180,6 +214,14 @@ public class WorkoutController {
     public ResponseEntity<Void> deleteWorkoutSet(@PathVariable Integer workoutSetId) {
         workoutSetService.deleteWorkoutSet(workoutSetId);
         return ResponseEntity.noContent().build();
+    }
+
+    // Delete a schedule
+    @DeleteMapping("/DeleteSchedule/{scheduleId}")
+    public ResponseEntity<Void> deleteSchedule(
+            @PathVariable int scheduleId) {
+        scheduleService.deleteSchedule(scheduleId);
+        return ResponseEntity.ok().build();
     }
 
 }
