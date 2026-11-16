@@ -367,7 +367,7 @@ export default function WorkoutsScreen() {
             <TextInput
               style={styles.modalInput}
               placeholder="Title"
-              placeholderTextColor={Colors.textSecondary}
+              placeholderTextColor={Colors.secondaryText}
               value={newTitle}
               onChangeText={setNewTitle}
               maxLength={50}

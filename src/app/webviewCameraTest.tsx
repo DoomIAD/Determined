@@ -248,7 +248,7 @@ export default function WebviewCameraTest() {
       );
 
       setStatus(
-        `Tracking active — ${updatedSession.analysis.framesAnalyzed} frames analyzed`
+        `Tracking active â€” ${updatedSession.analysis.framesAnalyzed} frames analyzed`
       );
     } catch (error) {
       if (mountedRef.current) {
@@ -351,10 +351,7 @@ export default function WebviewCameraTest() {
       try {
         const completed =
           await endWorkoutSession(sessionId);
-          console.log(
-            "FITFITNESS SQUAT TIMELINE:",
-            JSON.stringify(completed.analysis.timeline, null, 2)
-          );
+
 
         if (mountedRef.current) {
           setSession(completed);

@@ -1,5 +1,5 @@
 import { useTheme } from "@/components/theme/GetTheme";
-import DateTimePicker from "@react-native-community/datetimepicker";
+import DateTimePicker, { type DateTimePickerEvent } from "@react-native-community/datetimepicker";
 import { useMemo, useState } from "react";
 import {
     Modal,
@@ -26,7 +26,7 @@ export default function DatePicker({
     // uses parent to store states
     const pickerDate = value ?? new Date();
 
-    const handleDateChange = (event, selectedDate) => {
+    const handleDateChange = (event: DateTimePickerEvent, selectedDate?: Date) => {
         if (selectedDate) {
             onDateChange(selectedDate);
         }
@@ -132,4 +132,3 @@ const createStyles = (Colors: any) =>
       color: Colors.primaryText, 
     },
   });
-
