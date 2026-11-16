@@ -1,8 +1,9 @@
-// The import basics
+﻿// The import basics
 import { useTheme } from "@/components/theme/GetTheme";
 import { useProfileStyles } from "@/components/theme/profileThemes";
 import { getSettings, updateSettingsBasic } from "@/db/settings";
-import { Button, Icon } from "@rneui/themed"; // New button lets Icons be used
+import { Button } from "@rneui/themed";
+import Ionicons from "@expo/vector-icons/Ionicons"; // New button lets Icons be used
 import { router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import { useEffect, useState } from "react";
@@ -210,20 +211,16 @@ export default function ProfileScreen() {
               </View>
 
               <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <Icon
+                <Ionicons
                   name="chevron-forward-outline"
-                  type="ionicon"
+                  
                   color={Colors.primaryText}
                   size={20}
                 />
               </View>
             </View>
           }
-          icon={{
-            name: "person-outline",
-            type: "ionicon",
-            color: Colors.primaryText,
-          }}
+          icon={<Ionicons name="person-outline" size={20} color={Colors.primaryText} />}
           iconPosition="left"
           iconContainerStyle={styles.buttonIconContainer}
           titleStyle={styles.buttonTitleStyle}
@@ -251,20 +248,16 @@ export default function ProfileScreen() {
               </View>
 
               <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <Icon
+                <Ionicons
                   name="chevron-forward-outline"
-                  type="ionicon"
+                  
                   color={Colors.primaryText}
                   size={20}
                 />
               </View>
             </View>
           }
-          icon={{
-            name: "settings-outline",
-            type: "ionicon",
-            color: Colors.primaryText,
-          }}
+          icon={<Ionicons name="settings-outline" size={20} color={Colors.primaryText} />}
           iconPosition="left"
           iconContainerStyle={styles.buttonIconContainer}
           titleStyle={styles.buttonTitleStyle}
@@ -293,20 +286,16 @@ export default function ProfileScreen() {
                 <Text style={styles.buttonKey}>
                   {unit === "metric" ? "Metric" : "Imperial"}
                 </Text>
-                <Icon
+                <Ionicons
                   name="chevron-forward-outline"
-                  type="ionicon"
+                  
                   color={Colors.primaryText}
                   size={20}
                 />
               </View>
             </View>
           }
-          icon={{
-            name: "swap-horizontal-outline",
-            type: "ionicon",
-            color: Colors.primaryText,
-          }}
+          icon={<Ionicons name="swap-horizontal-outline" size={20} color={Colors.primaryText} />}
           iconPosition="left"
           iconContainerStyle={styles.buttonIconContainer}
           titleStyle={styles.buttonTitleStyle}
@@ -338,20 +327,16 @@ export default function ProfileScreen() {
                       ? "Dark"
                       : "Light"}
                 </Text>
-                <Icon
+                <Ionicons
                   name="chevron-forward-outline"
-                  type="ionicon"
+                  
                   color={Colors.primaryText}
                   size={20}
                 />
               </View>
             </View>
           }
-          icon={{
-            name: "contrast-outline",
-            type: "ionicon",
-            color: Colors.primaryText,
-          }}
+          icon={<Ionicons name="contrast-outline" size={20} color={Colors.primaryText} />}
           iconPosition="left"
           iconContainerStyle={styles.buttonIconContainer}
           titleStyle={styles.buttonTitleStyle}
@@ -384,20 +369,16 @@ export default function ProfileScreen() {
                       ? "Off - all"
                       : "On - some"}
                 </Text>
-                <Icon
+                <Ionicons
                   name="chevron-forward-outline"
-                  type="ionicon"
+                  
                   color={Colors.primaryText}
                   size={20}
                 />
               </View>
             </View>
           }
-          icon={{
-            name: "notifications-outline",
-            type: "ionicon",
-            color: Colors.primaryText,
-          }}
+          icon={<Ionicons name="notifications-outline" size={20} color={Colors.primaryText} />}
           iconPosition="left"
           iconContainerStyle={styles.buttonIconContainer}
           titleStyle={styles.buttonTitleStyle}
@@ -426,20 +407,16 @@ export default function ProfileScreen() {
 
               <View style={{ flexDirection: "row", alignItems: "center" }}>
                 <Text style={styles.buttonKey}>{watch ? "On" : "Off"}</Text>
-                <Icon
+                <Ionicons
                   name="chevron-forward-outline"
-                  type="ionicon"
+                  
                   color={Colors.primaryText}
                   size={20}
                 />
               </View>
             </View>
           }
-          icon={{
-            name: "footsteps-outline",
-            type: "ionicon",
-            color: Colors.primaryText,
-          }}
+          icon={<Ionicons name="footsteps-outline" size={20} color={Colors.primaryText} />}
           iconPosition="left"
           iconContainerStyle={styles.buttonIconContainer}
           titleStyle={styles.buttonTitleStyle}
@@ -463,20 +440,16 @@ export default function ProfileScreen() {
 
               <View style={{ flexDirection: "row", alignItems: "center" }}>
                 <Text style={styles.buttonKey}>{cloud ? "On" : "Off"}</Text>
-                <Icon
+                <Ionicons
                   name="chevron-forward-outline"
-                  type="ionicon"
+                  
                   color={Colors.primaryText}
                   size={20}
                 />
               </View>
             </View>
           }
-          icon={{
-            name: "cloud-outline",
-            type: "ionicon",
-            color: Colors.primaryText,
-          }}
+          icon={<Ionicons name="cloud-outline" size={20} color={Colors.primaryText} />}
           iconPosition="left"
           iconContainerStyle={styles.buttonIconContainer}
           titleStyle={styles.buttonTitleStyle}
@@ -501,20 +474,16 @@ export default function ProfileScreen() {
               </View>
 
               <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <Icon
+                <Ionicons
                   name="chevron-forward-outline"
-                  type="ionicon"
+                  
                   color={Colors.primaryText}
                   size={20}
                 />
               </View>
             </View>
           }
-          icon={{
-            name: "trash-outline",
-            type: "ionicon",
-            color: Colors.primaryText,
-          }}
+          icon={<Ionicons name="trash-outline" size={20} color={Colors.primaryText} />}
           iconPosition="left"
           iconContainerStyle={styles.buttonIconContainer}
           titleStyle={styles.buttonTitleStyle}
@@ -540,20 +509,16 @@ export default function ProfileScreen() {
             </View>
 
             <View style={{ flexDirection: "row", alignItems: "center" }}>
-              <Icon
+              <Ionicons
                 name="chevron-forward-outline"
-                type="ionicon"
+                
                 color={Colors.primaryText}
                 size={20}
               />
             </View>
           </View>
         }
-        icon={{
-          name: "log-out-outline",
-          type: "ionicon",
-          color: Colors.primaryText,
-        }}
+        icon={<Ionicons name="log-out-outline" size={20} color={Colors.primaryText} />}
         iconPosition="left"
         iconContainerStyle={styles.buttonIconContainer}
         titleStyle={styles.buttonTitleStyle}
@@ -674,3 +639,4 @@ export default function ProfileScreen() {
     </View>
   );
 }
+
