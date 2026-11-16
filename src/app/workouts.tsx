@@ -272,8 +272,18 @@ export default function WorkoutsScreen() {
     if (menuWorkoutId === null) return;
     const id = menuWorkoutId;
     closeMenu();
-    //router.push({ pathname: "/workouts_edit", params: { workoutId: id } });
-    console.log("Editing workout:", id);
+
+    const targetWorkout = workouts.find((w) => w.workout_id === id);
+
+    router.push({
+      pathname: "/workouts_create",
+      params: {
+        workoutId: String(id),
+        scheduleId: String(scheduleID ?? targetWorkout?.schedule_id ?? ""),
+        scheduleName: scheduleName ?? "Schedule",
+        recurrenceType: String(scheduleRecurrenceType ?? 0),
+      },
+    });
   };
 
   // Handles the deletion of a workout with confirmation alert
@@ -295,7 +305,6 @@ export default function WorkoutsScreen() {
                 networkState.isConnected && networkState.isInternetReachable;
 
               if (isOnline) {
-
                 // delete from server first, then delete locally if successful
                 await deleteWorkoutApi(id);
                 await deleteWorkout(id);

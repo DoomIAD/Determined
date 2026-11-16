@@ -107,9 +107,6 @@ export default function viewActiveWworkouts() {
           getLoggedSetsForWorkout(numId),
         ]);
 
-        // console.log("Fetched Workout Data:", workoutData);
-        console.log("Fetched Connected Exercises:", exercisesData);
-        // console.log("Fetched Logged Sets:", setsData);
         setMenuWorkoutId(Number(workoutId));
 
         setWorkout(workoutData);
@@ -262,7 +259,7 @@ const activeExerciseId = targetExerciseId ?? selectedExerciseId;
 
   const handleEditPress = () => {
     handleCloseMenu();
-    // onEdit(workoutId);
+    handleEditWorkout();
   };
 
   // Closes the workout options menu
@@ -274,8 +271,17 @@ const activeExerciseId = targetExerciseId ?? selectedExerciseId;
     if (menuWorkoutId === null) return;
     const id = menuWorkoutId;
     closeMenu();
-    //router.push({ pathname: "/workouts_edit", params: { workoutId: id } });
-    console.log("Editing workout:", id);
+    console.log("is pressed");
+
+    router.push({
+      pathname: "/workouts_create", 
+      params: {
+        workoutId: String(id),
+        scheduleId: workout?.schedule_id ? String(workout.schedule_id) : "",
+        scheduleName: workout?.schedule_name ?? workout?.name ?? "Schedule",
+        recurrenceType: workout?.recurrence_type ? String(workout.recurrence_type) : "0",
+      },
+    });
   };
 
   const handleDeleteWorkout = () => {
