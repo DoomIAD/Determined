@@ -64,8 +64,9 @@ export async function initializeDatabase() {
             height_cm REAL,
             neck_circumference REAL,
             waist_circumference REAL,
-            goal_weight REAL
+            goal_weight REAL,
 
+            synced INTEGER DEFAULT 1
         );
 
         CREATE TABLE IF NOT EXISTS settings (
@@ -84,6 +85,9 @@ export async function initializeDatabase() {
             name TEXT NOT NULL,
             recurrence_type INTEGER,
             is_active BOOLEAN DEFAULT 1,
+
+            synced INTEGER DEFAULT 1,
+            is_deleted BOOLEAN DEFAULT 0,
 
             FOREIGN KEY (user_id)
                 REFERENCES user_attributes(user_id)
@@ -122,10 +126,13 @@ export async function initializeDatabase() {
             created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
             updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
+            synced INTEGER DEFAULT 1,
+            is_deleted BOOLEAN DEFAULT 0,
+
             FOREIGN KEY (user_id)
                 REFERENCES user_attributes(user_id)
                 ON DELETE CASCADE
-                ON UPDATE CASCADE
+                ON UPDATE CASCADE,
 
             FOREIGN KEY (schedule_id)
                 REFERENCES schedules(schedule_id)
@@ -138,6 +145,9 @@ export async function initializeDatabase() {
             sort_order INTEGER,
             sets_target INTEGER,
             reps_target INTEGER,
+
+            synced INTEGER DEFAULT 1,
+            is_deleted BOOLEAN DEFAULT 0,
 
             PRIMARY KEY (workout_id, exercise_id),
 
@@ -158,6 +168,8 @@ export async function initializeDatabase() {
             weight REAL,
             completed_at TEXT,
 
+            synced INTEGER DEFAULT 1,
+
             FOREIGN KEY (workout_id, exercise_id)
                 REFERENCES workout_exercises(workout_id, exercise_id)
                 ON DELETE CASCADE
@@ -168,6 +180,8 @@ export async function initializeDatabase() {
             user_id INTEGER NOT NULL,
 
             weight_kg REAL NOT NULL,
+
+            synced INTEGER DEFAULT 1,
 
             PRIMARY KEY (user_id, entry_date),
             
