@@ -153,7 +153,7 @@ export default function AttributeScreen() {
         );
       }
     } catch (error) {
-      console.error("Failed to update online", error);
+      console.log("Failed to update online", error);
       // save local change as not synced
         await updateUserAttributes(
           birthdate,

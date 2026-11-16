@@ -26,10 +26,10 @@ public UserAttributeResponse saveOrUpdateAttributes(int userId, UserAttributeRes
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User Not Found: " + userId));
 
 //    see if user attribute exists, if not create a new one
-    UserAttribute attribute = userAttributeRepository.findById(userId)
+    UserAttribute attribute = userAttributeRepository.findByUser_UserId(userId)
             .orElseGet(() -> {
                 UserAttribute newAttr = new UserAttribute();
-                newAttr.setUserId(userId); 
+                newAttr.setUser(user); 
                 return newAttr;
             });
 

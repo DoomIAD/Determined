@@ -24,7 +24,7 @@ export async function createOrUpdateUserAttributes(payload: UserAttributePayload
 
     if (!response.ok) {
         const errorBody = await response.text();
-        console.error(`Failed to save user attributes: ${response.status}`);
+        console.error(`Failed to save user attributes online: ${response.status}`);
         throw new Error(`Failed to save user attributes: ${response.status}`);
     }
 

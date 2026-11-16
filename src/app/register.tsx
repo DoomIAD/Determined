@@ -34,12 +34,12 @@ export default function RegisterScreen() {
   // Store each field entered by the user.
   // These values are local only for now.
   // Later, this information will be sent to the Spring Boot backend.
-  const [firstName, setFirstName] = useState("john");
-  const [lastName, setLastName] = useState("doe");
-  const [email, setEmail] = useState("john.doe@example.com");
-  const [username, setUsername] = useState("johndoe");
-  const [password, setPassword] = useState("password123");
-  const [confirmPassword, setConfirmPassword] = useState("password123");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
 
   // Temporary validation message displayed when something
   // prevents the user from continuing.
