@@ -15,6 +15,8 @@ import {
 } from "react-native";
 import { clearLocalUserData } from "../api/syncBackend";
 import ModalDropdown from "../components/forms/ModalDropdown2"; // uses a modified dropdown
+import { initializeDatabase, resetDatabase } from "../db/schema";
+import * as SecureStore from 'expo-secure-store';
 // --------------------------------------------------------------------------
 
 // Descriptors for all of the buttons that change to match selection
@@ -167,7 +169,8 @@ export default function ProfileScreen() {
 const handleLogOut = async () => { 
     try {
         // wipe local db
-        await clearLocalUserData();
+        await resetDatabase();
+        await initializeDatabase();
         // remove session token
         await SecureStore.deleteItemAsync("fitness_session_token");
         // go back to login

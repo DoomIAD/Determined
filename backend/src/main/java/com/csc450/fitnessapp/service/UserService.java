@@ -55,22 +55,23 @@ public class UserService {
         this.workoutSetService = workoutSetService;
         this.weightEntryService = weightEntryService;
     }
-    //return all the users in database.
+
+    // return all the users in database.
     public List<User> getAllUsers() {
         return userRepository.findAll();
     }
 
-    //Find a User by ID
+    // Find a User by ID
     public Optional<User> getUserById(int id) {
         return userRepository.findById(id);
     }
 
-    //Find user by email
+    // Find user by email
     public Optional<User> getUserByEmail(String email) {
         return userRepository.findByEmail(email);
     }
 
-    //Create a new user account
+    // Create a new user account
     public User createUser(User user) {
         if (userRepository.existsByEmail(user.getEmail())) {
             throw new IllegalArgumentException("Email already exists!");
@@ -79,7 +80,7 @@ public class UserService {
         return userRepository.save(user);
     }
 
-    //method to verify email and password
+    // method to verify email and password
     // Verify a user's email and password.
     public Optional<User> authenticate(String email, String password) {
         if (email == null || password == null) {
@@ -89,10 +90,8 @@ public class UserService {
         return userRepository.findByEmail(email)
                 .filter(user -> passwordService.matches(
                         password,
-                        user.getPassword()
-                ));
+                        user.getPassword()));
     }
-
 
     // Register a new user with a securely hashed password.
     public User registerUser(RegisterRequest request) {
@@ -141,21 +140,6 @@ public class UserService {
         return userRepository.save(newUser);
     }
 
-    // recieve user attributes
-    public UserAttributeResponse getUserAttributes(Integer userId) {
-        UserAttribute attr = userAttributeRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("Attributes not found for user: " + userId));
-
-        return new UserAttributeResponse(
-                attr.getUserId(),
-                attr.getBirthdate(),
-                attr.getGender(),
-                attr.getHeightCm(),
-                attr.getNeckCircumference(),
-                attr.getWaistCircumference(),
-                attr.getGoalWeight());
-    }
-
     // get all users info
     public UserFullSyncResponse getFullSyncDataForUser(int userId) {
         // get user attributes
@@ -173,14 +157,11 @@ public class UserService {
         // get user weight entries
         List<WeightEntryResponse> weightEntries = weightEntryService.getAllWeightEntry(userId);
 
-        // get all user schedules and map them
-        Map<Integer, ScheduleResponse> scheduleMap = scheduleRepository.findByUserId(userId)
+        // get all user schedules and map them to a list
+        List<ScheduleResponse> schedules = scheduleRepository.findByUserId(userId)
                 .stream()
                 .map(ScheduleResponse::new)
-                .collect(Collectors.toMap(
-                        ScheduleResponse::getScheduleId,
-                        Function.identity(),
-                        (existing, replacement) -> existing));
+                .collect(Collectors.toList());
 
         // get users workouts
         List<Workout> userWorkouts = workoutRepository.findByUserId(userId);
@@ -190,10 +171,6 @@ public class UserService {
             int workoutId = workout.getWorkoutId();
 
             WorkoutResponse workoutResponse = new WorkoutResponse(workout);
-
-            ScheduleResponse scheduleResponse = workout.getScheduleId() != null
-                    ? scheduleMap.get(workout.getScheduleId())
-                    : null;
 
             List<WorkoutExerciseResponse> exerciseResponses = workoutExerciseService.getExercisesByWorkoutId(workoutId);
 
@@ -207,9 +184,10 @@ public class UserService {
                         return new UserFullSyncResponse.ExerciseWithSetsDto(exerciseRes, setResponses);
                     }).collect(Collectors.toList());
 
-            return new UserFullSyncResponse.WorkoutWithDetailsDto(workoutResponse, scheduleResponse, exerciseDtoList);
+            return new UserFullSyncResponse.WorkoutWithDetailsDto(workoutResponse, exerciseDtoList);
         }).collect(Collectors.toList());
 
-        return new UserFullSyncResponse(userId, userAttributes, weightEntries, workoutDtos);
+        return new UserFullSyncResponse(userId, userAttributes, weightEntries, workoutDtos, schedules);
     }
+
 }

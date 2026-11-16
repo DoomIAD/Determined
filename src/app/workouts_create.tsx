@@ -25,6 +25,9 @@ import { createWorkout } from "../db/workouts_create";
 
 import { useWorkoutStyles } from "@/components/theme/workoutThemes";
 import { ExerciseResponse } from "../api/exercise";
+import * as Network from "expo-network";
+import { createWorkoutApi } from "@/api/workout";
+import { useUser } from "@/context/UserContext";
 
 /*
   CREATE TABLE IF NOT EXISTS schedules (
@@ -142,6 +145,8 @@ function formatTimeForDisplay(date: Date): string {
 // --------------------------------------------------------------------------
 // CreateWorkoutScreen lets the user add a workout to a schedule.
 export default function CreateWorkoutScreen() {
+  const { user } = useUser(); 
+  const userId = user?.userId;
   const { colors: Colors } = useTheme();
   const styles = useWorkoutStyles();
   // Navigation bar functions
@@ -181,7 +186,9 @@ export default function CreateWorkoutScreen() {
     recurrenceType: string;
     selectedExercises?: string;
   }>();
-  const scheduleID = params.scheduleId ? Number(params.scheduleId) : null;
+  const [scheduleId, setScheduleId] = useState<number | null>(() => {
+    return params.scheduleId ? Number(params.scheduleId) : null;
+  });
   const scheduleName = params.scheduleName ?? null;
   const isSequential = params.recurrenceType === "1";
 
@@ -195,12 +202,15 @@ export default function CreateWorkoutScreen() {
   const [openDropdown, setOpenDropdown] = useState<"day" | "icon" | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
+
+  
   const canSave =
+    userId !== undefined &&
     title.trim() !== "" &&
     dayOfWeek !== null &&
     startTime !== null &&
     iconId !== null &&
-    scheduleID !== null &&
+    scheduleId !== null &&
     !isSaving;
 
   //-------------------------------------------------------------
@@ -219,30 +229,70 @@ export default function CreateWorkoutScreen() {
 
   const handleSaveWorkout = async () => {
     if (
+      !userId ||
       !canSave ||
       dayOfWeek === null ||
       startTime === null ||
       iconId === null ||
-      scheduleID === null
+      scheduleId === null
     ) {
       return;
     }
 
     setIsSaving(true);
-    try {
-      await createWorkout({
-        scheduleID,
-        name: title.trim(),
-        description: description.trim() || null,
-        dayOfWeek,
-        startTime: formatTimeForDB(startTime),
-        iconId,
-      });
 
+    // var to check online status
+    const networkState = await Network.getNetworkStateAsync();
+    const isOnline = networkState.isConnected && networkState.isInternetReachable;
+
+    // data to pass
+    const workoutData = {
+      userId: userId!,
+      scheduleId: scheduleId,
+      name: title.trim(),
+      description: description.trim() || undefined,
+      dayOfWeek,
+      startTime: formatTimeForDB(startTime),
+      iconId,
+      exerciseIds: exercises.map((ex) => ex.exerciseId),
+    };
+
+    // object format for local db
+    const localWorkoutData = {
+      ...workoutData,
+      description: description.trim() || null,
+    };
+
+    try {
+      if (isOnline) {
+        // post data to backend db
+        const serverCreatedWorkout = await createWorkoutApi(workoutData);
+
+        // save local change as synced
+        await createWorkout({ 
+          ...localWorkoutData, 
+          workoutId: serverCreatedWorkout.workoutId, 
+          synced: 1 
+        });
+        console.log("saved online");
+
+      } else {
+        // save local change as not synced
+        await createWorkout({ ...localWorkoutData, synced: 0 });
+        console.log("saved locally");
+
+      }
+      setIsSaving(false);
       router.push("/workouts");
     } catch (error) {
-      console.error("Failed to create workout:", error);
+
+      console.error("Failed to create workout online", error);
+      // save local change as not synced
+      await createWorkout({ ...localWorkoutData, synced: 0 })
+      console.log("failed to create workout online");
+      
       setIsSaving(false);
+      router.push("/workouts");
     }
   };
 
@@ -264,6 +314,12 @@ export default function CreateWorkoutScreen() {
       console.error("Failed to parse selected exercises", error);
     }
   }, [params.selectedExercises]);
+
+  useEffect(() => {
+    if (params.scheduleId) {
+      setScheduleId(Number(params.scheduleId));
+    }
+  }, [params.scheduleId]);
 
   const handleDeleteExercise = (id: number) => {
     setExercises((prev) => prev.filter((item) => item.exerciseId !== id));

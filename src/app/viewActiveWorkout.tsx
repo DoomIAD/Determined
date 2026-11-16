@@ -1,4 +1,3 @@
-
 import { useTheme } from "@/components/theme/GetTheme";
 import { faCircleArrowLeft } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
@@ -6,26 +5,30 @@ import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import {
-    ActivityIndicator,
-    Alert,
-    FlatList,
-    GestureResponderEvent,
-    Modal,
-    Pressable,
-    Text,
-    TouchableOpacity,
-    useWindowDimensions,
-    View
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  GestureResponderEvent,
+  Modal,
+  Pressable,
+  Text,
+  TouchableOpacity,
+  useWindowDimensions,
+  View,
 } from "react-native";
 import FormInput from "../components/forms/FormInput";
 
 import { useDetailedWorkoutStyles } from "@/components/theme/detailedworkoutThemes";
 import {
-    deleteWorkout,
-    getExercisesForWorkout,
-    getLoggedSetsForWorkout,
-    getWorkoutById,
+  deleteWorkout,
+  getExercisesForWorkout,
+  getLoggedSetsForWorkout,
+  getWorkoutById,
+  offlineDeleteWorkout
 } from "@/db/workouts_main";
+
+import * as Network from "expo-network";
+import { deleteWorkoutApi } from "@/api/workout";
 
 interface WorkoutOptionsMenuProps {
   workoutId: number;
@@ -62,7 +65,7 @@ interface WorkoutSetItem {
 
 export default function viewActiveWworkouts() {
   const { colors: Colors } = useTheme();
-  const styles=useDetailedWorkoutStyles()
+  const styles = useDetailedWorkoutStyles();
   // go back to previous page
   const handleBacktrack = () => {
     if (router.canGoBack()) {
@@ -101,7 +104,7 @@ export default function viewActiveWworkouts() {
         // console.log("Fetched Workout Data:", workoutData);
         console.log("Fetched Connected Exercises:", exercisesData);
         // console.log("Fetched Logged Sets:", setsData);
-        setMenuWorkoutId(Number(workoutId))
+        setMenuWorkoutId(Number(workoutId));
 
         setWorkout(workoutData);
         setExercises(exercisesData);
@@ -125,14 +128,12 @@ export default function viewActiveWworkouts() {
   const [isMenuVisible, setIsMenuVisible] = useState(false);
   const [menuTop, setMenuTop] = useState(0);
 
-
-
   //   track log rep modal visibility
-    const [repModalVisible, setRepModalVisible] = useState(false);
+  const [repModalVisible, setRepModalVisible] = useState(false);
   const [rep, setRep] = useState<number>(0);
 
   const [placeholderRep, setPlaceholderRep] = useState<number>(0);
-      // error msg function for log weight modal
+  // error msg function for log weight modal
   const [repError, setRepError] = useState<string>("");
 
   // log weight with error handling
@@ -140,12 +141,11 @@ export default function viewActiveWworkouts() {
     if (placeholderRep <= 0) {
       setRepError("Reps must be greater than 0.");
       return;
+    } else {
+      setRep(placeholderRep);
+      setRepModalVisible(false);
     }
-    else{
-        setRep(placeholderRep);
-        setRepModalVisible(false);
-    }
-};
+  };
 
   const handleOpenMenu = (event: GestureResponderEvent) => {
     // Calculates menu position while staying on screen
@@ -162,8 +162,7 @@ export default function viewActiveWworkouts() {
     // onEdit(workoutId);
   };
 
-
-    // Closes the workout options menu
+  // Closes the workout options menu
   const closeMenu = () => setMenuWorkoutId(null);
   const [menuWorkoutId, setMenuWorkoutId] = useState<number | null>(null);
 
@@ -175,7 +174,6 @@ export default function viewActiveWworkouts() {
     //router.push({ pathname: "/workouts_edit", params: { workoutId: id } });
     console.log("Editing workout:", id);
   };
-
 
   const handleDeleteWorkout = () => {
     if (menuWorkoutId === null) return;
@@ -189,18 +187,40 @@ export default function viewActiveWworkouts() {
           text: "Delete",
           style: "destructive",
           onPress: async () => {
-            // Deletes selected workout from the database
-            await deleteWorkout(id);
-            // go back to workouts
+            try {
+              const networkState = await Network.getNetworkStateAsync();
+              const isOnline =
+                networkState.isConnected && networkState.isInternetReachable;
+
+              if (isOnline) {
+                // delete from server first, then delete locally if successful
+                await deleteWorkoutApi(id);
+                await deleteWorkout(id);
+
+                
+              } else {
+                console.log("[DeleteWorkout] Offline mode active.");
+
+                // delete locally and mark for sync later
+                await offlineDeleteWorkout(id);
+              }
+            } catch (error) {
+              console.error(
+                "[DeleteWorkout] ERROR CAUGHT: Failed to delete workout online",
+                error,
+              );
+
+              await offlineDeleteWorkout(id);
+              
+            }
             router.replace("/workouts");
+
           },
         },
       ]);
     }, 300);
   };
 
-
-    
   //   keep track of exercise item state
   const [expandedExerciseId, setExpandedExerciseId] = useState<number | null>(
     null,
@@ -268,7 +288,11 @@ export default function viewActiveWworkouts() {
           onPress={handleOpenMenu}
           hitSlop={10}
         >
-          <Ionicons name="ellipsis-vertical" color={Colors.secondaryText} size={23} />
+          <Ionicons
+            name="ellipsis-vertical"
+            color={Colors.secondaryText}
+            size={23}
+          />
         </Pressable>
 
         <Modal
@@ -303,46 +327,46 @@ export default function viewActiveWworkouts() {
       </View>
 
       {/* modal for logging reps */}
-              <Modal
-                animationType="slide"
-                transparent={true}
-                visible={repModalVisible}
-                onRequestClose={() => {
-                  Alert.alert("Modal has been closed.");
-                  setRepModalVisible(!repModalVisible);
+      <Modal
+        animationType="slide"
+        transparent={true}
+        visible={repModalVisible}
+        onRequestClose={() => {
+          Alert.alert("Modal has been closed.");
+          setRepModalVisible(!repModalVisible);
+        }}
+      >
+        <View style={styles.centeredView}>
+          <View style={styles.modalView}>
+            <Text style={styles.modalTitle}>Log Today's Weight</Text>
+
+            <View style={styles.inputContainer}>
+              <FormInput
+                label={`Enter rep`}
+                placeholder="Enter reps"
+                onChangeText={(text) => {
+                  const num = parseFloat(text);
+                  setPlaceholderRep(isNaN(num) ? 0 : num);
+                  if (repError) setRepError(""); // Clear error on typing
                 }}
+                keyboardType="numeric"
+              />
+              {repError ? (
+                <Text style={styles.errorText}>{repError}</Text>
+              ) : null}
+            </View>
+
+            <View style={styles.modalButtonContainer}>
+              <Pressable
+                style={[styles.modalButton]}
+                onPress={handleConfirmRep}
               >
-                <View style={styles.centeredView}>
-                  <View style={styles.modalView}>
-                    <Text style={styles.modalTitle}>Log Today's Weight</Text>
-      
-                    <View style={styles.inputContainer}>
-                      <FormInput
-                        label={`Enter rep`}
-                        placeholder="Enter reps"
-                        onChangeText={(text) => {
-                          const num = parseFloat(text);
-                          setPlaceholderRep(isNaN(num) ? 0 : num);
-                          if (repError) setRepError(""); // Clear error on typing
-                        }}
-                        keyboardType="numeric"
-                      />
-                      {repError ? (
-                        <Text style={styles.errorText}>{repError}</Text>
-                      ) : null}
-                    </View>
-      
-                    <View style={styles.modalButtonContainer}>
-                      <Pressable
-                        style={[styles.modalButton]}
-                        onPress={handleConfirmRep}
-                      >
-                        <Text style={styles.textStyle}>Confirm</Text>
-                      </Pressable>
-                    </View>
-                  </View>
-                </View>
-              </Modal>
+                <Text style={styles.textStyle}>Confirm</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
 
       {/* name and desc */}
       <View style={styles.detailsContainer}>
@@ -361,7 +385,7 @@ export default function viewActiveWworkouts() {
         </View>
 
         <Text style={styles.workoutDescription}>
-          {"Description: " + workout.description }
+          {"Description: " + workout.description}
         </Text>
       </View>
 
@@ -466,4 +490,3 @@ export default function viewActiveWworkouts() {
     </View>
   );
 }
-
