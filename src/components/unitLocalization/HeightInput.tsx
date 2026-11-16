@@ -1,15 +1,22 @@
-import { getUnits } from '@/db/settings';
+﻿import { getUnits } from '@/db/settings';
 import { useEffect, useRef, useState } from 'react';
+import type { Dispatch, SetStateAction } from 'react';
 import { StyleSheet, View } from 'react-native';
 import FormInput from '../forms/FormInput';
 
-export default function HeightInput({ height, setHeight, unit }) {
+type HeightInputProps = {
+    height: string;
+    setHeight: Dispatch<SetStateAction<string>>;
+    unit?: string;
+};
+
+export default function HeightInput({ height, setHeight, unit }: HeightInputProps) {
     const [units, setUnits] = useState(unit ?? 'imperial');
     const [feet, setFeet] = useState('');
     const [inches, setInches] = useState('');
     const [meters, setMeters] = useState('');
 
-    const lastSent = useRef(null);
+    const lastSent = useRef<string | null>(null);
 
     // Pulls unit type from DB (only if not passed in)
     useEffect(() => {
@@ -54,7 +61,7 @@ export default function HeightInput({ height, setHeight, unit }) {
 
 
     // Updates the height in cm based on the values entered in the input fields
-    function updateHeight(next = {}) {
+    function updateHeight(next: { feet?: string; inches?: string; meters?: string } = {}) {
         const f = next.feet ?? feet;
         const i = next.inches ?? inches;
         const m = next.meters ?? meters;

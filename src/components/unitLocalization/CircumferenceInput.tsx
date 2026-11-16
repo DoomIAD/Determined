@@ -1,14 +1,20 @@
-import { getUnits } from '@/db/settings';
+﻿import { getUnits } from '@/db/settings';
 import { useEffect, useRef, useState } from 'react';
+import type { Dispatch, SetStateAction } from 'react';
 import { StyleSheet, View } from 'react-native';
 import FormInput from '../forms/FormInput';
 
-export default function CircumferanceInput({ circumferance, setCircumference }) {
+type CircumferenceInputProps = {
+    circumferance: string;
+    setCircumference: Dispatch<SetStateAction<string>>;
+};
+
+export default function CircumferanceInput({ circumferance, setCircumference }: CircumferenceInputProps) {
     const [units, setUnits] = useState('imperial');
     const [inches, setInches] = useState('');
     const [cm, setCm] = useState('');
 
-    const lastSent = useRef(null);
+    const lastSent = useRef<string | null>(null);
 
     // Pulls unit type from DB
     useEffect(() => {
@@ -44,7 +50,7 @@ export default function CircumferanceInput({ circumferance, setCircumference }) 
 
 
     // Updates the circumference into cm based on unit type
-    function updateCircumference(next = {}) {
+    function updateCircumference(next: { inches?: string; cm?: string } = {}) {
         const i = next.inches ?? inches;
         const m = next.cm ?? cm;
         let newCircumferance;
