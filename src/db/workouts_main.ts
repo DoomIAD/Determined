@@ -294,3 +294,43 @@ export async function updateWorkout({
 
   return workoutId;
 }
+
+export interface Exercise {
+    exercise_id: number;
+    name: string;
+    force: string | null;
+    level: string | null;
+    mechanic: string | null;
+    equipment: string | null;
+    category: string | null;
+    met_value: number | null;
+    primary_muscles: string | null;
+    secondary_muscles: string | null;
+    instructions: string | null;
+    images: string | null;
+}
+
+export async function getExerciseById(exerciseId: number): Promise<Exercise | null> {
+    const db = await dbPromise;
+
+    const result = await db.getFirstAsync<Exercise>(
+        `SELECT
+            exercise_id,
+            name,
+            force,
+            level,
+            mechanic,
+            equipment,
+            category,
+            met_value,
+            primary_muscles,
+            secondary_muscles,
+            instructions,
+            images
+         FROM exercises
+         WHERE exercise_id = ?`,
+        [exerciseId]
+    );
+
+    return result ?? null;
+}

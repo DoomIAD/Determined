@@ -52,6 +52,7 @@ import { useUser } from "../context/UserContext";
 import * as Network from "expo-network";
 import { logWeightApi } from "@/api/weightEntry";
 import { createOrUpdateUserAttributes } from "@/api/userAttributes";
+import { getExerciseById, type Exercise } from "@/db/workouts_main";
 
 // --------------------------------------------------------------------------
 
@@ -97,7 +98,7 @@ export default function HistoryScreen() {
   const [exerciseProgression, setExerciseProgression] = useState<
     ExerciseProgression[]
   >([]);
-  const [selectedExercise, setSelectedExercise] = useState<PastExercise | null>(
+  const [selectedExercise, setSelectedExercise] = useState<Exercise | null>(
     null,
   );
   const [exerciseSets, setExerciseSets] = useState<WorkoutSet[]>([]);
@@ -152,7 +153,6 @@ export default function HistoryScreen() {
       // Load the number of distinct active days during the last seven days.
       setDaysActiveInWeek(await getActiveDaysLast7());
     }
-
     loadHistory();
   }, []);
   //--------------------------------------------------------------------
@@ -243,7 +243,9 @@ export default function HistoryScreen() {
   // Past excercises modal handler
   const handlePastExercise = async (exercise: PastExercise) => {
     try {
-      setSelectedExercise(exercise);
+      const currentExercise = await getExerciseById(exercise.id);
+      setSelectedExercise(currentExercise);
+
       const [sets, progression] = await Promise.all([
         getExerciseSets(exercise.id),
         getExerciseProgression(exercise.id),
@@ -265,12 +267,12 @@ export default function HistoryScreen() {
 
     const goalKg = toKg(newGoalWeight);
     const userId = user?.userId || null;
-    
+
     if (!userId) {
       console.error("User ID is not available.");
       return;
     }
-const attributes = await getUserAttributes(userId ?? 0);
+    const attributes = await getUserAttributes(userId ?? 0);
     const networkState = await Network.getNetworkStateAsync();
     const isOnline =
       networkState.isConnected && networkState.isInternetReachable;
@@ -279,8 +281,8 @@ const attributes = await getUserAttributes(userId ?? 0);
       if (isOnline) {
         // format the birthdate to ensure it's in the correct format for the backend
         let rawBirthdate = attributes?.birthdate ?? "";
-        let formattedBirthdate = rawBirthdate.includes("T") 
-          ? rawBirthdate.split("T")[0] 
+        let formattedBirthdate = rawBirthdate.includes("T")
+          ? rawBirthdate.split("T")[0]
           : rawBirthdate;
 
         // post data to backend db
@@ -305,11 +307,10 @@ const attributes = await getUserAttributes(userId ?? 0);
       // save local change as not synced
       await updateGoalWeight(goalKg, 0); // set to not synced
     }
-          // Update local state so the new goal appears immediately
-      setWeightGoal(goalKg);
-      setGoalWeightError("");
-      setGoalWeightModalVisible(false);
-
+    // Update local state so the new goal appears immediately
+    setWeightGoal(goalKg);
+    setGoalWeightError("");
+    setGoalWeightModalVisible(false);
   };
 
   // Close the exercise-history modal
@@ -443,6 +444,37 @@ const attributes = await getUserAttributes(userId ?? 0);
   const progressionYAxis = getYAxisBounds(
     progressionData.map((item) => item.value),
   );
+  // helper func to parse json array
+const formatArrayField = (fieldValue?: string | null): string => {
+  if (!fieldValue) return "";
+  let result = "";
+  
+  try {
+    const parsed = JSON.parse(fieldValue);
+    if (Array.isArray(parsed)) {
+      result = parsed.filter(Boolean).join(", ");
+    } else {
+      result = fieldValue;
+    }
+  } catch (e) {
+    result = fieldValue.replace(/[\[\]"]/g, "").trim();
+  }
+
+  return result.charAt(0).toUpperCase() + result.slice(1);
+};
+
+const getFirstExerciseImage = (imagesField: string | null | undefined): string | null => {
+  if (!imagesField) return null;
+  try {
+    const parsed = JSON.parse(imagesField);
+    if (Array.isArray(parsed) && parsed.length > 0) {
+      return `https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/${parsed[0]}`;
+    }
+  } catch (e) {
+    console.error("Failed to parse exercise images:", e);
+  }
+  return null;
+};
   //===================================================================================
   return (
     <View style={styles.screen}>
@@ -464,32 +496,44 @@ const attributes = await getUserAttributes(userId ?? 0);
             <View style={styles.modalView}>
               <Image
                 source={{
-                  uri: "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Alternate_Incline_Dumbbell_Curl/0.jpg",
+                  uri: getFirstExerciseImage(selectedExercise?.images) || "", 
                 }}
                 style={styles.exerciseImg}
                 resizeMode="contain"
               />
               <View style={styles.modalExerciseContainer}>
-                <Text style={styles.modalTitleText}>Incline Dumbell Curl</Text>
+                <Text style={styles.modalTitleText}>
+                  {selectedExercise?.name}
+                </Text>
+                <Text style={styles.modalExerciseText}>
+                  <Text style={styles.boldText}>Level:</Text>{" "}
+                  {formatArrayField(selectedExercise?.level)}
+                </Text>
+                                <Text style={styles.modalExerciseText}>
+                  <Text style={styles.boldText}>Force:</Text>{" "}
+                  {formatArrayField(selectedExercise?.force)}
+                </Text>
+                                <Text style={styles.modalExerciseText}>
+                  <Text style={styles.boldText}>Category:</Text>{" "}
+                  {formatArrayField(selectedExercise?.category)}
+                </Text>
+                <Text style={styles.modalExerciseText}>
+                  <Text style={styles.boldText}>Equupment Needed:</Text>{" "}
+                  {formatArrayField(selectedExercise?.equipment)}
+                </Text>
                 <Text style={styles.modalExerciseText}>
                   <Text style={styles.boldText}>Primary Muscle Group:</Text>{" "}
-                  Lorem ipsum dolor sit, amet consectetur adipisicing elit.
-                  Earum, tempora!
+                  {formatArrayField(selectedExercise?.primary_muscles)}
                 </Text>
-                <Text style={styles.modalExerciseText}>
-                  <Text style={styles.boldText}>Secondary Muscle Group:</Text>{" "}
-                  Lorem ipsum dolor sit amet consectetur adipisicing elit. Sed
-                  aspernatur temporibus magni quia iure facere?
-                </Text>
+                {formatArrayField(selectedExercise?.secondary_muscles) ? (
+                  <Text style={styles.modalExerciseText}>
+                    <Text style={styles.boldText}>Secondary Muscle Group:</Text>{" "}
+                    {formatArrayField(selectedExercise?.secondary_muscles)}
+                  </Text>
+                ) : null}
                 <Text style={styles.modalExerciseDescription}>
-                  <Text style={styles.boldText}>Instructions:</Text> Lorem,
-                  ipsum dolor sit amet consectetur adipisicing elit. Neque
-                  incidunt tempora facilis veritatis illo doloribus, soluta
-                  dolore ratione enim nihil, a adipisci maxime nesciunt veniam
-                  rem alias. Molestiae libero, sunt non assumenda, nostrum
-                  possimus explicabo rem velit, in maxime mollitia harum quidem?
-                  Suscipit, animi quibusdam? Consectetur numquam quos
-                  necessitatibus culpa.
+                  <Text style={styles.boldText}>Instructions:</Text>
+                  {formatArrayField(selectedExercise?.instructions)}
                 </Text>
               </View>
 
