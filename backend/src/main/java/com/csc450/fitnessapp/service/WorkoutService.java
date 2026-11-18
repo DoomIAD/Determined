@@ -5,6 +5,7 @@ import com.csc450.fitnessapp.dto.WorkoutResponse;
 import com.csc450.fitnessapp.dto.WorkoutUpdateRequest;
 import com.csc450.fitnessapp.dto.WorkoutWithExercisesRequest;
 import com.csc450.fitnessapp.model.Exercise;
+import com.csc450.fitnessapp.model.Schedule;
 import com.csc450.fitnessapp.model.Workout;
 import com.csc450.fitnessapp.model.WorkoutExercise;
 import com.csc450.fitnessapp.repository.WorkoutRepository;
@@ -22,7 +23,8 @@ public class WorkoutService {
     private final ExerciseRepository exerciseRepository;
     private final WorkoutExerciseRepository workoutExerciseRepository;
 
-    public WorkoutService(WorkoutRepository workoutRepository, ExerciseRepository exerciseRepository, WorkoutExerciseRepository workoutExerciseRepository) {
+    public WorkoutService(WorkoutRepository workoutRepository, ExerciseRepository exerciseRepository,
+            WorkoutExerciseRepository workoutExerciseRepository) {
         this.workoutRepository = workoutRepository;
         this.exerciseRepository = exerciseRepository;
         this.workoutExerciseRepository = workoutExerciseRepository;
@@ -77,7 +79,7 @@ public class WorkoutService {
                 WorkoutExercise workoutExercise = new WorkoutExercise();
 
                 workoutExercise.setWorkout(savedWorkout);
-                workoutExercise.setExercise(exercise); 
+                workoutExercise.setExercise(exercise);
 
                 workoutExercise.setSortOrder(sortOrder++);
 
@@ -96,13 +98,35 @@ public class WorkoutService {
         workoutRepository.deleteById(workoutId);
     }
 
-    // Update an existing workout
+@Transactional
     public WorkoutResponse updateWorkout(int workoutId, WorkoutUpdateRequest request) {
         Workout existingWorkout = workoutRepository.findById(workoutId)
                 .orElseThrow(() -> new RuntimeException("Workout not found with id: " + workoutId));
 
-        existingWorkout.setWorkoutName(request.getWorkoutName());
-        existingWorkout.setWorkoutDescription(request.getWorkoutDescription());
+        // Update fields
+        existingWorkout.setWorkoutName(request.getName());
+        existingWorkout.setWorkoutDescription(request.getDescription());
+        existingWorkout.setDayOfWeek(request.getDayOfWeek());
+        existingWorkout.setStartTime(request.getStartTime());
+        existingWorkout.setIconId(request.getIconId());
+
+        if (request.getExerciseIds() != null) {
+            // delete old mapping
+            workoutExerciseRepository.deleteByWorkoutId(workoutId);
+
+            // create new mapping
+            for (Integer exerciseId : request.getExerciseIds()) {
+                Exercise exercise = exerciseRepository.findById(exerciseId)
+                        .orElseThrow(() -> new RuntimeException("Exercise not found with id: " + exerciseId));
+
+                WorkoutExercise mapping = new WorkoutExercise();
+                
+                mapping.setWorkout(existingWorkout);
+                mapping.setExercise(exercise);
+
+                workoutExerciseRepository.save(mapping);
+            }
+        }
 
         Workout updated = workoutRepository.save(existingWorkout);
         return new WorkoutResponse(updated);

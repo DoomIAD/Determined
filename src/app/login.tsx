@@ -44,7 +44,6 @@ export default function LoginScreen() {
       // Store the user's profile in application state.
       setUser(result.user);
 
-      console.log("Login successful for user ID:", result.user.userId);
 
 
       // download user data to local db

@@ -31,12 +31,9 @@ export default function NetworkBanner() {
       previous.current = online;
       setIsOnline(online);
 
-      console.log("[NETWORK] raw state:", JSON.stringify(state));
-      console.log("[NETWORK CHANGED]:", online ? " ONLINE" : " OFFLINE");
 
       // restricted sync trigger strictly to when the connection changes from offline to online
       if (wasOffline && online) {
-        console.log("Connection restored! Triggering background sync...");
         syncPendingWorkoutsToCloud().catch(console.error);
       }
     };

@@ -9,10 +9,7 @@ public class UserResponse {
     private final Integer userId;
     private final String email;
     private final String displayName;
-    private final BigDecimal heightCm;
-    private final BigDecimal weight;
-    private final String Gender;
-    private final BigDecimal goalWeight;
+
     private final LocalDateTime createdAt;
 
     //Create the API Response
@@ -20,10 +17,7 @@ public class UserResponse {
         this.userId = user.getUserId();
         this.email = user.getEmail();
         this.displayName = user.getDisplayName();
-        this.heightCm = user.getHeightCm();
-        this.weight = user.getWeight();
-        this.Gender = user.getGender();
-        this.goalWeight = user.getGoalWeight();
+
         this.createdAt = user.getCreatedAt();
     }
 
@@ -39,21 +33,6 @@ public class UserResponse {
         return displayName;
     }
 
-    public BigDecimal getHeightCm() {
-        return heightCm;
-    }
-
-    public BigDecimal getWeight() {
-        return weight;
-    }
-
-    public String getGender() {
-        return Gender;
-    }
-
-    public BigDecimal getGoalWeight() {
-        return goalWeight;
-    }
 
     public LocalDateTime getCreatedAt() {
         return createdAt;

@@ -159,13 +159,14 @@ export default function ProfileScreen() {
 
   const handleLogOut = async () => {
     try {
-      // wipe local db
-      await resetDatabase();
-      await initializeDatabase();
-      // remove session token
-      await SecureStore.deleteItemAsync("fitness_session_token");
-      // go back to login
-      router.push("/");
+        // wipe local db
+        await resetDatabase();
+        await initializeDatabase();
+        // remove session token
+        await SecureStore.deleteItemAsync("fitness_session_token");
+        // go back to login
+        router.push("/");
+        
     } catch (error) {
       console.error("Error during logout:", error);
     }

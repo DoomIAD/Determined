@@ -149,6 +149,7 @@ public class UserService {
                         attr.getBirthdate(),
                         attr.getGender(),
                         attr.getHeightCm(),
+                        attr.getWeightKg(),
                         attr.getNeckCircumference(),
                         attr.getWaistCircumference(),
                         attr.getGoalWeight()))

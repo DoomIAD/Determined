@@ -4,31 +4,41 @@ import { router } from "expo-router";
 
 import { useTheme } from "@/components/theme/GetTheme";
 
-import { getGoalWeight, getUserId, updateGoalWeight } from "@/db/userAttributes";
-import { getMostRecentWeight, getWeightHistory, setWeight, type WeightEntry } from "@/db/weight_entries";
 import {
-    getActiveDaysLast7,
-    getCompletedWorkoutCount,
-    getExerciseProgression,
-    getExerciseSets,
-    getPastExercises,
-    getRecentWorkouts,
-    type ExerciseProgression,
-    type PastExercise,
-    type RecentWorkout,
-    type WorkoutSet,
+  getGoalWeight,
+  getUserAttributes,
+  getUserId,
+  updateGoalWeight,
+} from "@/db/userAttributes";
+import {
+  getMostRecentWeight,
+  getWeightHistory,
+  setWeight,
+  type WeightEntry,
+} from "@/db/weight_entries";
+import {
+  getActiveDaysLast7,
+  getCompletedWorkoutCount,
+  getExerciseProgression,
+  getExerciseSets,
+  getPastExercises,
+  getRecentWorkouts,
+  type ExerciseProgression,
+  type PastExercise,
+  type RecentWorkout,
+  type WorkoutSet,
 } from "@/db/workoutSets";
 import { faCalendar, faDumbbell } from "@fortawesome/free-solid-svg-icons";
 import { useState } from "react";
 import {
-    Alert,
-    FlatList,
-    Image,
-    Modal,
-    Pressable,
-    ScrollView,
-    Text,
-    View
+  Alert,
+  FlatList,
+  Image,
+  Modal,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
 } from "react-native";
 import FormInput from "../components/forms/FormInput";
 
@@ -39,14 +49,16 @@ import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { useEffect } from "react";
 import { LineChart } from "react-native-gifted-charts";
 import { useUser } from "../context/UserContext";
-import { logDatabaseRows } from "@/api/syncBackend";
+import * as Network from "expo-network";
+import { logWeightApi } from "@/api/weightEntry";
+import { createOrUpdateUserAttributes } from "@/api/userAttributes";
 
 // --------------------------------------------------------------------------
 
 export default function HistoryScreen() {
   const { colors: Colors } = useTheme();
   const styles = useHistoryStyles(); // shared styles from GlobalStyles.ts
-  
+
   // Navigate to the workout section.
   const handlesHome = () => {
     router.push("/home");
@@ -66,7 +78,8 @@ export default function HistoryScreen() {
   };
 
   // set up var for data population
-  const [pastExerciseModalVisible, setPastExerciseModalVisible] = useState(false);
+  const [pastExerciseModalVisible, setPastExerciseModalVisible] =
+    useState(false);
   const [logWeightModalVisible, setLogWeightModalVisible] = useState(false);
 
   // New Weight related variables for the SQL connection
@@ -81,8 +94,12 @@ export default function HistoryScreen() {
   // workoutSet related variables for sql
   const [recentWorkouts, setRecentWorkouts] = useState<RecentWorkout[]>([]);
   const [pastExercises, setPastExercises] = useState<PastExercise[]>([]);
-  const [exerciseProgression, setExerciseProgression] = useState<ExerciseProgression[]>([]);
-  const [selectedExercise, setSelectedExercise] = useState<PastExercise | null>(null);
+  const [exerciseProgression, setExerciseProgression] = useState<
+    ExerciseProgression[]
+  >([]);
+  const [selectedExercise, setSelectedExercise] = useState<PastExercise | null>(
+    null,
+  );
   const [exerciseSets, setExerciseSets] = useState<WorkoutSet[]>([]);
 
   // Stores the measured chart width so the weight chart can fit its parent container.
@@ -99,55 +116,55 @@ export default function HistoryScreen() {
   //--------------------------------------------------------------------
   // Pulls values from DB and places into above
   useEffect(() => {
-// Retrieve all initial history, weight, workout, and activity data from the database.
-      async function loadHistory() {
-          // Gets user_id, unless none available
-          // const userId = await getUserId();
-        const userId = user?.userId;
-        if (typeof userId !== "number") {
-          console.log("No valid user ID available yet.");
-          return;
-        }
-
-          // Gets the goalWeight
-          const goalWeight = await getGoalWeight();
-          setWeightGoal(goalWeight);
-
-          // Load all recorded weights for the weight chart.
-          const history = await getWeightHistory(userId);
-          setWeightHistory(history);
-
-          // Load the most recent weight for the current-weight display.
-          const current = await getMostRecentWeight(userId);
-          setCurrentWeight(current);
-
-        // Load the ten most recent completed workouts.
-          const workouts = await getRecentWorkouts(10);
-          setRecentWorkouts(workouts);
-
-          // Load the ten most recent exercises.
-          const exercises = await getPastExercises(10);
-          setPastExercises(exercises);
-
-          // Load the total number of completed workouts.
-          setWorkoutCount(await getCompletedWorkoutCount());
-
-          // Load the number of distinct active days during the last seven days.
-          setDaysActiveInWeek(await getActiveDaysLast7());
+    // Retrieve all initial history, weight, workout, and activity data from the database.
+    async function loadHistory() {
+      // Gets user_id, unless none available
+      // const userId = await getUserId();
+      const userId = user?.userId;
+      if (typeof userId !== "number") {
+        console.log("No valid user ID available yet.");
+        return;
       }
 
-      loadHistory();
+      // Gets the goalWeight
+      const goalWeight = await getGoalWeight();
+      setWeightGoal(goalWeight);
+
+      // Load all recorded weights for the weight chart.
+      const history = await getWeightHistory(userId);
+      setWeightHistory(history);
+
+      // Load the most recent weight for the current-weight display.
+      const current = await getMostRecentWeight(userId);
+      setCurrentWeight(current);
+
+      // Load the ten most recent completed workouts.
+      const workouts = await getRecentWorkouts(10);
+      setRecentWorkouts(workouts);
+
+      // Load the ten most recent exercises.
+      const exercises = await getPastExercises(10);
+      setPastExercises(exercises);
+
+      // Load the total number of completed workouts.
+      setWorkoutCount(await getCompletedWorkoutCount());
+
+      // Load the number of distinct active days during the last seven days.
+      setDaysActiveInWeek(await getActiveDaysLast7());
+    }
+
+    loadHistory();
   }, []);
   //--------------------------------------------------------------------
   // Navigate to the detailed-workout screen and pass the selected workout ID.
   const handleDetailedWorkouts = (workout: RecentWorkout) => {
-      router.push({
-          pathname: "/showDetailedWorkout",
-          params: {
-              workoutId: String(workout.id),
-          },
-      });
-  }
+    router.push({
+      pathname: "/showDetailedWorkout",
+      params: {
+        workoutId: String(workout.id),
+      },
+    });
+  };
 
   // set toggles to show full workout and exercise list
   const [showAllWorkout, setShowAllWorkout] = useState(false);
@@ -158,6 +175,10 @@ export default function HistoryScreen() {
 
   // log weight with error handling
   const handleConfirmWeight = async () => {
+    const networkState = await Network.getNetworkStateAsync();
+    const isOnline =
+      networkState.isConnected && networkState.isInternetReachable;
+
     if (placeholderWeight <= 0) {
       setWeightError("Weight must be greater than 0.");
       return;
@@ -169,16 +190,44 @@ export default function HistoryScreen() {
     // const userId = await getUserId();
 
     if (userId === null) {
-        setWeightError("Unable to find user.");
-        return;
+      setWeightError("Unable to find user.");
+      return;
     }
 
     // Save the entered weight for the current user.
     const weightKg = toKg(placeholderWeight);
-    await setWeight({
+
+    try {
+      if (isOnline) {
+        // post data to backend db
+        const response = await logWeightApi({
+          userId: userId,
+          weightKg: weightKg,
+        });
+
+        // save to local db
+        await setWeight({
+          userId,
+          weightKg,
+          synced: 1, // set to synced
+        });
+      } else {
+        // save local change as not synced when offline
+        await setWeight({
+          userId,
+          weightKg,
+          synced: 0, // set to not sync
+        });
+      }
+    } catch (error) {
+      console.error("Error:", error);
+      // save local change as not synced
+      await setWeight({
         userId,
         weightKg,
-    });
+        synced: 0, // set to not sync
+      });
+    }
 
     // Updates SQL table with users inputed daily weight. Will replace today's weight if one has already been added
     const history = await getWeightHistory(userId);
@@ -193,18 +242,18 @@ export default function HistoryScreen() {
 
   // Past excercises modal handler
   const handlePastExercise = async (exercise: PastExercise) => {
-      try {
-          setSelectedExercise(exercise);
-          const [sets, progression] = await Promise.all([
-              getExerciseSets(exercise.id),
-              getExerciseProgression(exercise.id),
-          ]);
-          setExerciseSets(sets);
-          setExerciseProgression(progression);
-          setPastExerciseModalVisible(true);
-      } catch (error) {
-          console.error("Failed to load exercise history:", error);
-      }
+    try {
+      setSelectedExercise(exercise);
+      const [sets, progression] = await Promise.all([
+        getExerciseSets(exercise.id),
+        getExerciseProgression(exercise.id),
+      ]);
+      setExerciseSets(sets);
+      setExerciseProgression(progression);
+      setPastExerciseModalVisible(true);
+    } catch (error) {
+      console.error("Failed to load exercise history:", error);
+    }
   };
 
   // Function to save new goal within this screen to the attributes table
@@ -214,27 +263,61 @@ export default function HistoryScreen() {
       return;
     }
 
-    try {
-      const goalKg = toKg(newGoalWeight);
-      await updateGoalWeight(goalKg);
+    const goalKg = toKg(newGoalWeight);
+    const userId = user?.userId || null;
+    
+    if (!userId) {
+      console.error("User ID is not available.");
+      return;
+    }
+const attributes = await getUserAttributes(userId ?? 0);
+    const networkState = await Network.getNetworkStateAsync();
+    const isOnline =
+      networkState.isConnected && networkState.isInternetReachable;
 
-      // Update local state so the new goal appears immediately
+    try {
+      if (isOnline) {
+        // format the birthdate to ensure it's in the correct format for the backend
+        let rawBirthdate = attributes?.birthdate ?? "";
+        let formattedBirthdate = rawBirthdate.includes("T") 
+          ? rawBirthdate.split("T")[0] 
+          : rawBirthdate;
+
+        // post data to backend db
+        await createOrUpdateUserAttributes({
+          userId: userId,
+          birthdate: formattedBirthdate,
+          gender: attributes?.gender ?? "other",
+          heightCm: attributes?.height_cm ?? 0,
+          weightKg: attributes?.weight_kg ?? 0,
+          neckCircumference: attributes?.neck_circumference ?? 0,
+          waistCircumference: attributes?.waist_circumference ?? 0,
+          goalWeight: goalKg,
+        });
+        // save to local db
+        await updateGoalWeight(goalKg, 1); // set to synced
+      } else {
+        // save local change as not synced when offline
+        await updateGoalWeight(goalKg, 0); // set to not synced
+      }
+    } catch (error) {
+      console.error("Error:", error);
+      // save local change as not synced
+      await updateGoalWeight(goalKg, 0); // set to not synced
+    }
+          // Update local state so the new goal appears immediately
       setWeightGoal(goalKg);
       setGoalWeightError("");
       setGoalWeightModalVisible(false);
-    } catch (error) {
-      console.error("Failed to save goal weight:", error);
-      setGoalWeightError("Unable to save goal weight.");
-    }
+
   };
 
   // Close the exercise-history modal
   const handleClosePastExerciseModal = () => {
-    logDatabaseRows();
-      setPastExerciseModalVisible(false);
-      setSelectedExercise(null);
-      setExerciseSets([]);
-      setExerciseProgression([]);
+    setPastExerciseModalVisible(false);
+    setSelectedExercise(null);
+    setExerciseSets([]);
+    setExerciseProgression([]);
   };
 
   // Formats the date label into simple mm/dd
@@ -260,11 +343,17 @@ export default function HistoryScreen() {
       const prev = series[series.length - 1];
 
       if (prev) {
-        const gap = Math.round((date.getTime() - prev.date.getTime()) / 86400000);
+        const gap = Math.round(
+          (date.getTime() - prev.date.getTime()) / 86400000,
+        );
         for (let k = 1; k < gap; k++) {
           series.push({
             value: prev.value + ((value - prev.value) * k) / gap,
-            date: new Date(prev.date.getFullYear(), prev.date.getMonth(), prev.date.getDate() + k),
+            date: new Date(
+              prev.date.getFullYear(),
+              prev.date.getMonth(),
+              prev.date.getDate() + k,
+            ),
             isReal: false,
           });
         }
@@ -282,7 +371,7 @@ export default function HistoryScreen() {
   cutoff.setDate(cutoff.getDate() - 30);
 
   const recentHistory = weightHistory.filter(
-    (entry) => parseDate(entry.entryDate ?? "") >= cutoff
+    (entry) => parseDate(entry.entryDate ?? "") >= cutoff,
   );
 
   const dailySeries = buildDailySeries(recentHistory);
@@ -309,26 +398,25 @@ export default function HistoryScreen() {
 
   // Reduce progression records to one maximum-weight point per workout.
   const progressionData = Object.values(
-    exerciseProgression.reduce((acc, entry) => {
-      const workoutId = String(entry.workout_id);
+    exerciseProgression.reduce(
+      (acc, entry) => {
+        const workoutId = String(entry.workout_id);
 
-      if (!acc[workoutId]) {
-        acc[workoutId] = {
-          value: entry.weight,
-          date: entry.completed_at ?? "",
-        };
-      } else {
-        // Keeps only the heaviest recordeded set (because it all about those stats baby!)
-        acc[workoutId].value = Math.max(
-          acc[workoutId].value,
-          entry.weight
-        );
-      }
+        if (!acc[workoutId]) {
+          acc[workoutId] = {
+            value: entry.weight,
+            date: entry.completed_at ?? "",
+          };
+        } else {
+          // Keeps only the heaviest recordeded set (because it all about those stats baby!)
+          acc[workoutId].value = Math.max(acc[workoutId].value, entry.weight);
+        }
 
-      return acc;
-    }, {} as Record<string, { value: number; date: string }>)
+        return acc;
+      },
+      {} as Record<string, { value: number; date: string }>,
+    ),
   );
-
 
   // Find the minimum/maximum recorded value and then sets a min/max for the y_axis
   const getYAxisBounds = (values: number[], sections = 5, padding = 2) => {
@@ -349,15 +437,13 @@ export default function HistoryScreen() {
   };
 
   // gets y_axis range for weight graph
-  const weightYAxis = getYAxisBounds(
-    weightData.map((item) => item.value)
-  );
+  const weightYAxis = getYAxisBounds(weightData.map((item) => item.value));
 
   // gets y_axis range for progression graph
   const progressionYAxis = getYAxisBounds(
-    progressionData.map((item) => item.value)
+    progressionData.map((item) => item.value),
   );
-//===================================================================================
+  //===================================================================================
   return (
     <View style={styles.screen}>
       {/* Main page content.
@@ -368,12 +454,12 @@ export default function HistoryScreen() {
         showsVerticalScrollIndicator={false}
       >
         {/* modal for past exercise*/}
-      <Modal
+        <Modal
           animationType="slide"
           transparent={true}
           visible={pastExerciseModalVisible}
           onRequestClose={handleClosePastExerciseModal}
-      >
+        >
           <View style={styles.centeredView}>
             <View style={styles.modalView}>
               <Image
@@ -384,9 +470,7 @@ export default function HistoryScreen() {
                 resizeMode="contain"
               />
               <View style={styles.modalExerciseContainer}>
-                <Text style={styles.modalTitleText}>
-                  Incline Dumbell Curl
-                </Text>
+                <Text style={styles.modalTitleText}>Incline Dumbell Curl</Text>
                 <Text style={styles.modalExerciseText}>
                   <Text style={styles.boldText}>Primary Muscle Group:</Text>{" "}
                   Lorem ipsum dolor sit, amet consectetur adipisicing elit.
@@ -411,10 +495,10 @@ export default function HistoryScreen() {
 
               <View style={styles.modalButtonContainer}>
                 <Pressable
-                    style={styles.modalButton}
-                    onPress={handleClosePastExerciseModal}
+                  style={styles.modalButton}
+                  onPress={handleClosePastExerciseModal}
                 >
-                    <Text style={styles.textStyle}>Close</Text>
+                  <Text style={styles.textStyle}>Close</Text>
                 </Pressable>
               </View>
             </View>
@@ -478,13 +562,11 @@ export default function HistoryScreen() {
                 <FormInput
                   label={`Target Weight (${unit})`}
                   placeholder="Enter goal weight"
-                  value={
-                    newGoalWeight === 0 ? "" : String(newGoalWeight)
-                  }
+                  value={newGoalWeight === 0 ? "" : String(newGoalWeight)}
                   onChangeText={(text) => {
                     const num = parseFloat(text);
 
-                    setNewGoalWeight(isNaN(num) ? 0 : num);   // restore this line
+                    setNewGoalWeight(isNaN(num) ? 0 : num); // restore this line
 
                     if (goalWeightError) {
                       setGoalWeightError("");
@@ -494,9 +576,7 @@ export default function HistoryScreen() {
                 />
 
                 {goalWeightError ? (
-                  <Text style={styles.errorText}>
-                    {goalWeightError}
-                  </Text>
+                  <Text style={styles.errorText}>{goalWeightError}</Text>
                 ) : null}
               </View>
 
@@ -527,14 +607,18 @@ export default function HistoryScreen() {
           <View style={styles.headerContainer}>
             <Text style={styles.graphSubtitle}>Weight Progress</Text>
             <Text style={styles.graphTitle}>
-              {currentWeight ? `${fromKg(currentWeight.weightKg)} ${unit}` : "--"}    
+              {currentWeight
+                ? `${fromKg(currentWeight.weightKg)} ${unit}`
+                : "--"}
             </Text>
           </View>
 
           {/* Chart Container with goal overlayed on top*/}
           <View
             style={[styles.chartWrapper]}
-            onLayout={(event) => setWeightChartWidth(event.nativeEvent.layout.width)}
+            onLayout={(event) =>
+              setWeightChartWidth(event.nativeEvent.layout.width)
+            }
           >
             <Pressable
               style={styles.goalWidget}
@@ -551,7 +635,7 @@ export default function HistoryScreen() {
             </Pressable>
 
             {weightChartWidth > 0 && (
-                <LineChart
+              <LineChart
                 width={weightChartWidth - 50}
                 yAxisLabelWidth={35}
                 adjustToWidth
@@ -562,16 +646,16 @@ export default function HistoryScreen() {
                 yAxisOffset={weightYAxis.min}
                 maxValue={weightYAxis.max - weightYAxis.min}
                 noOfSections={5}
-                formatYLabel={(label: string) => String(Math.round(Number(label)))}
+                formatYLabel={(label: string) =>
+                  String(Math.round(Number(label)))
+                }
                 color={Colors.primary}
                 dataPointsColor={Colors.primary}
                 dataPointsRadius={2}
-
-                xAxisLabelTextStyle={{color: Colors.secondaryText,}}
-                yAxisTextStyle={{color: Colors.secondaryText,}}
+                xAxisLabelTextStyle={{ color: Colors.secondaryText }}
+                yAxisTextStyle={{ color: Colors.secondaryText }}
                 xAxisColor={Colors.border}
                 yAxisColor={Colors.border}
-
                 customDataPoint={(item: any) =>
                   item.isReal ? (
                     <View
@@ -606,9 +690,7 @@ export default function HistoryScreen() {
               style={styles.primaryAction}
               onPress={() => setLogWeightModalVisible(true)}
             >
-              <Text style={styles.primaryActionText}>
-                Log Today's Weight
-              </Text>
+              <Text style={styles.primaryActionText}>Log Today's Weight</Text>
             </Pressable>
           </View>
 
@@ -617,7 +699,11 @@ export default function HistoryScreen() {
             <View style={styles.dataCard}>
               <View>
                 <Text style={styles.dataCardTitle}>
-                  <FontAwesomeIcon icon={faDumbbell} color={Colors.primaryText}/> Workouts
+                  <FontAwesomeIcon
+                    icon={faDumbbell}
+                    color={Colors.primaryText}
+                  />{" "}
+                  Workouts
                 </Text>
               </View>
               <Text style={styles.dataCardSubtitle}>{workoutCount}</Text>
@@ -626,7 +712,11 @@ export default function HistoryScreen() {
             <View style={styles.dataCard}>
               <View>
                 <Text style={styles.dataCardTitle}>
-                  <FontAwesomeIcon icon={faCalendar} color={Colors.primaryText}/> Active Days
+                  <FontAwesomeIcon
+                    icon={faCalendar}
+                    color={Colors.primaryText}
+                  />{" "}
+                  Active Days
                 </Text>
               </View>
               <Text style={styles.dataCardSubtitle}>{daysActiveInWeek}/7</Text>
@@ -637,7 +727,7 @@ export default function HistoryScreen() {
         {/* Recent Workouts list */}
         <View style={styles.listContainer}>
           <Text style={styles.listTitle}>Recent Workouts</Text>
-        </View> 
+        </View>
         <FlatList
           data={showAllWorkout ? recentWorkouts : recentWorkouts.slice(0, 3)}
           scrollEnabled={false}
@@ -649,9 +739,7 @@ export default function HistoryScreen() {
                 onPress={() => handleDetailedWorkouts(workout)}
               >
                 <View>
-                  <Text style={styles.activityWorkout}>
-                    {workout.name}
-                  </Text>
+                  <Text style={styles.activityWorkout}>{workout.name}</Text>
 
                   <Text style={styles.activityDate}>
                     {workout.date ?? "Not completed"}
@@ -686,7 +774,9 @@ export default function HistoryScreen() {
         <View style={styles.listContainer}>
           <Text style={styles.listTitle}>Past Exercises</Text>
           <FlatList
-            data={showAllPastExercises ? pastExercises : pastExercises.slice(0, 3)}
+            data={
+              showAllPastExercises ? pastExercises : pastExercises.slice(0, 3)
+            }
             scrollEnabled={false}
             keyExtractor={(item) => item.id.toString()}
             renderItem={({ item: exercise }) => (
@@ -725,27 +815,27 @@ export default function HistoryScreen() {
       <View style={styles.bottomNavigation}>
         <Pressable style={styles.navItem} onPress={handlesHome}>
           <Image
-          source={require('@/assets/images/house.png')}
-          style={styles.navIcon}
-          resizeMode="contain"
+            source={require("@/assets/images/house.png")}
+            style={styles.navIcon}
+            resizeMode="contain"
           />
           <Text style={styles.navText}>Home</Text>
         </Pressable>
 
         <Pressable style={styles.navItem} onPress={handleWorkouts}>
           <Image
-          source={require('@/assets/images/dumbbell.png')}
-          style={styles.navIcon}
-          resizeMode="contain"
+            source={require("@/assets/images/dumbbell.png")}
+            style={styles.navIcon}
+            resizeMode="contain"
           />
           <Text style={styles.navText}>Workouts</Text>
         </Pressable>
 
         <Pressable style={styles.navItem} onPress={handleCoach}>
           <Image
-          source={require('@/assets/images/sparkles.png')}
-          style={styles.navIcon}
-          resizeMode="contain"
+            source={require("@/assets/images/sparkles.png")}
+            style={styles.navIcon}
+            resizeMode="contain"
           />
           <Text style={styles.navText}>Coach</Text>
         </Pressable>
@@ -753,18 +843,18 @@ export default function HistoryScreen() {
         {/* History is the currently active screen. */}
         <Pressable style={styles.navItem}>
           <Image
-          source={require('@/assets/images/chart.png')}
-          style={styles.activeNavIcon}
-          resizeMode="contain"
+            source={require("@/assets/images/chart.png")}
+            style={styles.activeNavIcon}
+            resizeMode="contain"
           />
           <Text style={styles.activeNavText}>History</Text>
         </Pressable>
 
         <Pressable style={styles.navItem} onPress={handleProfile}>
           <Image
-          source={require('@/assets/images/user.png')}
-          style={styles.navIcon}
-          resizeMode="contain"
+            source={require("@/assets/images/user.png")}
+            style={styles.navIcon}
+            resizeMode="contain"
           />
           <Text style={styles.navText}>Profile</Text>
         </Pressable>
@@ -772,4 +862,3 @@ export default function HistoryScreen() {
     </View>
   );
 }
-

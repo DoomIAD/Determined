@@ -1,18 +1,22 @@
 import { dbPromise } from "../db/database";
 
-const API_URL = process.env.EXPO_PUBLIC_API_URL;
+const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL;
 import * as SQLite from "expo-sqlite";
 const db = SQLite.openDatabaseSync("fitness.db");
-import { createWorkoutApi, WorkoutPayload } from "./workout";
+import { addNewSetToWorkoutExercise, createWorkoutApi, WorkoutPayload } from "./workout";
+import { logWeightApi } from "./weightEntry";
+import { createOrUpdateUserAttributes } from "./userAttributes";
+import { createScheduleOnline, deleteScheduleOnline } from "../api/schedule";
+
 
 export async function downloadUserDataToLocalDb(userId: number) {
-    if (!API_URL) {
+    if (!API_BASE_URL) {
         throw new Error("No api url available");
     }
 
     try {
         // make api call to get user info
-        const endpoint = `${API_URL}/api/users/GetFullSyncData/users/${userId}`;
+        const endpoint = `${API_BASE_URL}/api/users/GetFullSyncData/users/${userId}`;
 
         const response = await fetch(endpoint, {
             method: "GET",
@@ -35,13 +39,14 @@ export async function downloadUserDataToLocalDb(userId: number) {
                     // user attributes
                     await db.runAsync(
                         `INSERT OR REPLACE INTO user_attributes (
-                            user_id, birthdate, gender, height_cm, neck_circumference, waist_circumference, goal_weight
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+                            user_id, birthdate, gender, height_cm, weight_kg, neck_circumference, waist_circumference, goal_weight
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
                         [
                             userId,
                             attr.birthdate || null,
                             attr.gender || null,
                             attr.heightCm ?? attr.height_cm ?? null,
+                            attr.weightKg ?? attr.weight_kg ?? null,
                             attr.neckCircumference ?? attr.neck_circumference ?? null,
                             attr.waistCircumference ?? attr.waist_circumference ?? null,
                             attr.goalWeight ?? attr.goal_weight ?? null
@@ -172,8 +177,6 @@ export async function downloadUserDataToLocalDb(userId: number) {
             await db.execAsync(`PRAGMA foreign_keys = ON;`);
         }
 
-        console.log("Local database successfully synced");
-
     } catch (error) {
         console.error("Failed to sync user data:", error);
         throw error;
@@ -188,7 +191,6 @@ export async function syncPendingWorkoutsToCloud() {
     const pendingWorkouts = await db.getAllAsync(
       "SELECT * FROM workouts WHERE synced = 0 AND is_deleted = 0;"
     );
-    console.log("Pending workouts fetched:", pendingWorkouts);
 
     // if there are pending workouts, loop through them and send to the server
     if (pendingWorkouts && pendingWorkouts.length > 0) {
@@ -219,12 +221,15 @@ export async function syncPendingWorkoutsToCloud() {
         iconId: workoutItem.iconId,
         exerciseIds: parsedExerciseIds,
         };
-        console.log("Workout payload prepared:", payload);
+
+          if (!userId) {
+            console.error(`No user id`);
+            continue;
+          }
 
 
         // make local db update to mark synced = 1 and update workout_id to the returned server ID
         const serverResponse = await createWorkoutApi(payload);
-        console.log("Server response received:", serverResponse);
         const serverId = serverResponse?.id || serverResponse?.workoutId;
 
         if (serverId && workoutId !== undefined) {
@@ -252,7 +257,7 @@ export async function syncPendingWorkoutsToCloud() {
         try {
           const workoutId = workoutItem.workout_id;
 
-          const deleteUrl = `${API_URL}/api/workout/DeleteWorkout/workouts/${workoutId}`;
+          const deleteUrl = `${API_BASE_URL}/api/workout/DeleteWorkout/workouts/${workoutId}`;
 
           const response = await fetch(deleteUrl, { 
             method: "DELETE",
@@ -296,7 +301,7 @@ export async function syncPendingWorkoutsToCloud() {
           const exerciseId = mapping.exercise_id;
 
 
-          const deleteUrl = `${API_URL}/api/workout/DeleteSetInWorkoutExercise/workoutsets/${workoutId}`;
+          const deleteUrl = `${API_BASE_URL}/api/workout/DeleteSetInWorkoutExercise/workoutsets/${workoutId}`;
 
           const response = await fetch(deleteUrl, { 
             method: "DELETE",
@@ -321,7 +326,202 @@ export async function syncPendingWorkoutsToCloud() {
       }
     }
 
+    // check for any pending workout sets that need to be synced
+    const pendingSets = await db.getAllAsync(`
+      SELECT ws.* 
+      FROM workout_sets ws
+      JOIN workouts w ON ws.workout_id = w.workout_id
+      WHERE ws.synced = 0 AND w.synced = 1;
+    ` as any).catch(() => []);
+
+    if (pendingSets && pendingSets.length > 0) {
+      for (const setItem of pendingSets as any[]) {
+        try {
+          const localWorkoutSetId = setItem.workout_set_id ?? setItem.id;
+          const workoutId = setItem.workout_id;
+          const exerciseId = setItem.exercise_id;
+          const reps = setItem.reps;
+          const weight = setItem.weight;
+          const completedAt = setItem.completed_at || new Date().toISOString();
+
+          // Push new set to backend server
+          const response = await addNewSetToWorkoutExercise({
+            workoutId: Number(workoutId),
+            exerciseId: Number(exerciseId),
+            reps: Number(reps),
+            weight: Number(weight),
+          });
+
+          const serverSetId = response?.workoutSetId ?? response?.id;
+
+          // make local db update to mark synced = 1 and update workout_set_id to the returned server ID
+          if (serverSetId && localWorkoutSetId !== undefined) {
+            await db.runAsync(
+              "UPDATE workout_sets SET workout_set_id = ?, synced = 1 WHERE workout_set_id = ?;",
+              [serverSetId, localWorkoutSetId]
+            );
+          }
+        } catch (setError) {
+          console.error(`Error syncing workout set:`, setError);
+        }
+      }
+    }
+
+
+    // check schedules for any changes
+    const pendingSchedules = await db.getAllAsync(
+      "SELECT * FROM schedules WHERE synced = 0 AND is_deleted = 0;"
+    ).catch(() => []);
+
+    if (pendingSchedules && pendingSchedules.length > 0) {
+      for (const scheduleItem of pendingSchedules as any[]) {
+        const localScheduleId = scheduleItem.schedule_id ?? scheduleItem.id;
+
+        try {
+          const userId = scheduleItem.user_id ?? scheduleItem.userId;
+          if (!userId) {
+            console.error("No user id for schedule sync");
+            continue;
+          }
+
+          const schedulePayload = {
+            userId: Number(userId),
+            name: scheduleItem.name,
+            recurrenceType: scheduleItem.recurrence_type ?? scheduleItem.recurrenceType,
+            isActive: scheduleItem.is_active === 1 || scheduleItem.isActive === true,
+          };
+
+          // get new schedule id and update local db id
+          const serverResponse = await createScheduleOnline(schedulePayload);
+          const serverScheduleId = serverResponse?.scheduleId ?? serverResponse?.scheduleId;
+
+          // Update local db: mark synced = 1 and update local schedule_id to match the server ID
+          if (serverScheduleId && localScheduleId !== undefined) {
+            await db.runAsync(
+              "UPDATE schedules SET schedule_id = ?, synced = 1 WHERE schedule_id = ?;",
+              [serverScheduleId, localScheduleId]
+            );
+          }
+        } catch (scheduleError) {
+          console.error(`Error:`, scheduleError);
+        }
+      }
+    }
+
+    // check schedule table for deletion
+    const pendingScheduleDeletions = await db.getAllAsync(`
+      SELECT schedule_id 
+      FROM schedules
+      WHERE synced = 0 AND is_deleted = 1;
+    ` as any).catch(() => []);
+
+    if (pendingScheduleDeletions && pendingScheduleDeletions.length > 0) {
+      for (const scheduleItem of pendingScheduleDeletions as any[]) {
+        try {
+          const scheduleId = scheduleItem.schedule_id;
+
+          // delete schedule
+          await deleteScheduleOnline(scheduleId);
+
+          // remove locally
+          await db.runAsync(
+            "DELETE FROM schedules WHERE schedule_id = ?;",
+            [scheduleId]
+          );
+        } catch (scheduleDeleteError) {
+          console.error("Error syncing schedule deletion:", scheduleDeleteError);
+        }
+      }
+    }
+
+
+    // sync weight entries
+    const pendingWeights = await db.getAllAsync(
+      "SELECT * FROM weight_entries WHERE synced = 0;"
+    ).catch(() => []);
+
+    // if there are pending weight entries, loop through them and send to the server
+    if (pendingWeights && pendingWeights.length > 0) {
+      for (const weightItem of pendingWeights as any[]) {
+        try {
+          const userId = weightItem.user_id ?? weightItem.userId;
+          const weightKg = weightItem.weight_kg ?? weightItem.weightKg;
+          const entryDate = weightItem.entry_date ?? weightItem.entryDate;
+            
+          if (!userId || weightKg === undefined) {
+            console.error("Missing user id or weight for sync");
+            continue;
+          }
+
+          // update the server with the weight entry
+          await logWeightApi({
+            userId: Number(userId),
+            weightKg: Number(weightKg),
+          });
+
+          // set to synced in local db
+          await db.runAsync(
+            "UPDATE weight_entries SET synced = 1 WHERE user_id = ? AND entry_date = ?;",
+            [userId, entryDate]
+          );
+        } catch (weightError) {
+          console.error("Error:", weightError);
+        }
+      }
+    }
+
   } catch (error) {
     console.error("Error", error);
   }
+// check for any pending user attributes that need to be synced
+  const pendingAttributes = await db.getAllAsync(
+      "SELECT * FROM user_attributes WHERE synced = 0;"
+    ).catch(() => []);
+
+    // if there are pending user attributes, loop through them and send to the server
+    if (pendingAttributes && pendingAttributes.length > 0) {
+      for (const attrItem of pendingAttributes as any[]) {
+        try {
+          const userId = attrItem.user_id ?? attrItem.userId;
+
+          if (!userId) {
+            console.error("Missing user id");
+            continue;
+          }
+          let rawBirthdate = attrItem.birthdate;
+          let formattedBirthdate = "";
+          if (rawBirthdate) {
+            formattedBirthdate = rawBirthdate.includes("T") 
+              ? rawBirthdate.split("T")[0] 
+              : rawBirthdate;
+          }
+
+          // Build the payload object so we can log it cleanly
+          const payload = {
+            userId: Number(userId),
+            birthdate: formattedBirthdate,
+            gender: attrItem.gender ?? null,
+            heightCm: attrItem.height_cm ?? attrItem.heightCm ?? 0,
+            weightKg: attrItem.weight_kg ?? attrItem.weightKg ?? 0,
+            neckCircumference: attrItem.neck_circumference ?? attrItem.neckCircumference ?? 0,
+            waistCircumference: attrItem.waist_circumference ?? attrItem.waist_circumference ?? 0,
+            goalWeight: attrItem.goal_weight ?? attrItem.goalWeight ?? 0,
+          };
+
+          // send the user attributes to the server
+          await createOrUpdateUserAttributes(payload);
+
+          // mark local user attributes as synced
+          await db.runAsync(
+            "UPDATE user_attributes SET synced = 1 WHERE user_id = ?;",
+            [userId]
+          );
+        } catch (error) {
+          console.error("Error:", error);
+        }
+      }
+    }
+
+
+    
 }

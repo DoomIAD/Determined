@@ -24,11 +24,12 @@ import {
   getExercisesForWorkout,
   getLoggedSetsForWorkout,
   getWorkoutById,
-  offlineDeleteWorkout
+  offlineDeleteWorkout,
 } from "@/db/workouts_main";
 
 import * as Network from "expo-network";
-import { deleteWorkoutApi } from "@/api/workout";
+import { addNewSetToWorkoutExercise, deleteWorkoutApi } from "@/api/workout";
+import { insertWorkoutSetLocally } from "@/db/workoutSets";
 
 interface WorkoutOptionsMenuProps {
   workoutId: number;
@@ -76,7 +77,12 @@ export default function viewActiveWworkouts() {
   };
 
   // variable to store workout and exercisedata
-  const { workoutId } = useLocalSearchParams<{ workoutId: string }>();
+  const { workoutId: workoutIdParam } = useLocalSearchParams<{
+    workoutId: string;
+  }>();
+
+  // convert workoutIdParam to number if it exists, otherwise set to null
+  const workoutId = workoutIdParam ? Number(workoutIdParam) : null;
 
   const [workout, setWorkout] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -101,9 +107,6 @@ export default function viewActiveWworkouts() {
           getLoggedSetsForWorkout(numId),
         ]);
 
-        // console.log("Fetched Workout Data:", workoutData);
-        console.log("Fetched Connected Exercises:", exercisesData);
-        // console.log("Fetched Logged Sets:", setsData);
         setMenuWorkoutId(Number(workoutId));
 
         setWorkout(workoutData);
@@ -131,20 +134,120 @@ export default function viewActiveWworkouts() {
   //   track log rep modal visibility
   const [repModalVisible, setRepModalVisible] = useState(false);
   const [rep, setRep] = useState<number>(0);
+  const [repWeight, setRepWeight] = useState<number>(0);
 
   const [placeholderRep, setPlaceholderRep] = useState<number>(0);
+  const [placeholderRepWeight, setPlaceholderRepWeight] = useState<number>(0);
+
   // error msg function for log weight modal
   const [repError, setRepError] = useState<string>("");
 
+  // state to track the selected exercise for logging
+  const [selectedExerciseId, setSelectedExerciseId] = useState<number | null>(null);
+
   // log weight with error handling
-  const handleConfirmRep = async () => {
-    if (placeholderRep <= 0) {
-      setRepError("Reps must be greater than 0.");
+const handleConfirmRep = async (targetExerciseId?: number) => {
+
+const activeExerciseId = targetExerciseId ?? selectedExerciseId;
+
+    if (placeholderRep <= 0 && placeholderRepWeight <= 0) {
+      setRepError("Reps and weight must be greater than 0.");
+      return;
+    } else if (workoutId === null) {
+      setRepError("Invalid workout ID.");
+      return;
+    } else if (activeExerciseId === null || activeExerciseId === undefined) {
+      setRepError("Invalid exercise ID.");
       return;
     } else {
       setRep(placeholderRep);
       setRepModalVisible(false);
     }
+    // update the rep and repWeight state with the placeholder values and reset the placeholders
+    setRep(placeholderRep);
+    setRepWeight(placeholderRepWeight);
+    setPlaceholderRep(0);
+    setPlaceholderRepWeight(0);
+
+    const networkState = await Network.getNetworkStateAsync();
+    const isOnline =
+      networkState.isConnected && networkState.isInternetReachable;
+
+    let finalWorkoutSetId: number | null = null;
+    try {
+      if (isOnline) {
+        // post data to backend db
+        const response = await addNewSetToWorkoutExercise({
+          workoutId: workoutId,
+          exerciseId: activeExerciseId,
+          reps: placeholderRep,
+          weight: placeholderRepWeight
+        });
+
+        finalWorkoutSetId = response.workoutSetId ?? response.id;
+        
+
+        if (!finalWorkoutSetId) {
+          console.error("Server did not return a valid workout set ID.");
+          throw new Error("Server did not return a valid workout set ID.");
+        }
+
+        // save local change as synced
+        await insertWorkoutSetLocally(
+          workoutId,
+          activeExerciseId,
+          placeholderRep,
+          placeholderRepWeight,
+          finalWorkoutSetId,
+          new Date().toISOString(),
+          1, // set to synced
+        );
+      } else {
+        // save local change as not synced
+        finalWorkoutSetId = Date.now();
+        await insertWorkoutSetLocally(
+          workoutId,
+          activeExerciseId,
+          placeholderRep,
+          placeholderRepWeight,
+          null, 
+          new Date().toISOString(),
+          0, // set to not sync
+        );
+
+      }
+    } catch (error) {
+      console.error("Failed to add set online", error);
+      // save local change as not synced
+      finalWorkoutSetId = Date.now();
+              await insertWorkoutSetLocally(
+          workoutId,
+          activeExerciseId,
+          placeholderRep,
+          placeholderRepWeight,
+          null, 
+          new Date().toISOString(),
+          0, // set to not sync
+        );
+    }
+
+    // Update the loggedSets state to include the new set
+    const savedRep = placeholderRep;
+    const savedWeight = placeholderRepWeight;
+    
+    
+    const newSetItem: WorkoutSetItem = {
+      workout_set_id: finalWorkoutSetId ?? Date.now(),
+      workout_id: workoutId,
+      exercise_id: activeExerciseId,
+      reps: savedRep,
+      weight: savedWeight,
+      completed_at: new Date().toISOString(),
+    };
+
+    setLoggedSets((prevSets) => [...prevSets, newSetItem]);
+
+    setRepModalVisible(false);
   };
 
   const handleOpenMenu = (event: GestureResponderEvent) => {
@@ -159,7 +262,7 @@ export default function viewActiveWworkouts() {
 
   const handleEditPress = () => {
     handleCloseMenu();
-    // onEdit(workoutId);
+    handleEditWorkout();
   };
 
   // Closes the workout options menu
@@ -171,8 +274,17 @@ export default function viewActiveWworkouts() {
     if (menuWorkoutId === null) return;
     const id = menuWorkoutId;
     closeMenu();
-    //router.push({ pathname: "/workouts_edit", params: { workoutId: id } });
-    console.log("Editing workout:", id);
+    console.log("is pressed");
+
+    router.push({
+      pathname: "/workouts_create", 
+      params: {
+        workoutId: String(id),
+        scheduleId: workout?.schedule_id ? String(workout.schedule_id) : "",
+        scheduleName: workout?.schedule_name ?? workout?.name ?? "Schedule",
+        recurrenceType: workout?.recurrence_type ? String(workout.recurrence_type) : "0",
+      },
+    });
   };
 
   const handleDeleteWorkout = () => {
@@ -196,8 +308,6 @@ export default function viewActiveWworkouts() {
                 // delete from server first, then delete locally if successful
                 await deleteWorkoutApi(id);
                 await deleteWorkout(id);
-
-                
               } else {
                 console.log("[DeleteWorkout] Offline mode active.");
 
@@ -211,7 +321,6 @@ export default function viewActiveWworkouts() {
               );
 
               await offlineDeleteWorkout(id);
-              
             }
             router.replace("/workouts");
 
@@ -232,6 +341,7 @@ export default function viewActiveWworkouts() {
 
   const handleLogExercise = (exerciseId: number) => {
     console.log(`Log set for exercise ID: ${exerciseId}`);
+    setSelectedExerciseId(exerciseId);
     setRepModalVisible(true);
     // Place your set logging or workout execution logic here
   };
@@ -356,10 +466,26 @@ export default function viewActiveWworkouts() {
               ) : null}
             </View>
 
+                        <View style={styles.inputContainer}>
+              <FormInput
+                label={`Enter weight`}
+                placeholder="Enter weight"
+                onChangeText={(text) => {
+                  const num = parseFloat(text);
+                  setPlaceholderRepWeight(isNaN(num) ? 0 : num);
+                  if (repError) setRepError(""); // Clear error on typing
+                }}
+                keyboardType="numeric"
+              />
+              {repError ? (
+                <Text style={styles.errorText}>{repError}</Text>
+              ) : null}
+            </View>
+
             <View style={styles.modalButtonContainer}>
               <Pressable
                 style={[styles.modalButton]}
-                onPress={handleConfirmRep}
+                onPress={() => handleConfirmRep()}
               >
                 <Text style={styles.textStyle}>Confirm</Text>
               </Pressable>
