@@ -3,7 +3,7 @@
 INSERT INTO users
     (user_id, email, password, display_name)
 VALUES
-    (9001, 'a', '$2a$10$tlC6y6E4z3AD/QM/PEAtZeuNrzBvcSsv1lPpQr8KbmoK/kWDhqKNq', 'Alex Taylor'),
+    (9001, 'test@email.com', '$2a$10$tlC6y6E4z3AD/QM/PEAtZeuNrzBvcSsv1lPpQr8KbmoK/kWDhqKNq', 'Alex Taylor'),
     (9002, 'jane.smith@example.test', 'DEV_ONLY_NO_LOGIN', 'Jane Smith'),
     (9003, 'michael.johnson@example.test', 'DEV_ONLY_NO_LOGIN', 'Michael Johnson'),
     (9004, 'emily.davis@example.test', 'DEV_ONLY_NO_LOGIN', 'Emily Davis'),
