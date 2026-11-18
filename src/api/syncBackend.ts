@@ -222,6 +222,10 @@ export async function syncPendingWorkoutsToCloud() {
         exerciseIds: parsedExerciseIds,
         };
 
+          if (!userId) {
+            console.error(`No user id`);
+            continue;
+          }
 
 
         // make local db update to mark synced = 1 and update workout_id to the returned server ID

@@ -216,6 +216,8 @@ export default function CreateWorkoutScreen() {
   const [openDropdown, setOpenDropdown] = useState<"day" | "icon" | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
+
+  
   const canSave =
     userId !== undefined &&
     title.trim() !== "" &&

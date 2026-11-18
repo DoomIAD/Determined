@@ -159,6 +159,9 @@ const activeExerciseId = targetExerciseId ?? selectedExerciseId;
     } else if (activeExerciseId === null || activeExerciseId === undefined) {
       setRepError("Invalid exercise ID.");
       return;
+    } else {
+      setRep(placeholderRep);
+      setRepModalVisible(false);
     }
     // update the rep and repWeight state with the placeholder values and reset the placeholders
     setRep(placeholderRep);
@@ -320,6 +323,7 @@ const activeExerciseId = targetExerciseId ?? selectedExerciseId;
               await offlineDeleteWorkout(id);
             }
             router.replace("/workouts");
+
           },
         },
       ]);

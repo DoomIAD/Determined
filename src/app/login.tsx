@@ -45,6 +45,7 @@ export default function LoginScreen() {
       setUser(result.user);
 
 
+
       // download user data to local db
       await downloadUserDataToLocalDb(result.user.userId);
       router.replace("/home");
