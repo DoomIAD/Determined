@@ -1,6 +1,7 @@
 package com.csc450.fitnessapp.model;
 
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 
 import jakarta.persistence.*;
 
@@ -29,6 +30,9 @@ public class Workout {
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 
+    @Column(name = "start_time")
+    private LocalTime startTime;
+
     @Column(name = "schedule_id", nullable = false)
     private Integer scheduleId;
 
@@ -53,7 +57,7 @@ public class Workout {
     }
 
     // Default constructor for JPA
-    protected Workout() {
+    public Workout() {
     }
 
 
@@ -103,6 +107,14 @@ public class Workout {
 
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public LocalTime getStartTime() {
+        return startTime;
+    }
+
+    public void setStartTime(LocalTime startTime) {
+        this.startTime = startTime;
     }
 
     public Integer getScheduleId() {

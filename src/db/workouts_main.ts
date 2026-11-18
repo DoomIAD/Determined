@@ -17,7 +17,7 @@ export async function getActiveSchedule() {
             recurrence_type,
             is_active
          FROM schedules
-         WHERE is_active = 1
+         WHERE is_active = 1 AND (is_deleted IS NULL OR is_deleted = 0)
          LIMIT 1`
     );
 
@@ -53,7 +53,7 @@ export async function getWorkoutsForSchedule(scheduleID: number) {
             created_at,
             updated_at
          FROM workouts
-         WHERE schedule_id = ?
+         WHERE schedule_id = ? AND (is_deleted IS NULL OR is_deleted = 0)
          ORDER BY day_of_week, start_time`,
         [scheduleID]
     );
@@ -95,7 +95,9 @@ export async function getWorkoutById(workoutId: number) {
     );
 
     return result ?? null;
-}export async function getExercisesForWorkout(workoutId: number) {
+}
+
+export async function getExercisesForWorkout(workoutId: number) {
     const db = await dbPromise;
 
     const result = await db.getAllAsync<any>(
@@ -202,4 +204,93 @@ export async function deleteWorkout(workoutID: number) {
     );
 
     return result;
+}
+
+export async function offlineDeleteWorkout(workoutID: number) {
+    const db = await dbPromise;
+
+    const result = await db.runAsync(
+        `UPDATE workouts 
+         SET is_deleted = 1, synced = 0 
+         WHERE workout_id = ?`,
+        [workoutID]
+    );
+
+    return result;
+}
+
+export async function updateWorkout({
+  workoutId,
+  scheduleId,
+  name,
+  description,
+  dayOfWeek,
+  startTime,
+  iconId,
+  exerciseIds = [],
+  synced = 0,
+}: {
+  workoutId: number;
+  scheduleId?: number;
+  name: string;
+  description: string | null;
+  dayOfWeek: number;
+  startTime: string;
+  iconId: number;
+  exerciseIds?: number[];
+  synced?: number;
+}) {
+  const db = await dbPromise;
+
+  await db.withTransactionAsync(async () => {
+    // update workouts table
+    if (scheduleId !== undefined && scheduleId !== null) {
+      await db.runAsync(
+        `UPDATE workouts 
+         SET schedule_id = ?,
+             name = ?,
+             description = ?,
+             day_of_week = ?,
+             start_time = ?,
+             icon_id = ?,
+             synced = ?,
+             updated_at = CURRENT_TIMESTAMP
+         WHERE workout_id = ?;`,
+        [scheduleId, name, description, dayOfWeek, startTime, iconId, synced, workoutId]
+      );
+    } else {
+      await db.runAsync(
+        `UPDATE workouts 
+         SET name = ?,
+             description = ?,
+             day_of_week = ?,
+             start_time = ?,
+             icon_id = ?,
+             synced = ?,
+             updated_at = CURRENT_TIMESTAMP
+         WHERE workout_id = ?;`,
+        [name, description, dayOfWeek, startTime, iconId, synced, workoutId]
+      );
+    }
+
+    // remove old mapping
+    await db.runAsync(
+      `DELETE FROM workout_exercises WHERE workout_id = ?;`,
+      [workoutId]
+    );
+
+    // put new exercise into workout exercise table with workout
+    for (let i = 0; i < exerciseIds.length; i++) {
+      const exerciseId = exerciseIds[i];
+      const sortOrder = i + 1;
+
+      await db.runAsync(
+        `INSERT INTO workout_exercises (workout_id, exercise_id, sort_order, sets_target, reps_target, synced)
+         VALUES (?, ?, ?, 0, 0, ?)`,
+        [workoutId, exerciseId, sortOrder, synced]
+      );
+    }
+  });
+
+  return workoutId;
 }

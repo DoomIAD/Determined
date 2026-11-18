@@ -19,7 +19,8 @@ import PrimaryButton from "../components/buttons/PrimaryButton";
 import DatePicker from "../components/forms/DatePicker";
 import FormInput from "../components/forms/FormInput";
 import ModalDropdown from "../components/forms/ModalDropdown";
-
+import { useUser } from "../context/UserContext";
+import { createOrUpdateUserAttributes } from "@/api/userAttributes";
 // --------------------------------------------------------------------------
 
 // Removed the values and form validation just moves to home screen
@@ -27,7 +28,6 @@ export default function AssessmentScreen() {
     const { colors: Colors } = useTheme();
     const styles = useLoginStyles(); // shared styles from GlobalStyles.ts
     
-    const [cloudUserId, setCloudUserId] = useState(105); // PLACEHOLDER ID. Should come from cloud first time
     const [error, setError] = useState("");
 
     const [birthdate, setBirthdate] = useState <Date | null>(null);
@@ -40,13 +40,16 @@ export default function AssessmentScreen() {
     const handleUnitChange = (u: "metric" | "imperial") => {
         updateSettingsUnits(u);
     };
+    const { user } = useUser();
+    const userId = user?.userId || null;
 
 
     const handleSignUp = async () => {
+        console.log("User ID:", userId);
         if (!(Number(weightNew) > 0)) {
             setError("Weight must be greater than 0.");
             return;
-        } else if (cloudUserId === null) {
+        } else if (userId === null) {
             setError("Unable to find user.");
             return;
         } else if (!(Number(height) > 0)) {
@@ -63,21 +66,41 @@ export default function AssessmentScreen() {
             return;
         }
 
-        await setUserId(cloudUserId);
+        await setUserId(userId);
+
+        // Convert the typed weight to kg before storing
+        const weightKg = unit === "imperial" ? Number(weightNew) * 0.45359237 : Number(weightNew);
+        await setWeight({ userId: userId, weightKg: weightKg });
+
 
         await updateUserAttributes(
             birthdate,
             gender,
             Number(height),
+            weightKg,
             null,
             null,
         );
 
-        // Convert the typed weight to kg before storing
-        const weightKg = unit === "imperial" ? Number(weightNew) * 0.45359237 : Number(weightNew);
-        await setWeight({ userId: cloudUserId, weightKg: weightKg });
-
         await updateSettingsUnits(unit); // makes sure the default is saved too
+
+        try {
+            await createOrUpdateUserAttributes({
+                userId: userId,
+                birthdate: birthdate.toISOString().split("T")[0], 
+                gender: gender,
+                heightCm: Number(height),
+                weightKg: weightKg,
+                neckCircumference: 0,
+                waistCircumference: 0,
+                goalWeight: 0,
+            });
+        } catch (error) {
+            console.error("Error", error);
+
+        }
+
+
 
         setError("");
         router.replace("/home")

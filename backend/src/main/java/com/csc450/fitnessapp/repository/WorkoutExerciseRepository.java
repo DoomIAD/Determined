@@ -16,4 +16,7 @@ public interface WorkoutExerciseRepository extends JpaRepository<WorkoutExercise
 
     // Find specfic exercise with workout and exercise id
     Optional<WorkoutExercise> findByWorkoutIdAndExerciseId(Integer workoutId, Integer exerciseId);
+
+    // Delete exercise mapping
+    void deleteByWorkoutId(Integer workoutId);
 }

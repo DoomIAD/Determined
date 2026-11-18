@@ -28,6 +28,7 @@ export async function getSchedules() {
             recurrence_type,
             is_active
          FROM schedules
+         WHERE is_deleted = 0 OR is_deleted IS NULL
          ORDER BY 
             is_active DESC,
             schedule_id ASC`,
@@ -53,18 +54,29 @@ export async function updateActiveSchedule(scheduleID: number) {
 // Creates a new schedule and sets it as inactive
 export async function createSchedule(
     name: string,
-    recurrenceType: number
+    recurrenceType: number,
+    synced: number = 0,
+    serverScheduleId?: number
 ) {
     const db = await dbPromise;
     const userId = await getUserId();
 
-    const result = await db.runAsync(
-        `INSERT INTO schedules (user_id, name, recurrence_type, is_active)
-         VALUES (?, ?, ?, 0)`,
-        [userId, name, recurrenceType]
-    );
+    if (serverScheduleId) {
+        const result = await db.runAsync(
+            `INSERT INTO schedules (schedule_id, user_id, name, recurrence_type, synced)
+             VALUES (?, ?, ?, ?, ?)`,
+            [serverScheduleId, userId, name, recurrenceType, synced]
+        );
+        return result;
+    } else {
+        const result = await db.runAsync(
+            `INSERT INTO schedules (user_id, name, recurrence_type, synced)
+             VALUES (?, ?, ?, ?)`,
+            [userId, name, recurrenceType, synced]
+        );
+        return result;
+    }
 
-    return result;
 }
 
 // Creates a new schedule and sets it as inactive
@@ -75,6 +87,21 @@ export async function deleteSchedule(
 
     const result = await db.runAsync(
         `DELETE FROM schedules WHERE schedule_id = ?`,
+        [scheduleID]
+    );
+
+    return result;
+}
+
+export async function offlineDeleteSchedule(
+    scheduleID: number
+) {
+    const db = await dbPromise;
+
+    const result = await db.runAsync(
+        `UPDATE schedules 
+         SET is_deleted = 1, synced = 0 
+         WHERE schedule_id = ?`,
         [scheduleID]
     );
 

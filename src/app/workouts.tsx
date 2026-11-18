@@ -5,26 +5,29 @@ import { router } from "expo-router";
 // Expo Router is used to move between screens in the app.
 // React Native components used to build this screen.
 import {
-    Alert,
-    FlatList,
-    GestureResponderEvent,
-    Image,
-    Modal,
-    Pressable,
-    Text,
-    useWindowDimensions,
-    View
+  Alert,
+  FlatList,
+  GestureResponderEvent,
+  Image,
+  Modal,
+  Pressable,
+  Text,
+  useWindowDimensions,
+  View,
 } from "react-native";
 
 // Shared design constants used throughout the app.
 import { useWorkoutStyles } from "@/components/theme/workoutThemes";
 import {
-    deleteWorkout,
-    getActiveSchedule,
-    getWorkoutsForSchedule,
+  deleteWorkout,
+  getActiveSchedule,
+  getWorkoutsForSchedule,
+  offlineDeleteWorkout,
 } from "@/db/workouts_main";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { useEffect, useState } from "react";
+import * as Network from "expo-network";
+import { deleteWorkoutApi } from "@/api/workout";
 
 // --------------------------------------------------------------------------
 // WorkoutsScreen is the main landing page for workout management.
@@ -33,7 +36,7 @@ export default function WorkoutsScreen() {
   const styles = useWorkoutStyles();
   // Navigation bar functions
   // Navigate to the home page.
-   // Navigate to the workout section.
+  // Navigate to the workout section.
   const handlesHome = () => {
     router.push("/home");
   };
@@ -196,16 +199,21 @@ export default function WorkoutsScreen() {
         return;
       }
 
-      if (schedule.schedule_id) {
-        setScheduleID(schedule.schedule_id);
+      // define var first
+      const activeId = schedule.schedule_id;
+      const activeName = schedule.name;
+      const activeRecurrence = schedule.recurrence_type;
+
+      if (activeId) {
+        setScheduleID(activeId);
       }
 
-      if (schedule.name) {
-        setScheduleName(schedule.name);
+      if (activeName) {
+        setScheduleName(activeName);
       }
 
-      if (schedule.recurrence_type != null) {
-        setScheduleRecurrenceType(schedule.recurrence_type);
+      if (activeRecurrence != null) {
+        setScheduleRecurrenceType(activeRecurrence);
       }
 
       // If there is an active schedule, load its workouts
@@ -230,6 +238,7 @@ export default function WorkoutsScreen() {
   };
 
   const handleCreateWorkout = () => {
+    console.log("Creating new workout for schedule:", scheduleID, scheduleName);
     if (scheduleID === null || scheduleName === null) return;
 
     router.push({
@@ -263,8 +272,18 @@ export default function WorkoutsScreen() {
     if (menuWorkoutId === null) return;
     const id = menuWorkoutId;
     closeMenu();
-    //router.push({ pathname: "/workouts_edit", params: { workoutId: id } });
-    console.log("Editing workout:", id);
+
+    const targetWorkout = workouts.find((w) => w.workout_id === id);
+
+    router.push({
+      pathname: "/workouts_create",
+      params: {
+        workoutId: String(id),
+        scheduleId: String(scheduleID ?? targetWorkout?.schedule_id ?? ""),
+        scheduleName: scheduleName ?? "Schedule",
+        recurrenceType: String(scheduleRecurrenceType ?? 0),
+      },
+    });
   };
 
   // Handles the deletion of a workout with confirmation alert
@@ -280,10 +299,35 @@ export default function WorkoutsScreen() {
           text: "Delete",
           style: "destructive",
           onPress: async () => {
-            // Deletes selected workout from the database
-            await deleteWorkout(id);
-            // Takes it out of the list immediatley
-            setWorkouts((prev) => prev.filter((w) => w.workout_id !== id));
+            try {
+              const networkState = await Network.getNetworkStateAsync();
+              const isOnline =
+                networkState.isConnected && networkState.isInternetReachable;
+
+              if (isOnline) {
+                // delete from server first, then delete locally if successful
+                await deleteWorkoutApi(id);
+                await deleteWorkout(id);
+
+                // Takes it out of the list immediatley
+                setWorkouts((prev) => prev.filter((w) => w.workout_id !== id));
+              } else {
+                console.log("[DeleteWorkout] Offline mode active.");
+
+                // delete locally and mark for sync later
+                await offlineDeleteWorkout(id);
+                // Takes it out of the list immediatley
+                setWorkouts((prev) => prev.filter((w) => w.workout_id !== id));
+              }
+            } catch (error) {
+              console.error(
+                "[DeleteWorkout] ERROR CAUGHT: Failed to delete workout online",
+                error,
+              );
+
+              await offlineDeleteWorkout(id);
+              setWorkouts((prev) => prev.filter((w) => w.workout_id !== id));
+            }
           },
         },
       ]);
@@ -316,7 +360,11 @@ export default function WorkoutsScreen() {
             handleSchedulePress();
           }}
         >
-          <Ionicons name="calendar-outline" color={Colors.primaryText} size={30} />
+          <Ionicons
+            name="calendar-outline"
+            color={Colors.primaryText}
+            size={30}
+          />
         </Pressable>
       </View>
 
@@ -370,18 +418,19 @@ export default function WorkoutsScreen() {
                   {item.name}
                 </Text>
 
+                {item.estimated_time != null ? (
+                  <View style={styles.durationRow}>
+                    <Ionicons
+                      name="time-outline"
+                      color={Colors.secondaryText}
+                      size={23}
+                    />
 
-                { item.estimated_time != null ?
-                <View style={styles.durationRow}>
-                  <Ionicons name="time-outline" color={Colors.secondaryText} size={23} />
-
-                  <Text style={styles.durationText}>
-                    {item.estimated_time} min
-                  </Text>
-                </View>
-                :
-                null
-        }
+                    <Text style={styles.durationText}>
+                      {item.estimated_time} min
+                    </Text>
+                  </View>
+                ) : null}
               </View>
 
               {/* More options */}
@@ -390,7 +439,11 @@ export default function WorkoutsScreen() {
                 onPress={(e) => handleElipsePress(item.workout_id, e)}
                 hitSlop={10}
               >
-                <Ionicons name="ellipsis-vertical" color={Colors.secondaryText} size={23} />
+                <Ionicons
+                  name="ellipsis-vertical"
+                  color={Colors.secondaryText}
+                  size={23}
+                />
               </Pressable>
             </Pressable>
           );
@@ -404,33 +457,33 @@ export default function WorkoutsScreen() {
         <Text style={styles.newWorkoutText}>New Workout</Text>
       </Pressable>
 
-            {/* --------------------------------------------------------------------------- */}
+      {/* --------------------------------------------------------------------------- */}
       {/* Bottom Navigation */}
 
       <View style={styles.bottomNavigation}>
         <Pressable style={styles.navItem} onPress={handlesHome}>
           <Image
-          source={require('@/assets/images/house.png')}
-          style={styles.navIcon}
-          resizeMode="contain"
+            source={require("@/assets/images/house.png")}
+            style={styles.navIcon}
+            resizeMode="contain"
           />
           <Text style={styles.navText}>Home</Text>
         </Pressable>
 
         <Pressable style={styles.navItem}>
           <Image
-          source={require('@/assets/images/dumbbell.png')}
-          style={styles.activeNavIcon}
-          resizeMode="contain"
+            source={require("@/assets/images/dumbbell.png")}
+            style={styles.activeNavIcon}
+            resizeMode="contain"
           />
           <Text style={styles.activeNavText}>Workouts</Text>
         </Pressable>
 
         <Pressable style={styles.navItem} onPress={handleCoach}>
           <Image
-          source={require('@/assets/images/sparkles.png')}
-          style={styles.navIcon}
-          resizeMode="contain"
+            source={require("@/assets/images/sparkles.png")}
+            style={styles.navIcon}
+            resizeMode="contain"
           />
           <Text style={styles.navText}>Coach</Text>
         </Pressable>
@@ -438,18 +491,18 @@ export default function WorkoutsScreen() {
         {/* History is the currently active screen. */}
         <Pressable style={styles.navItem} onPress={handleHistory}>
           <Image
-          source={require('@/assets/images/chart.png')}
-          style={styles.navIcon}
-          resizeMode="contain"
+            source={require("@/assets/images/chart.png")}
+            style={styles.navIcon}
+            resizeMode="contain"
           />
           <Text style={styles.navText}>History</Text>
         </Pressable>
 
         <Pressable style={styles.navItem} onPress={handleProfile}>
           <Image
-          source={require('@/assets/images/user.png')}
-          style={styles.navIcon}
-          resizeMode="contain"
+            source={require("@/assets/images/user.png")}
+            style={styles.navIcon}
+            resizeMode="contain"
           />
           <Text style={styles.navText}>Profile</Text>
         </Pressable>

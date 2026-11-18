@@ -3,6 +3,8 @@ import { Text, View } from "react-native";
 
 import { useTheme } from "@/components/theme/GetTheme";
 import { useLoginStyles } from "@/components/theme/loginThemes";
+import { useLocalSearchParams } from "expo-router";
+import { useState } from "react";
 import PrimaryButton from "../components/buttons/PrimaryButton";
 import FormInput from "../components/forms/FormInput";
 
@@ -10,9 +12,24 @@ import FormInput from "../components/forms/FormInput";
 export default function recoveryCodeScreen() {
   const styles = useLoginStyles(); // shared styles from GlobalStyles.ts
   const { colors: Colors } = useTheme();
+  const { email } = useLocalSearchParams<{ email: string }>();
+
+  const [code, setCode] = useState("");
+  const [errorMessage, setErrorMessage] = useState("");
 
   const handleEnter = () => {
-    router.push("/passwordReset");
+    if (!code || code.length !== 6) {
+      setErrorMessage("Please enter your 6-digit code.");
+      return;
+    }
+
+    router.push({
+      pathname: "/passwordReset",
+      params: {
+          email,
+          code
+      }
+    });
   };
 
   return (
@@ -29,7 +46,12 @@ export default function recoveryCodeScreen() {
           placeholder="Enter your code"
           keyboardType="number-pad"
           autoCapitalize="none"
+          value={code}
+          onChangeText={setCode}
         />
+        {errorMessage ? (
+          <Text style={styles.errorText}>{errorMessage}</Text>
+        ) : null}
 
         <PrimaryButton
           title="Confirm"

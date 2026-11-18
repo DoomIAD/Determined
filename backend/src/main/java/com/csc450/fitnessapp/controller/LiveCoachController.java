@@ -1,15 +1,23 @@
+
 package com.csc450.fitnessapp.controller;
 
-import java.util.Map;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.Map;
+import java.util.UUID;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.util.LinkedMultiValueMap;
-import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -17,23 +25,96 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.client.RestClient;
 import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/live-coach")
 public class LiveCoachController {
 
-    private final RestClient restClient = RestClient.create();
-
     private static final String POSE_SERVICE_BASE_URL =
             "http://127.0.0.1:8001";
 
-    private static final String POSE_SERVICE_URL =
-            POSE_SERVICE_BASE_URL + "/detect";
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
+    private final HttpClient httpClient = HttpClient.newBuilder()
+            .version(HttpClient.Version.HTTP_1_1)
+            .connectTimeout(Duration.ofSeconds(10))
+            .build();
 
     // --------------------------------------------------
-    // EXISTING SNAPSHOT ANALYSIS
+    // SEND REQUEST TO PYTHON
+    // --------------------------------------------------
+
+    private ResponseEntity<?> sendToPython(
+            String method,
+            String path,
+            String contentType,
+            byte[] body
+    ) {
+        try {
+            HttpRequest.Builder builder = HttpRequest.newBuilder()
+                    .uri(URI.create(POSE_SERVICE_BASE_URL + path))
+                    .timeout(Duration.ofSeconds(30))
+                    .header("Accept", "application/json");
+
+            if (contentType != null) {
+                builder.header("Content-Type", contentType);
+            }
+
+            if ("POST".equals(method)) {
+                builder.POST(
+                        HttpRequest.BodyPublishers.ofByteArray(
+                                body == null ? new byte[0] : body
+                        )
+                );
+            } else {
+                builder.GET();
+            }
+
+            HttpResponse<String> response = httpClient.send(
+                    builder.build(),
+                    HttpResponse.BodyHandlers.ofString()
+            );
+
+            System.out.println(
+                    "LIVE COACH: Python " + method + " " + path
+                            + " -> HTTP " + response.statusCode()
+            );
+
+            if (response.statusCode() >= 400) {
+                System.err.println(
+                        "LIVE COACH: Python response: "
+                                + response.body()
+                );
+            }
+
+            Object result;
+
+            try {
+                result = objectMapper.readValue(
+                        response.body(),
+                        Object.class
+                );
+            } catch (Exception parseError) {
+                result = Map.of(
+                        "message", response.body()
+                );
+            }
+
+            return ResponseEntity.status(response.statusCode())
+                    .body(result);
+
+        } catch (InterruptedException error) {
+            Thread.currentThread().interrupt();
+            return serviceUnavailable(error);
+
+        } catch (Exception error) {
+            return serviceUnavailable(error);
+        }
+    }
+
+    // --------------------------------------------------
+    // SNAPSHOT ANALYSIS
     // --------------------------------------------------
 
     @PostMapping(
@@ -54,46 +135,42 @@ public class LiveCoachController {
         }
 
         try {
-            ByteArrayResource imageResource = new ByteArrayResource(
-                    image.getBytes()
-            ) {
-                @Override
-                public String getFilename() {
-                    return "snapshot.jpg";
-                }
-            };
+            String boundary = "FitFitness-" + UUID.randomUUID();
 
-            HttpHeaders fileHeaders = new HttpHeaders();
-            fileHeaders.setContentType(MediaType.IMAGE_JPEG);
+            ByteArrayOutputStream output =
+                    new ByteArrayOutputStream();
 
-            HttpEntity<ByteArrayResource> filePart =
-                    new HttpEntity<>(imageResource, fileHeaders);
+            String header =
+                    "--" + boundary + "\r\n"
+                            + "Content-Disposition: form-data; "
+                            + "name=\"image\"; filename=\"snapshot.jpg\"\r\n"
+                            + "Content-Type: image/jpeg\r\n\r\n";
 
-            MultiValueMap<String, Object> body =
-                    new LinkedMultiValueMap<>();
-
-            body.add("image", filePart);
-
-            Map<?, ?> poseResult = restClient.post()
-                    .uri(POSE_SERVICE_URL)
-                    .contentType(MediaType.MULTIPART_FORM_DATA)
-                    .body(body)
-                    .retrieve()
-                    .body(Map.class);
-
-            return ResponseEntity.ok(poseResult);
-
-        } catch (Exception error) {
-            error.printStackTrace();
-
-            return ResponseEntity.status(
-                    HttpStatus.BAD_GATEWAY
-            ).body(
-                    Map.of(
-                            "success", false,
-                            "message", "Pose detection service unavailable"
-                    )
+            output.write(
+                    header.getBytes(StandardCharsets.UTF_8)
             );
+
+            output.write(image.getBytes());
+
+            output.write(
+                    ("\r\n--" + boundary + "--\r\n")
+                            .getBytes(StandardCharsets.UTF_8)
+            );
+
+            System.out.println(
+                    "LIVE COACH: Forwarding snapshot, bytes="
+                            + image.getSize()
+            );
+
+            return sendToPython(
+                    "POST",
+                    "/detect",
+                    "multipart/form-data; boundary=" + boundary,
+                    output.toByteArray()
+            );
+
+        } catch (IOException error) {
+            return serviceUnavailable(error);
         }
     }
 
@@ -105,18 +182,24 @@ public class LiveCoachController {
     public ResponseEntity<?> startSession(
             @RequestBody Map<String, Object> request
     ) {
-        try {
-            Map<?, ?> result = restClient.post()
-                    .uri(POSE_SERVICE_BASE_URL + "/sessions/start")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .body(request)
-                    .retrieve()
-                    .body(Map.class);
 
-            return ResponseEntity.ok(result);
+        try {
+            byte[] json = objectMapper.writeValueAsBytes(request);
+
+            System.out.println(
+                    "LIVE COACH: Starting session with "
+                            + new String(json, StandardCharsets.UTF_8)
+            );
+
+            return sendToPython(
+                    "POST",
+                    "/sessions/start",
+                    "application/json",
+                    json
+            );
 
         } catch (Exception error) {
-            return poseServiceUnavailable(error);
+            return serviceUnavailable(error);
         }
     }
 
@@ -129,19 +212,19 @@ public class LiveCoachController {
             @PathVariable String sessionId,
             @RequestBody Map<String, Object> request
     ) {
-        try {
-            Map<?, ?> result = restClient.post()
-                    .uri(POSE_SERVICE_BASE_URL
-                            + "/sessions/{sessionId}/frames", sessionId)
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .body(request)
-                    .retrieve()
-                    .body(Map.class);
 
-            return ResponseEntity.ok(result);
+        try {
+            byte[] json = objectMapper.writeValueAsBytes(request);
+
+            return sendToPython(
+                    "POST",
+                    "/sessions/" + sessionId + "/frames",
+                    "application/json",
+                    json
+            );
 
         } catch (Exception error) {
-            return poseServiceUnavailable(error);
+            return serviceUnavailable(error);
         }
     }
 
@@ -153,18 +236,13 @@ public class LiveCoachController {
     public ResponseEntity<?> getSession(
             @PathVariable String sessionId
     ) {
-        try {
-            Map<?, ?> result = restClient.get()
-                    .uri(POSE_SERVICE_BASE_URL
-                            + "/sessions/{sessionId}", sessionId)
-                    .retrieve()
-                    .body(Map.class);
 
-            return ResponseEntity.ok(result);
-
-        } catch (Exception error) {
-            return poseServiceUnavailable(error);
-        }
+        return sendToPython(
+                "GET",
+                "/sessions/" + sessionId,
+                null,
+                null
+        );
     }
 
     // --------------------------------------------------
@@ -175,33 +253,35 @@ public class LiveCoachController {
     public ResponseEntity<?> endSession(
             @PathVariable String sessionId
     ) {
-        try {
-            Map<?, ?> result = restClient.post()
-                    .uri(POSE_SERVICE_BASE_URL
-                            + "/sessions/{sessionId}/end", sessionId)
-                    .retrieve()
-                    .body(Map.class);
 
-            return ResponseEntity.ok(result);
-
-        } catch (Exception error) {
-            return poseServiceUnavailable(error);
-        }
+        return sendToPython(
+                "POST",
+                "/sessions/" + sessionId + "/end",
+                null,
+                new byte[0]
+        );
     }
 
     // --------------------------------------------------
-    // SHARED ERROR HANDLING
+    // ERROR HANDLING
     // --------------------------------------------------
 
-    private ResponseEntity<?> poseServiceUnavailable(
+    private ResponseEntity<?> serviceUnavailable(
             Exception error
     ) {
+
+        System.err.println(
+                "LIVE COACH: Communication error: "
+                        + error.getMessage()
+        );
+
         error.printStackTrace();
 
         return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(
                 Map.of(
                         "success", false,
-                        "message", "Workout analysis service unavailable"
+                        "message",
+                        "Workout analysis service unavailable"
                 )
         );
     }

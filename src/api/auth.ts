@@ -48,7 +48,7 @@ export type RegisterRequest = {
 };
 
 // Register a new user and return their account information.
-export async function register(data: RegisterRequest): Promise<UserResponse> {
+export async function register(data: RegisterRequest): Promise<LoginResponse> {
   if (!API_URL) {
     throw new Error("EXPO_PUBLIC_API_URL is not configured.");
   }
@@ -80,4 +80,68 @@ export async function register(data: RegisterRequest): Promise<UserResponse> {
       throw new Error(message);
     }
     return (await response.json()) as UserResponse;
+}
+
+
+// Email password reset stuff
+export async function forgotPassword(email: string) {
+    if (!API_URL) {
+        throw new Error("EXPO_PUBLIC_API_URL is not configured.");
+    }
+
+    const response = await fetch(
+        `${API_URL}/api/auth/forgot-password`,
+        {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+                email: email.trim(),
+            }),
+        }
+    );
+
+    if (!response.ok) {
+        throw new Error(
+            `Password reset request failed: HTTP ${response.status}`
+        );
+    }
+
+    return response.json();
+}
+
+export async function resetPassword(
+    email: string,
+    code: string,
+    newPassword: string
+) {
+    if (!API_URL) {
+        throw new Error("EXPO_PUBLIC_API_URL is not configured.");
+    }
+
+    const response = await fetch(
+        `${API_URL}/api/auth/reset-password`,
+        {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+                email,
+                code,
+                newPassword,
+            }),
+        }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+        throw new Error(
+            data.message || "Password reset failed."
+        );
+    }
+
+    return data;
 }
