@@ -433,6 +433,29 @@ export const createHistoryStyles = (Colors: ThemeColors) =>
     width: 300,
     height: 300,
   },
+  emptyActivityContainer: {
+  alignItems: "center",
+  justifyContent: "center",
+  paddingVertical: 20,
+  paddingHorizontal: 16,
+},
+emptyActivityText: {
+  color: Colors.secondaryText,
+  fontSize: 14,
+  textAlign: "center",
+  marginBottom: 12,
+},
+emptyActivityButton: {
+  backgroundColor: Colors.primary,
+  paddingVertical: 10,
+  paddingHorizontal: 18,
+  borderRadius: 10,
+},
+emptyActivityButtonText: {
+  color: Colors.primaryContainer,
+  fontSize: 14,
+  fontWeight: "600",
+},
   })
 
 // Use in any screen: const styles = useHistoryStyles();

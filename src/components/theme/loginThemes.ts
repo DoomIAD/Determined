@@ -108,7 +108,7 @@ export const createLoginStyles = (Colors: ThemeColors) =>
 
   // Adds some separation between the form and the main button.
   signUpButton: {
-    marginTop: Layout.spacingSm,
+    marginTop: Layout.spacingMd,
   },
 
   // Aligns the login prompt and link on the same row.

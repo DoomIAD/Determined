@@ -106,6 +106,10 @@ export default function AssessmentScreen() {
         router.replace("/home")
     };
 
+    const handleSkip = async () => {
+        router.replace("/home")
+
+    }
     return (
         // KeyboardAvoidingView helps prevent the keyboard from covering
         // text fields on mobile devices.
@@ -239,6 +243,13 @@ export default function AssessmentScreen() {
                     <PrimaryButton
                         title="Sign Up"
                         onPress={handleSignUp}
+                        style={styles.signUpButton}
+                    />
+
+                    {/* Primary action */}
+                    <PrimaryButton
+                        title="Skip"
+                        onPress={handleSkip}
                         style={styles.signUpButton}
                     />
 

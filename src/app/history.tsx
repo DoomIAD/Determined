@@ -39,6 +39,7 @@ import {
   ScrollView,
   Text,
   View,
+  TouchableOpacity,
 } from "react-native";
 import FormInput from "../components/forms/FormInput";
 
@@ -445,36 +446,38 @@ export default function HistoryScreen() {
     progressionData.map((item) => item.value),
   );
   // helper func to parse json array
-const formatArrayField = (fieldValue?: string | null): string => {
-  if (!fieldValue) return "";
-  let result = "";
-  
-  try {
-    const parsed = JSON.parse(fieldValue);
-    if (Array.isArray(parsed)) {
-      result = parsed.filter(Boolean).join(", ");
-    } else {
-      result = fieldValue;
-    }
-  } catch (e) {
-    result = fieldValue.replace(/[\[\]"]/g, "").trim();
-  }
+  const formatArrayField = (fieldValue?: string | null): string => {
+    if (!fieldValue) return "";
+    let result = "";
 
-  return result.charAt(0).toUpperCase() + result.slice(1);
-};
-
-const getFirstExerciseImage = (imagesField: string | null | undefined): string | null => {
-  if (!imagesField) return null;
-  try {
-    const parsed = JSON.parse(imagesField);
-    if (Array.isArray(parsed) && parsed.length > 0) {
-      return `https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/${parsed[0]}`;
+    try {
+      const parsed = JSON.parse(fieldValue);
+      if (Array.isArray(parsed)) {
+        result = parsed.filter(Boolean).join(", ");
+      } else {
+        result = fieldValue;
+      }
+    } catch (e) {
+      result = fieldValue.replace(/[\[\]"]/g, "").trim();
     }
-  } catch (e) {
-    console.error("Failed to parse exercise images:", e);
-  }
-  return null;
-};
+
+    return result.charAt(0).toUpperCase() + result.slice(1);
+  };
+
+  const getFirstExerciseImage = (
+    imagesField: string | null | undefined,
+  ): string | null => {
+    if (!imagesField) return null;
+    try {
+      const parsed = JSON.parse(imagesField);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return `https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/${parsed[0]}`;
+      }
+    } catch (e) {
+      console.error("Failed to parse exercise images:", e);
+    }
+    return null;
+  };
   //===================================================================================
   return (
     <View style={styles.screen}>
@@ -496,7 +499,7 @@ const getFirstExerciseImage = (imagesField: string | null | undefined): string |
             <View style={styles.modalView}>
               <Image
                 source={{
-                  uri: getFirstExerciseImage(selectedExercise?.images) || "", 
+                  uri: getFirstExerciseImage(selectedExercise?.images) || "",
                 }}
                 style={styles.exerciseImg}
                 resizeMode="contain"
@@ -509,11 +512,11 @@ const getFirstExerciseImage = (imagesField: string | null | undefined): string |
                   <Text style={styles.boldText}>Level:</Text>{" "}
                   {formatArrayField(selectedExercise?.level)}
                 </Text>
-                                <Text style={styles.modalExerciseText}>
+                <Text style={styles.modalExerciseText}>
                   <Text style={styles.boldText}>Force:</Text>{" "}
                   {formatArrayField(selectedExercise?.force)}
                 </Text>
-                                <Text style={styles.modalExerciseText}>
+                <Text style={styles.modalExerciseText}>
                   <Text style={styles.boldText}>Category:</Text>{" "}
                   {formatArrayField(selectedExercise?.category)}
                 </Text>
@@ -653,7 +656,7 @@ const getFirstExerciseImage = (imagesField: string | null | undefined): string |
             <Text style={styles.graphTitle}>
               {currentWeight
                 ? `${fromKg(currentWeight.weightKg)} ${unit}`
-                : "--"}
+                : "No Weight Logged Yet"}
             </Text>
           </View>
 
@@ -673,9 +676,15 @@ const getFirstExerciseImage = (imagesField: string | null | undefined): string |
               }}
             >
               <Text style={styles.goalWidgetLabel}>Target</Text>
-              <Text style={styles.goalWidgetValue}>
-                {weightGoal !== null ? `${fromKg(weightGoal)} ${unit}` : "--"}
-              </Text>
+              {weightGoal !== null ? (
+                <Text style={styles.goalWidgetValue}>
+                  {`${fromKg(weightGoal)} ${unit}`}
+                </Text>
+              ) : (
+                <Text style={styles.goalWidgetValue}>
+                  Click here to set target weight
+                </Text>
+              )}
             </Pressable>
 
             {weightChartWidth > 0 && (
@@ -768,10 +777,28 @@ const getFirstExerciseImage = (imagesField: string | null | undefined): string |
           </View>
         </View>
 
+        {(!recentWorkouts || recentWorkouts.length === 0) &&
+        (!pastExercises || pastExercises.length === 0) ? (
+          <View style={styles.emptyActivityContainer}>
+            <Text style={styles.emptyActivityText}>
+              No recent workouts or exercises yet. Go to Workouts to add one.
+            </Text>
+            <TouchableOpacity
+              style={styles.emptyActivityButton}
+              onPress={() => router.push("/workouts")}
+            >
+              <Text style={styles.emptyActivityButtonText}>Go to Workouts</Text>
+            </TouchableOpacity>
+          </View>
+        ) : null}
+
         {/* Recent Workouts list */}
-        <View style={styles.listContainer}>
-          <Text style={styles.listTitle}>Recent Workouts</Text>
-        </View>
+        {(!recentWorkouts || recentWorkouts.length === 0) &&
+        (!pastExercises || pastExercises.length === 0) ? null : (
+          <View style={styles.listContainer}>
+            <Text style={styles.listTitle}>Recent Workouts</Text>
+          </View>
+        )}
         <FlatList
           data={showAllWorkout ? recentWorkouts : recentWorkouts.slice(0, 3)}
           scrollEnabled={false}
@@ -816,7 +843,11 @@ const getFirstExerciseImage = (imagesField: string | null | undefined): string |
 
         {/* Past exercises list */}
         <View style={styles.listContainer}>
-          <Text style={styles.listTitle}>Past Exercises</Text>
+          {(!recentWorkouts || recentWorkouts.length === 0) &&
+          (!pastExercises || pastExercises.length === 0) ? null : (
+            <Text style={styles.listTitle}>Past Exercises</Text>
+          )}
+
           <FlatList
             data={
               showAllPastExercises ? pastExercises : pastExercises.slice(0, 3)
