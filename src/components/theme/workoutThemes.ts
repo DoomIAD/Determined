@@ -1074,6 +1074,50 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
     justifyContent: "center",
   },
 
+  emptyScheduleContainer: {
+  flex: 1,
+  justifyContent: "center",
+  alignItems: "center",
+  padding: 20,
+},
+emptyScheduleText: {
+  color: Colors.primaryText,
+  fontSize: 16,
+  textAlign: "center",
+  marginBottom: 16,
+},
+emptyScheduleButton: {
+  backgroundColor: Colors.primary,
+  paddingVertical: 12,
+  paddingHorizontal: 20,
+  borderRadius: 10,
+},
+emptyScheduleButtonText: {
+  color: Colors.primaryContainer,
+  fontSize: 15,
+  fontWeight: "600",
+},
+
+noSchedulesContainer: {
+  flex: 1,
+  justifyContent: "center",
+  alignItems: "center",
+  paddingHorizontal: 32,
+},
+noSchedulesTitle: {
+  color: Colors.primaryText,
+  fontSize: 18,
+  fontWeight: "600",
+  marginTop: 12,
+  marginBottom: 6,
+  textAlign: "center",
+},
+noSchedulesSubtitle: {
+  color: Colors.secondaryText,
+  fontSize: 14,
+  textAlign: "center",
+  lineHeight: 20,
+},
   })
 
 // Use in any screen: const styles = useWorkoutStyles();

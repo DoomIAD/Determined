@@ -209,13 +209,11 @@ export default function WorkoutsScreen() {
         await deleteScheduleOnline(scheduleID);
         await deleteSchedule(scheduleID);
       } else {
-
-
         // delete locally and mark for sync later
         await offlineDeleteSchedule(scheduleID);
       }
     } catch (error) {
-      console.log("Error:",error);
+      console.log("Error:", error);
       await offlineDeleteSchedule(scheduleID);
     }
 
@@ -239,6 +237,19 @@ export default function WorkoutsScreen() {
         </Pressable>
         <Text style={styles.title}>Workout Schedules</Text>
       </View>
+      {!schedules || schedules.length === 0 ? (
+        <View style={styles.noSchedulesContainer}>
+          <Ionicons
+            name="calendar-outline"
+            size={44}
+            color={Colors.secondaryText}
+          />
+          <Text style={styles.noSchedulesTitle}>No schedules yet</Text>
+          <Text style={styles.noSchedulesSubtitle}>
+            Tap "+ New Schedule" below to create your first workout schedule.
+          </Text>
+        </View>
+      ) : null}
 
       {/* Workout cards */}
       <FlatList

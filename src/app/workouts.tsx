@@ -14,6 +14,7 @@ import {
   Text,
   useWindowDimensions,
   View,
+  TouchableOpacity,
 } from "react-native";
 
 // Shared design constants used throughout the app.
@@ -375,6 +376,22 @@ export default function WorkoutsScreen() {
       ) : null}
 
       {/* Workout cards */}
+      {scheduleID == null ? (
+        <View style={styles.emptyScheduleContainer}>
+          <Text style={styles.emptyScheduleText}>
+            You need to create a schedule before adding a workout.
+          </Text>
+          <TouchableOpacity
+            style={styles.emptyScheduleButton}
+            onPress={() => {
+              handleSchedulePress();
+            }}
+          >
+            <Text style={styles.emptyScheduleButtonText}>Create Schedule</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
+
       <FlatList
         data={sortedWorkouts}
         keyExtractor={(item) => item.workout_id.toString()}
@@ -450,16 +467,21 @@ export default function WorkoutsScreen() {
         }}
       />
 
-      {/* Create new worouts */}
-      <Pressable style={styles.newWorkoutButton} onPress={handleCreateWorkout}>
-        <Ionicons name="add" color={Colors.primaryContainer} size={39} />
+      {/* Create new workouts */}
+      {scheduleID == null ? null : (
+        <Pressable
+          style={styles.newWorkoutButton}
+          onPress={handleCreateWorkout}
+        >
+          <Ionicons name="add" color={Colors.primaryContainer} size={39} />
 
-        <Text style={styles.newWorkoutText}>New Workout</Text>
-      </Pressable>
+          <Text style={styles.newWorkoutText}>New Workout</Text>
+        </Pressable>
+      ) }
 
       {/* --------------------------------------------------------------------------- */}
       {/* Bottom Navigation */}
-
+      <Text style={styles.newWorkoutText}>test</Text>
       <View style={styles.bottomNavigation}>
         <Pressable style={styles.navItem} onPress={handlesHome}>
           <Image
