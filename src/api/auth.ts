@@ -79,7 +79,7 @@ export async function register(data: RegisterRequest): Promise<LoginResponse> {
       }
       throw new Error(message);
     }
-    return (await response.json()) as UserResponse;
+    return (await response.json()) as LoginResponse;
 }
 
 
