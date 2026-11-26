@@ -1,26 +1,21 @@
 import { router } from "expo-router";
 
 import { useState } from "react";
-import {
-    FlatList,
-    Pressable,
-    Text,
-    TextInput,
-    View
-} from "react-native";
+import { FlatList, Pressable, Text, TextInput, View } from "react-native";
 
 import { useTheme } from "@/components/theme/GetTheme";
 
 import { useCoachStyles } from "@/components/theme/coachThemes";
 import {
-    faCircleArrowLeft,
-    faCircleArrowUp,
+  faCircleArrowLeft,
+  faCircleArrowUp,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
+import { ChatHistoryEntry, sendCoachChatMessage } from "../api/ai";
 export default function coachChat() {
   const { colors: Colors } = useTheme();
   const styles = useCoachStyles(); // shared styles from GlobalStyles.ts
-  
+
   const [msgBoxInput, setMsgBoxInput] = useState<string>("");
 
   interface MessageItem {
@@ -29,18 +24,16 @@ export default function coachChat() {
   }
   const [messages, setMessages] = useState<MessageItem[]>([
     {
-      text: `Lorem ipsum dolor sit amet consectetur adipisicing elit. Tenetur fugit doloremque facere eius voluptas alias dignissimos, eaque maxime labore esse architecto totam, quod inventore quos eveniet harum cupiditate animi beatae.`,
-      label: "user",
-    },
-    {
-      text: `Lorem ipsum dolor sit amet consectetur, adipisicing elit. Facere, quas? Pariatur dolores modi vitae mollitia nostrum quam quos non iste libero est repellendus rem, numquam sapiente aperiam. Sed eos molestias tempora magnam illo quaerat, provident rerum ipsa quo a eum.`,
+      text: `Hello, ask me anything.`,
       label: "coach",
     },
+
   ]);
 
-  const sendMsg = () => {
+  const sendMsg = async () => {
     // clean text
-    if (!msgBoxInput.trim()) return;
+    const cleanedInput = msgBoxInput.trim();
+    if (!cleanedInput) return;
 
     // turn msg strinf into suitable object
     const newMessage: MessageItem = {
@@ -48,9 +41,32 @@ export default function coachChat() {
       label: "user",
     };
 
+    const priorHistory: ChatHistoryEntry[] = messages.map((item) => ({
+      role: item.label,
+      text: item.text,
+    }));
+
     // append to list
     setMessages((prevMessages) => [...prevMessages, newMessage]);
     setMsgBoxInput("");
+    try {
+      const coachReply = await sendCoachChatMessage(cleanedInput, priorHistory);
+      const replyMessage: MessageItem = {
+        text: coachReply || "No response received.",
+        label: "coach",
+      };
+      console.log(replyMessage);
+      setMessages((prevMessages) => [...prevMessages, replyMessage]);
+    } catch (error) {
+      console.error("Error getting coach reply:", error);
+      setMessages((prevMessages) => [
+        ...prevMessages,
+        {
+          text: "Sorry, something went wrong reaching the coach.",
+          label: "coach",
+        },
+      ]);
+    }
   };
 
   return (
@@ -67,38 +83,22 @@ export default function coachChat() {
         </Pressable>
       </View>
 
-      {/* <ScrollView style={styles.messageContainer}> */}
-
-        {/* {messages.map((message, index) =>
-          message.label === "user" ? (
-            <Text key={index} style={[styles.messages, styles.userMessages]}>
-              {message.text}
-            </Text>
-          ) : (
-            <Text key={index} style={[styles.messages, styles.coachMessages]}>
-              {message.text}
-            </Text>
-          ),
-        )} */}
-
-
-      {/* </ScrollView> */}
-
-
-<FlatList
-  data={messages}
-  renderItem={({ item }) => (
-    <Text
-      style={[
-        styles.messages,
-        item.label === "user" ? styles.userMessages : styles.coachMessages,
-      ]}
-    >
-      {item.text}
-    </Text>
-  )}
-  contentContainerStyle={styles.messageContainer}
-/>
+      <FlatList
+        data={messages}
+        renderItem={({ item }) => (
+          <Text
+            style={[
+              styles.messages,
+              item.label === "user"
+                ? styles.userMessages
+                : styles.coachMessages,
+            ]}
+          >
+            {item.text}
+          </Text>
+        )}
+        contentContainerStyle={styles.messageContainer}
+      />
 
       <View style={styles.bottomNavigation}>
         <TextInput
@@ -123,4 +123,3 @@ export default function coachChat() {
     </View>
   );
 }
-

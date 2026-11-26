@@ -4,6 +4,7 @@ import com.csc450.fitnessapp.dto.AiWorkoutRequest;
 import com.csc450.fitnessapp.dto.AiWorkoutResponse;
 import com.csc450.fitnessapp.service.AiWorkoutService;
 import com.csc450.fitnessapp.service.GeminiService;
+import com.csc450.fitnessapp.service.GeminiService.ChatHistoryItem;
 
 import jakarta.validation.Valid;
 
@@ -16,12 +17,17 @@ import org.springframework.web.bind.annotation.RestController;
 //implementing Video upload
 import com.csc450.fitnessapp.dto.AiVideoAnalysisResponse;
 import com.csc450.fitnessapp.service.GeminiVideoService;
+
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Map;
+import java.util.List;
+
 
 @RestController
 @RequestMapping("/api/ai")
@@ -70,4 +76,23 @@ public class AiController {
         return geminiVideoService.analyze(video, exerciseName);
     }
 
+
+    public record ChatRequest(
+            String message,
+            List<ChatHistoryItem> chatHistory
+    ) {}
+
+    @PostMapping("/chat")
+    public Map<String, String> sendChatMessage(@RequestBody ChatRequest chatRequest) {
+        if (chatRequest == null || chatRequest.message() == null || chatRequest.message().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Message must not be blank.");
+        }
+
+        String aiReply = geminiService.generateCoachReply(
+                chatRequest.message(),
+                chatRequest.chatHistory()
+        );
+
+        return Map.of("reply", aiReply);
+    }
 }

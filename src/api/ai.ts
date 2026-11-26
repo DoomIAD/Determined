@@ -88,3 +88,53 @@ export async function analyzeExerciseVideo(
 
   return JSON.parse(response.body) as AiVideoAnalysisResponse;
 }
+
+
+
+export interface ChatHistoryEntry {
+  role: "user" | "coach";
+  text: string;
+}
+
+export interface CoachChatResponse {
+  reply: string;
+}
+
+export async function sendCoachChatMessage(
+  userMessage: string,
+  chatHistory: ChatHistoryEntry[] = []
+): Promise<string> {
+  const trimmedMessage = userMessage.trim();
+  if (!trimmedMessage) {
+    throw new Error("Chat message cannot be empty.");
+  }
+
+  const formattedHistory = chatHistory
+    .filter((entry) => entry && entry.text?.trim())
+    .slice(-10)
+    .map((entry) => ({
+      role: entry.role,
+      text: entry.text.trim(),
+    }));
+
+  const response = await fetch(`${API_URL}/api/ai/chat`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      message: trimmedMessage,
+      chatHistory: formattedHistory,
+    }),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(
+      `Coach chat error${response.status}): ${errorText || response.statusText}`
+    );
+  }
+
+  const data: CoachChatResponse = await response.json();
+  return data.reply ?? "";
+}

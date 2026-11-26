@@ -11,6 +11,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.Map;
+import java.util.List;
 
 
 @Service
@@ -20,6 +21,7 @@ public class GeminiService {
     private final String model;
     private final HttpClient httpClient;
     private final ObjectMapper objectMapper;
+    public record ChatHistoryItem(String role, String text) {}
 
     public GeminiService(
             @Value("${gemini.api.key}") String apiKey,
@@ -110,4 +112,16 @@ public class GeminiService {
             );
         }
     }
+        public String generateCoachReply(
+                String userMessage,
+                List<ChatHistoryItem> chatHistory
+        ) {
+        String prompt = """
+                You are a helpful fitness coach.
+                Chat history: %s
+                User message: %s
+                """.formatted(chatHistory, userMessage);
+
+        return generate(prompt);
+        }
 }
