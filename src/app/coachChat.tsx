@@ -1,7 +1,14 @@
 import { router } from "expo-router";
 
 import { useState } from "react";
-import { FlatList, Pressable, Text, TextInput, View } from "react-native";
+import {
+  FlatList,
+  Pressable,
+  Text,
+  TextInput,
+  View,
+  ActivityIndicator,
+} from "react-native";
 
 import { useTheme } from "@/components/theme/GetTheme";
 
@@ -17,6 +24,8 @@ export default function coachChat() {
   const styles = useCoachStyles(); // shared styles from GlobalStyles.ts
 
   const [msgBoxInput, setMsgBoxInput] = useState<string>("");
+  // state of coach reply
+  const [isLoading, setIsLoading] = useState<boolean>(false);
 
   interface MessageItem {
     text: string;
@@ -27,7 +36,6 @@ export default function coachChat() {
       text: `Hello, ask me anything.`,
       label: "coach",
     },
-
   ]);
 
   const sendMsg = async () => {
@@ -35,6 +43,7 @@ export default function coachChat() {
     const cleanedInput = msgBoxInput.trim();
     if (!cleanedInput) return;
 
+    setMsgBoxInput("");
     // turn msg strinf into suitable object
     const newMessage: MessageItem = {
       text: msgBoxInput.trim(),
@@ -49,13 +58,13 @@ export default function coachChat() {
     // append to list
     setMessages((prevMessages) => [...prevMessages, newMessage]);
     setMsgBoxInput("");
+    setIsLoading(true);
     try {
       const coachReply = await sendCoachChatMessage(cleanedInput, priorHistory);
       const replyMessage: MessageItem = {
         text: coachReply || "No response received.",
         label: "coach",
       };
-      console.log(replyMessage);
       setMessages((prevMessages) => [...prevMessages, replyMessage]);
     } catch (error) {
       console.error("Error getting coach reply:", error);
@@ -66,6 +75,8 @@ export default function coachChat() {
           label: "coach",
         },
       ]);
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -98,6 +109,13 @@ export default function coachChat() {
           </Text>
         )}
         contentContainerStyle={styles.messageContainer}
+        ListFooterComponent={
+          isLoading ? (
+            <View style={[styles.messages, styles.coachMessages]}>
+              <ActivityIndicator size="small" color={Colors.primary} />
+            </View>
+          ) : null
+        }
       />
 
       <View style={styles.bottomNavigation}>
@@ -110,14 +128,28 @@ export default function coachChat() {
           onChangeText={(text) => {
             setMsgBoxInput(text);
           }}
+          onKeyPress={(event) => {
+            if (event.nativeEvent.key === "Enter") {
+              sendMsg();
+              setMsgBoxInput("");
+            }
+          }}
           multiline
         />
-        <Pressable style={styles.sendButton} onPress={sendMsg}>
-          <FontAwesomeIcon
-            icon={faCircleArrowUp}
-            size={30}
-            color={Colors.primary}
-          />
+        <Pressable
+          style={styles.sendButton}
+          onPress={sendMsg}
+          disabled={isLoading}
+        >
+          {isLoading ? (
+            <ActivityIndicator size="small" color={Colors.primary} />
+          ) : (
+            <FontAwesomeIcon
+              icon={faCircleArrowUp}
+              size={30}
+              color={Colors.primary}
+            />
+          )}
         </Pressable>
       </View>
     </View>
