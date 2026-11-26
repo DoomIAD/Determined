@@ -657,7 +657,7 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
   pageControlButtonText: {
     fontSize: 14,
     fontWeight: "600",
-    color: Colors.primary,
+    color: Colors.primaryContainer,
     marginHorizontal: 4,
   },
   pageControlButtonTextDisabled: {
@@ -697,7 +697,7 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
     marginTop: 6,
   },
   muscleBadge: {
-    backgroundColor: Colors.primary,
+    backgroundColor: Colors.primaryContainer,
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 12,
@@ -720,7 +720,7 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
     right: 16,
   },
   confirmButtonText: {
-    color: Colors.primary,
+    color: Colors.primaryText,
     fontSize: 16,
     fontWeight: "bold",
   },

@@ -304,7 +304,7 @@ export default function SelectExercisesScreen() {
           <Ionicons
             name="chevron-back"
             size={18}
-            color={isFirstPage ? Colors.secondaryText : Colors.primary}
+            color={isFirstPage ? Colors.secondaryText : Colors.primaryContainer}
           />
           <Text
             style={[
@@ -344,7 +344,7 @@ export default function SelectExercisesScreen() {
           <Ionicons
             name="chevron-forward"
             size={18}
-            color={isLastPage ? Colors.secondaryText : Colors.primary}
+            color={isLastPage ? Colors.secondaryText : Colors.primaryContainer}
           />
         </Pressable>
       </View>
@@ -412,7 +412,7 @@ export default function SelectExercisesScreen() {
                     capitalize(item.category ?? undefined),
                   ]
                     .filter(Boolean)
-                    .join(" â€¢ ")}
+                    .join(" - ")}
                 </Text>
 
                 <View style={styles.muscleContainer}>

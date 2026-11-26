@@ -133,7 +133,8 @@ export async function initializeDatabase() {
 
             created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
             updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-
+            is_updated INTEGER DEFAULT 0,
+            
             synced INTEGER DEFAULT 1,
             is_deleted BOOLEAN DEFAULT 0,
 

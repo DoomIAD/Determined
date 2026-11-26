@@ -231,7 +231,7 @@ export async function updateWorkout({
   synced = 0,
 }: {
   workoutId: number;
-  scheduleId?: number;
+  scheduleId?: number | null;
   name: string;
   description: string | null;
   dayOfWeek: number;
@@ -241,12 +241,49 @@ export async function updateWorkout({
   synced?: number;
 }) {
   const db = await dbPromise;
+  const targetWorkoutId = Number(workoutId);
 
+  const existingWorkout = await db.getFirstAsync<{ workout_id: number }>(
+    `SELECT workout_id FROM workouts WHERE workout_id = ?;`,
+    [targetWorkoutId]
+  );
+  if (!existingWorkout) {
+    throw new Error(`Workout not found in local db for workoutId=${targetWorkoutId}`);
+  }
+
+  // check scheduleid is right
+  let validatedScheduleId: number | null = null;
+  if (scheduleId !== undefined && scheduleId !== null) {
+    const candidateScheduleId = Number(scheduleId);
+    const existingSchedule = await db.getFirstAsync<{ schedule_id: number }>(
+      `SELECT schedule_id FROM schedules WHERE schedule_id = ?;`,
+      [candidateScheduleId]
+    );
+    if (!existingSchedule) {
+      throw new Error(`Schedule not found in local db for scheduleId=${candidateScheduleId}`);
+    }
+    validatedScheduleId = candidateScheduleId;
+  }
+
+  // validate and normalize ids
+  const normalizedExerciseIds: number[] = [];
+  for (const rawExerciseId of exerciseIds) {
+    const targetExerciseId = Number(rawExerciseId);
+    const existingExercise = await db.getFirstAsync<{ exercise_id: number }>(
+      `SELECT exercise_id FROM exercises WHERE exercise_id = ?;`,
+      [targetExerciseId]
+    );
+    if (!existingExercise) {
+      throw new Error(`Exercise not found in local db for exerciseId=${targetExerciseId}`);
+    }
+    normalizedExerciseIds.push(targetExerciseId);
+  }
+
+  // update workouts
   await db.withTransactionAsync(async () => {
-    // update workouts table
-    if (scheduleId !== undefined && scheduleId !== null) {
+    if (validatedScheduleId !== null) {
       await db.runAsync(
-        `UPDATE workouts 
+        `UPDATE workouts
          SET schedule_id = ?,
              name = ?,
              description = ?,
@@ -254,47 +291,83 @@ export async function updateWorkout({
              start_time = ?,
              icon_id = ?,
              synced = ?,
+             is_updated = 1,
              updated_at = CURRENT_TIMESTAMP
          WHERE workout_id = ?;`,
-        [scheduleId, name, description, dayOfWeek, startTime, iconId, synced, workoutId]
+        [
+          validatedScheduleId,
+          name,
+          description,
+          dayOfWeek,
+          startTime,
+          iconId,
+          synced,
+          targetWorkoutId,
+        ]
       );
     } else {
       await db.runAsync(
-        `UPDATE workouts 
+        `UPDATE workouts
          SET name = ?,
              description = ?,
              day_of_week = ?,
              start_time = ?,
              icon_id = ?,
              synced = ?,
+             is_updated = 1,
              updated_at = CURRENT_TIMESTAMP
          WHERE workout_id = ?;`,
-        [name, description, dayOfWeek, startTime, iconId, synced, workoutId]
+        [name, description, dayOfWeek, startTime, iconId, synced, targetWorkoutId]
       );
     }
 
-    // remove old mapping
-    await db.runAsync(
-      `DELETE FROM workout_exercises WHERE workout_id = ?;`,
-      [workoutId]
-    );
-
-    // put new exercise into workout exercise table with workout
-    for (let i = 0; i < exerciseIds.length; i++) {
-      const exerciseId = exerciseIds[i];
-      const sortOrder = i + 1;
-
+    // if sync is = 0 perform soft delete
+    if (synced === 0) {
       await db.runAsync(
-        `INSERT INTO workout_exercises (workout_id, exercise_id, sort_order, sets_target, reps_target, synced)
-         VALUES (?, ?, ?, 0, 0, ?)`,
-        [workoutId, exerciseId, sortOrder, synced]
+        `UPDATE workout_exercises
+         SET is_deleted = 1, synced = 0
+         WHERE workout_id = ?;`,
+        [targetWorkoutId]
       );
+
+      for (let index = 0; index < normalizedExerciseIds.length; index++) {
+        const exerciseId = normalizedExerciseIds[index];
+        const sortOrder = index + 1;
+
+        await db.runAsync(
+          `INSERT INTO workout_exercises (
+             workout_id, exercise_id, sort_order, sets_target, reps_target, synced, is_deleted
+           ) VALUES (?, ?, ?, 0, 0, ?, 0)
+           ON CONFLICT(workout_id, exercise_id) DO UPDATE SET
+             sort_order = excluded.sort_order,
+             synced = excluded.synced,
+             is_deleted = 0;`,
+          [targetWorkoutId, exerciseId, sortOrder, synced]
+        );
+      }
+    } else {
+      // else hard delete if online
+      await db.runAsync(
+        `DELETE FROM workout_exercises WHERE workout_id = ?;`,
+        [targetWorkoutId]
+      );
+
+      for (let index = 0; index < normalizedExerciseIds.length; index++) {
+        const exerciseId = normalizedExerciseIds[index];
+        const sortOrder = index + 1;
+
+        await db.runAsync(
+          `INSERT INTO workout_exercises (
+             workout_id, exercise_id, sort_order, sets_target, reps_target, synced, is_deleted
+           ) VALUES (?, ?, ?, 0, 0, ?, 0);`,
+          [targetWorkoutId, exerciseId, sortOrder, synced]
+        );
+      }
     }
   });
 
-  return workoutId;
+  return targetWorkoutId;
 }
-
 export interface Exercise {
     exercise_id: number;
     name: string;

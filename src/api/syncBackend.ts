@@ -228,17 +228,23 @@ export async function syncPendingWorkoutsToCloud() {
           }
 
 
+        const isUpdated = Number(workoutItem.is_updated ?? 0) === 1;
         // make local db update to mark synced = 1 and update workout_id to the returned server ID
         const serverResponse = await createWorkoutApi(payload);
         const serverId = serverResponse?.id || serverResponse?.workoutId;
 
-        if (serverId && workoutId !== undefined) {
-        await db.runAsync(
-            "UPDATE workouts SET workout_id = ?, synced = 1 WHERE workout_id = ?;",
-            [serverId, workoutId]
-        );
+        if (!isUpdated && serverId && workoutId !== undefined) {
+          await db.runAsync(
+                    "UPDATE schedules SET workout_id = ? WHERE workout_id = ?;",
+                    [serverId, workoutId]
+                  );
+          await db.runAsync(
+              "UPDATE workouts SET workout_id = ?, synced = 1, is_updated = 0 WHERE workout_id = ?;",
+              [serverId, workoutId]
+          );
         }
-        } catch (itemError) {
+        } 
+        catch (itemError) {
           console.error(`error with ${workoutId}:`, itemError);
         }
       }
@@ -292,7 +298,6 @@ export async function syncPendingWorkoutsToCloud() {
       WHERE we.synced = 0 AND we.is_deleted = 1;
     ` as any).catch(() => []);
 
-
     // if there exist item to delete, loop through them and send delete request to the server
     if (pendingDeletions && pendingDeletions.length > 0) {
       for (const mapping of pendingDeletions as any[]) {
@@ -301,7 +306,7 @@ export async function syncPendingWorkoutsToCloud() {
           const exerciseId = mapping.exercise_id;
 
 
-          const deleteUrl = `${API_BASE_URL}/api/workout/DeleteSetInWorkoutExercise/workoutsets/${workoutId}`;
+          const deleteUrl = `${API_BASE_URL}/api/workout/DeleteExerciseInWorkout/workouts/${workoutId}/exercises/${exerciseId}`;
 
           const response = await fetch(deleteUrl, { 
             method: "DELETE",

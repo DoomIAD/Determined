@@ -320,7 +320,7 @@ export default function CreateWorkoutScreen() {
       setIsSaving(false);
       router.push("/workouts");
     } catch (error) {
-      console.error("ERROR caught in handleSaveWorkout catch block:", error);
+
 
       const workoutData = {
         userId: userId!,
@@ -380,7 +380,7 @@ export default function CreateWorkoutScreen() {
 
   useEffect(() => {
     async function initScreen() {
-      // Assuming you pass workoutId via route params (e.g., params.workoutId)
+      // init workout by wokourt id params
       const passedWorkoutId = params.workoutId
         ? Number(params.workoutId)
         : null;
@@ -414,7 +414,7 @@ export default function CreateWorkoutScreen() {
             })),
           );
         } catch (error) {
-          console.error("Failed to load workout details for editing", error);
+          console.error("Error", error);
         }
       }
     }
@@ -422,6 +422,7 @@ export default function CreateWorkoutScreen() {
     initScreen();
   }, [params.workoutId]);
 
+  // init selected exercise base on params passed
   useEffect(() => {
     const selectedExercisesParam = params.selectedExercises;
     if (!selectedExercisesParam) return;
@@ -431,10 +432,12 @@ export default function CreateWorkoutScreen() {
       setExercises(parsed);
       router.setParams({ selectedExercises: undefined });
     } catch (error) {
-      console.error("Failed to parse selected exercises", error);
+      console.error("Error", error);
     }
   }, [params.selectedExercises]);
 
+
+  // set schedule by param
   useEffect(() => {
     if (params.scheduleId) {
       setScheduleId(Number(params.scheduleId));
