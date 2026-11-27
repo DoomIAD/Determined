@@ -83,12 +83,13 @@ public class AiController {
     ) {}
 
     @PostMapping("/chat")
-    public Map<String, String> sendChatMessage(@RequestBody ChatRequest chatRequest) {
+    public Map<String, String> sendChatMessage(Integer userId, @RequestBody ChatRequest chatRequest) {
         if (chatRequest == null || chatRequest.message() == null || chatRequest.message().isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Message must not be blank.");
         }
 
         String aiReply = geminiService.generateCoachReply(
+                userId,
                 chatRequest.message(),
                 chatRequest.chatHistory()
         );

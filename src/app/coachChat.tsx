@@ -19,9 +19,14 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { ChatHistoryEntry, sendCoachChatMessage } from "../api/ai";
+import { useUser } from "@/context/UserContext";
+
 export default function coachChat() {
   const { colors: Colors } = useTheme();
   const styles = useCoachStyles(); // shared styles from GlobalStyles.ts
+
+  const { user } = useUser();
+  const userId = user?.userId;
 
   const [msgBoxInput, setMsgBoxInput] = useState<string>("");
   // state of coach reply
@@ -33,7 +38,7 @@ export default function coachChat() {
   }
   const [messages, setMessages] = useState<MessageItem[]>([
     {
-      text: `Hello, ask me anything.`,
+      text: `Hi! I'm your fitness coach. Ask me anything to get started.`,
       label: "coach",
     },
   ]);
@@ -60,7 +65,11 @@ export default function coachChat() {
     setMsgBoxInput("");
     setIsLoading(true);
     try {
-      const coachReply = await sendCoachChatMessage(cleanedInput, priorHistory);
+      const coachReply = await sendCoachChatMessage(
+        userId,
+        cleanedInput,
+        priorHistory,
+      );
       const replyMessage: MessageItem = {
         text: coachReply || "No response received.",
         label: "coach",
@@ -124,16 +133,15 @@ export default function coachChat() {
           placeholder="Ask Coach..."
           placeholderTextColor={Colors.textSubtitle}
           value={msgBoxInput}
-          // value={"A"}
-          onChangeText={(text) => {
-            setMsgBoxInput(text);
+          onChangeText={(nextText) => {
+            setMsgBoxInput(nextText.replace(/\n+/g, ""));
           }}
-          onKeyPress={(event) => {
-            if (event.nativeEvent.key === "Enter") {
-              sendMsg();
-              setMsgBoxInput("");
-            }
+          onSubmitEditing={() => {
+            setMsgBoxInput("");
+            void sendMsg();
           }}
+          submitBehavior="submit"
+          returnKeyType="send"
           multiline
         />
         <Pressable

@@ -33,7 +33,7 @@ import { ExerciseResponse } from "../api/exercise";
 import * as Network from "expo-network";
 import { createWorkoutApi, updateWorkoutApi } from "@/api/workout";
 import { useUser } from "@/context/UserContext";
-import { dbPromise } from "@/db/database";
+
 
 /*
   CREATE TABLE IF NOT EXISTS schedules (

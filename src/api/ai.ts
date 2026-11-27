@@ -101,9 +101,14 @@ export interface CoachChatResponse {
 }
 
 export async function sendCoachChatMessage(
+  userId: number | undefined,
   userMessage: string,
   chatHistory: ChatHistoryEntry[] = []
 ): Promise<string> {
+  if (userId === undefined || !Number.isFinite(userId) || userId <= 0) {
+    throw new Error("UserID is missing.");
+  }
+
   const trimmedMessage = userMessage.trim();
   if (!trimmedMessage) {
     throw new Error("Chat message cannot be empty.");
@@ -117,14 +122,16 @@ export async function sendCoachChatMessage(
       text: entry.text.trim(),
     }));
 
-  const response = await fetch(`${API_URL}/api/ai/chat`, {
+    const endpointUrl = `${API_URL}/api/ai/chat?userId=${encodeURIComponent(userId)}`;
+
+  const response = await fetch(endpointUrl, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
       message: trimmedMessage,
-      chatHistory: formattedHistory,
+      chatHistory: formattedHistory.length > 0 ? formattedHistory : null,
     }),
   });
 
