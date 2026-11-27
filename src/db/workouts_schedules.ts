@@ -53,30 +53,32 @@ export async function updateActiveSchedule(scheduleID: number) {
 
 // Creates a new schedule and sets it as inactive
 export async function createSchedule(
-    name: string,
+    userId: number,
+    scheduleName: string,
     recurrenceType: number,
     synced: number = 0,
     serverScheduleId?: number
 ) {
     const db = await dbPromise;
-    const userId = await getUserId();
 
-    if (serverScheduleId) {
-        const result = await db.runAsync(
-            `INSERT INTO schedules (schedule_id, user_id, name, recurrence_type, synced)
-             VALUES (?, ?, ?, ?, ?)`,
-            [serverScheduleId, userId, name, recurrenceType, synced]
-        );
-        return result;
-    } else {
-        const result = await db.runAsync(
+    await db.execAsync("PRAGMA foreign_keys = OFF;");
+    try {
+        if (serverScheduleId) {
+            return await db.runAsync(
+                `INSERT INTO schedules (schedule_id, user_id, name, recurrence_type, synced)
+                 VALUES (?, ?, ?, ?, ?)`,
+                [serverScheduleId, userId, scheduleName, recurrenceType, synced]
+            );
+        }
+
+        return await db.runAsync(
             `INSERT INTO schedules (user_id, name, recurrence_type, synced)
              VALUES (?, ?, ?, ?)`,
-            [userId, name, recurrenceType, synced]
+            [userId, scheduleName, recurrenceType, synced]
         );
-        return result;
+    } finally {
+        await db.execAsync("PRAGMA foreign_keys = ON;");
     }
-
 }
 
 // Creates a new schedule and sets it as inactive

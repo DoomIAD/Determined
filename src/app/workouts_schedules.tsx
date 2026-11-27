@@ -22,6 +22,7 @@ import {
   getSchedules,
   offlineDeleteSchedule,
   updateActiveSchedule,
+  logUsersTable
 } from "@/db/workouts_schedules";
 import { faCircleArrowLeft } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
@@ -166,6 +167,7 @@ export default function WorkoutsScreen() {
       console.error("User ID is not available.");
       return;
     }
+    console.log(userId);
 
     try {
       if (isOnline) {
@@ -177,7 +179,9 @@ export default function WorkoutsScreen() {
           isActive: false,
         });
         // save local change as synced
+        await logUsersTable();
         await createSchedule(
+          userId,
           newTitle.trim(),
           newRecurrenceType,
           1,
@@ -185,11 +189,11 @@ export default function WorkoutsScreen() {
         );
       } else {
         // save local change as not synced
-        await createSchedule(newTitle.trim(), newRecurrenceType, 0);
+        await createSchedule(userId,newTitle.trim(), newRecurrenceType, 0);
       }
     } catch (error) {
       // save local change as not synced
-      await createSchedule(newTitle.trim(), newRecurrenceType, 0);
+      await createSchedule(userId,newTitle.trim(), newRecurrenceType, 0);
     }
 
     // Reload so the list keeps the order getSchedules() returns
@@ -317,7 +321,7 @@ export default function WorkoutsScreen() {
         <Pressable style={styles.navItem}>
           <Image
             source={require("@/assets/images/dumbbell.png")}
-            style={styles.navIcon}
+            style={styles.activeNavIcon}
             resizeMode="contain"
           />
           <Text style={styles.activeNavText}>Workouts</Text>
@@ -335,7 +339,7 @@ export default function WorkoutsScreen() {
         <Pressable style={styles.navItem} onPress={handleHistory}>
           <Image
             source={require("@/assets/images/chart.png")}
-            style={styles.activeNavIcon}
+            style={styles.navIcon}
             resizeMode="contain"
           />
           <Text style={styles.navText}>History</Text>

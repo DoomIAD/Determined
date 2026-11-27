@@ -32,11 +32,7 @@ export default function LoginScreen() {
 
     setIsLoading(true);
 
-    try {
-      console.log("Attempting login for:", email);
-      console.log("Using API URL:", process.env.EXPO_PUBLIC_API_URL);
-
-      
+    try {      
       const result = await login(email, password);
 
       // Store the session token securely on the device.

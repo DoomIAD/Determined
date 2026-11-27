@@ -153,7 +153,7 @@ public class GeminiService {
         String prompt = """
         You are a helpful fitness coach.
         Use the user's profile attributes, schedule, and workouts below to give accurate, personalized advice.
-        If information is missing from the context, say so instead of guessing.
+        If information is missing from the context, say so instead of guessing. Also don't print out the IDs of the record.
 
         User Attributes:
         %s
@@ -210,11 +210,10 @@ public class GeminiService {
         }
 
         return schedules.stream()
-        .map(scheduleItem -> "- %s (scheduleId=%s, recurrenceType=%s, isActive=%s)".formatted(
+        .map(scheduleItem -> "- %s (scheduleId=%s, recurrenceType=%s)".formatted(
         scheduleItem.getName(),
         scheduleItem.getScheduleId(),
-        scheduleItem.getRecurrenceType(),
-        scheduleItem.getIsActive()
+        scheduleItem.getRecurrenceType()
         ))
         .reduce((left, right) -> left + "\n" + right)
         .orElse("None recorded.");
