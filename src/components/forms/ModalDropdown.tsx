@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useTheme } from "@/components/theme/GetTheme";
+import { useMemo, useState } from "react";
 import {
     FlatList,
     Modal,
@@ -17,6 +18,8 @@ export default function ModalDropdown({
   data,
   onSelect,
 }: ModalDropdownProps) {
+  const { colors: Colors } = useTheme();
+  const styles = useMemo(() => createStyles(Colors), [Colors]);
   const [isModalVisible, setModalVisible] = useState(false);
   const [selectedValue, setSelectedValue] = useState<string | null>(null);
 
@@ -72,17 +75,19 @@ export default function ModalDropdown({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (Colors: any) =>
+  StyleSheet.create({
   dropdownButton: {
     padding: 12,
     borderWidth: 1,
-    borderColor: "#ccc",
+    borderColor: Colors.border,
     borderRadius: 8,
-    backgroundColor: "white",
+    backgroundColor: Colors.background,
   },
 
   dropdownButtonText: {
     fontSize: 16,
+    color: Colors.primaryText,
   },
 
   modalOverlay: {
@@ -95,7 +100,7 @@ const styles = StyleSheet.create({
   dropdownContainer: {
     width: "80%",
     maxHeight: 300,
-    backgroundColor: "white",
+    backgroundColor: Colors.background,
     borderRadius: 8,
     overflow: "hidden",
   },
@@ -103,10 +108,11 @@ const styles = StyleSheet.create({
   dropdownItem: {
     padding: 15,
     borderBottomWidth: 1,
-    borderBottomColor: "#eee",
+    borderBottomColor: Colors.border,
   },
 
   dropdownItemText: {
     fontSize: 16,
+    color: Colors.primaryText,
   },
 });

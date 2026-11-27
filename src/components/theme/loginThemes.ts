@@ -154,7 +154,7 @@ export const createLoginStyles = (Colors: ThemeColors) =>
     },
 
     secondaryButton: {
-        backgroundColor: Colors.primary,
+        backgroundColor: Colors.secondaryText,
     },
   })
 

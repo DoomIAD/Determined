@@ -10,7 +10,7 @@ import PrimaryButton from "../components/buttons/PrimaryButton";
 import FormInput from "../components/forms/FormInput";
 import { useUser } from "../context/UserContext";
 
-import {downloadUserDataToLocalDb} from "../api/syncBackend"
+import { downloadUserDataToLocalDb } from "../api/syncBackend";
 export default function LoginScreen() {
   const { colors: Colors } = useTheme();
   const styles = useLoginStyles(); // shared styles from GlobalStyles.ts
@@ -34,6 +34,7 @@ export default function LoginScreen() {
 
     try {
       console.log("Attempting login for:", email);
+      console.log("Using API URL:", process.env.EXPO_PUBLIC_API_URL);
 
       
       const result = await login(email, password);
