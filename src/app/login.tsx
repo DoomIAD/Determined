@@ -16,9 +16,9 @@ export default function LoginScreen() {
   const styles = useLoginStyles(); // shared styles from GlobalStyles.ts
 
   // Store the values entered into the login form.
-  const [email, setEmail] = useState("a");
+  const [email, setEmail] = useState("");
   
-  const [password, setPassword] = useState("12345678");
+  const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const { setUser } = useUser();
   const [loginError, setLoginError] = useState<string | null>(null);
