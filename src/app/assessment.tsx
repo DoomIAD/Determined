@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 
 // All of the imports
+import { createOrUpdateUserAttributes } from "@/api/userAttributes";
 import { useTheme } from "@/components/theme/GetTheme";
 import { useLoginStyles } from "@/components/theme/loginThemes";
 import HeightInput from "@/components/unitLocalization/HeightInput";
@@ -20,7 +21,6 @@ import DatePicker from "../components/forms/DatePicker";
 import FormInput from "../components/forms/FormInput";
 import ModalDropdown from "../components/forms/ModalDropdown";
 import { useUser } from "../context/UserContext";
-import { createOrUpdateUserAttributes } from "@/api/userAttributes";
 // --------------------------------------------------------------------------
 
 // Removed the values and form validation just moves to home screen
@@ -35,7 +35,6 @@ export default function AssessmentScreen() {
     const [height, setHeight] = useState("");
     const [gender, setGender] = useState<"male" | "female" | "other" | null>(null);
     const [unit, setUnit] = useState <"metric" | "imperial">("imperial");
-    const [goal,setGoal] = useState("");
 
     const handleUnitChange = (u: "metric" | "imperial") => {
         updateSettingsUnits(u);
@@ -61,10 +60,7 @@ export default function AssessmentScreen() {
         } else if (gender === null) {
             setError("Please select a gender.");
             return;
-        } else if (goal === null || goal === "") {
-            setError("Please select a fitness goal.");
-            return;
-        }
+        } 
 
         await setUserId(userId);
 
@@ -222,20 +218,6 @@ export default function AssessmentScreen() {
                         </View>
                     </View>
 
-                    {/* Fitness Goal Dropdown */}
-                    <Text style={styles.label}>
-                        What is Your Fitness Goal?
-                    </Text>
-                    <ModalDropdown
-                        data={[
-                            "Lose Weight",
-                            "Build Muscle",
-                            "Staying Healthy",
-                        ]}
-                        onSelect={(item) => {
-                            setGoal(item.toLowerCase().trim())
-                        }}
-                    />
 
                     {error ? <Text style={{ color: Colors.warning }}>{error}</Text> : null}
 

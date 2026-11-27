@@ -670,6 +670,7 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
   },
 
   cardHeader: {
+    color: Colors.primaryText,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",

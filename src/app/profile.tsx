@@ -2,8 +2,8 @@
 import { useTheme } from "@/components/theme/GetTheme";
 import { useProfileStyles } from "@/components/theme/profileThemes";
 import { getSettings, updateSettingsBasic } from "@/db/settings";
-import { Button } from "@rneui/themed";
 import Ionicons from "@expo/vector-icons/Ionicons"; // New button lets Icons be used
+import { Button } from "@rneui/themed";
 import { router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import { useEffect, useState } from "react";
@@ -110,7 +110,8 @@ export default function ProfileScreen() {
   };
 
   // Navigate to the history screen.
-  const handleHistory = () => {
+  const handleHistory = async () => {
+    await handleSave();
     router.push("/history");
   };
   //------------------------------------------------------------
@@ -118,6 +119,11 @@ export default function ProfileScreen() {
   // Functions bring up selection screens and update variables using alert.
 
   // Choose between Metric and Imperial units
+  const handleAttributeMenu = async () => {
+    await handleSave();
+    router.push("/profile_attribute");
+  }
+
   const showUnitsMenu = () => {
     setUnitModalVisible(true);
   };
@@ -225,7 +231,7 @@ export default function ProfileScreen() {
           iconContainerStyle={styles.buttonIconContainer}
           titleStyle={styles.buttonTitleStyle}
           buttonStyle={styles.buttonStyleStd}
-          onPress={() => router.push("/profile_attribute")}
+          onPress={handleAttributeMenu}
         />
       </View>
 
