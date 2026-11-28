@@ -123,10 +123,10 @@ export default function RegisterScreen() {
       >
         <View style={styles.content}>
           {/* Application branding */}
-          <Text style={styles.brand}>FitFitness</Text>
+          <Text style={styles.brand}>GymGuide</Text>
 
           {/* Registration heading */}
-          <Text style={styles.welcomeText}>Welcome to FitFitness</Text>
+          <Text style={styles.welcomeText}>Welcome to GymGuide</Text>
           <Text style={styles.title}>Sign Up</Text>
 
           {/* First and last name fields */}

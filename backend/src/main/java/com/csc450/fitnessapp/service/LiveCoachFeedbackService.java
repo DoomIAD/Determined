@@ -1,8 +1,9 @@
 package com.csc450.fitnessapp.service;
 
-import org.springframework.stereotype.Service;
 import java.util.Map;
 import java.util.Set;
+
+import org.springframework.stereotype.Service;
 
 @Service
 public class LiveCoachFeedbackService {
@@ -36,7 +37,7 @@ public class LiveCoachFeedbackService {
         if (phase.length() > 40) phase = phase.substring(0, 40);
 
         String prompt = """
-                You are FitFitness, a concise live exercise coach. You receive ONLY 2D pose
+                You are GymGuide, a concise live exercise coach. You receive ONLY 2D pose
                 measurements from a single camera, not video. Do not claim to see anything
                 beyond these measurements. Measurements may be unreliable due to camera angle.
                 Exercise: %s

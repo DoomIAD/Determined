@@ -60,7 +60,7 @@ export default function passwordResetScreen() {
   return (
     <View style={styles.container}>
       <View style={styles.content}>
-        <Text style={styles.brand}>FitFitness</Text>
+        <Text style={styles.brand}>GymGuide</Text>
         <Text style={styles.title}>Reset Password</Text>
 
         <FormInput

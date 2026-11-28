@@ -455,7 +455,7 @@ export default function WebviewCameraTest() {
   return (
     <SafeAreaView style={styles.container}>
       <Text style={styles.title}>
-        FitFitness Continuous Camera Test
+        GymGuide Continuous Camera Test
       </Text>
 
       <WebView

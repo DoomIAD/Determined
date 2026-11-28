@@ -22,7 +22,7 @@ from typing import Any
 # ============================================================
 
 app = FastAPI(
-    title="FitFitness Live Coach Pose Service",
+    title="GymGuide Live Coach Pose Service",
     description="AI-powered pose detection and exercise analysis",
     version="1.0.0",
 )

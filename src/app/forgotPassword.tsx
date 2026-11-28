@@ -52,7 +52,7 @@ export default function forgotPasswordScreen() {
   return (
     <View style={styles.container}>
       <View style={styles.content}>
-        <Text style={styles.brand}>FitFitness</Text>
+        <Text style={styles.brand}>GymGuide</Text>
         <Text style={styles.title}>Forgot Password</Text>
 
         <FormInput

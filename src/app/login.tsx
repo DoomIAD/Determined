@@ -91,7 +91,7 @@ export default function LoginScreen() {
   return (
     <View style={styles.container}>
       <View style={styles.content}>
-        <Text style={styles.brand}>FitFitness</Text>
+        <Text style={styles.brand}>GymGuide</Text>
 
         <Text style={styles.welcome}>Welcome Back</Text>
 

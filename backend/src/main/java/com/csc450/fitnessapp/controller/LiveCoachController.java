@@ -1,9 +1,6 @@
 
 package com.csc450.fitnessapp.controller;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
-
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.URI;
@@ -27,6 +24,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 @RestController
 @RequestMapping("/api/live-coach")
 public class LiveCoachController {
@@ -43,6 +42,155 @@ public class LiveCoachController {
 
     // --------------------------------------------------
     // SEND REQUEST TO PYTHON
+    // --------------------------------------------------
+
+    @PostMapping(
+            value = "/analyze",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE
+    )
+    public ResponseEntity<?> analyzeSnapshot(
+            @RequestParam("image") MultipartFile image
+    ) {
+
+        if (image.isEmpty()) {
+            return ResponseEntity.badRequest().body(
+                    Map.of(
+                            "success", false,
+                            "message", "No image was uploaded"
+                    )
+            );
+        }
+
+        try {
+            String boundary = "GymGuide-" + UUID.randomUUID();
+
+            ByteArrayOutputStream output =
+                    new ByteArrayOutputStream();
+
+            String header =
+                    "--" + boundary + "\r\n"
+                            + "Content-Disposition: form-data; "
+                            + "name=\"image\"; filename=\"snapshot.jpg\"\r\n"
+                            + "Content-Type: image/jpeg\r\n\r\n";
+
+            output.write(
+                    header.getBytes(StandardCharsets.UTF_8)
+            );
+
+            output.write(image.getBytes());
+
+            output.write(
+                    ("\r\n--" + boundary + "--\r\n")
+                            .getBytes(StandardCharsets.UTF_8)
+            );
+
+            System.out.println(
+                    "LIVE COACH: Forwarding snapshot, bytes="
+                            + image.getSize()
+            );
+
+            return sendToPython(
+                    "POST",
+                    "/detect",
+                    "multipart/form-data; boundary=" + boundary,
+                    output.toByteArray()
+            );
+
+        } catch (IOException error) {
+            return serviceUnavailable(error);
+        }
+    }
+
+    // --------------------------------------------------
+    // SNAPSHOT ANALYSIS
+    // --------------------------------------------------
+
+    @PostMapping("/sessions/{sessionId}/end")
+    public ResponseEntity<?> endSession(
+            @PathVariable String sessionId
+    ) {
+
+        return sendToPython(
+                "POST",
+                "/sessions/" + sessionId + "/end",
+                null,
+                new byte[0]
+        );
+    }
+
+    // --------------------------------------------------
+    // START WORKOUT SESSION
+    // --------------------------------------------------
+
+    @GetMapping("/sessions/{sessionId}")
+    public ResponseEntity<?> getSession(
+            @PathVariable String sessionId
+    ) {
+
+        return sendToPython(
+                "GET",
+                "/sessions/" + sessionId,
+                null,
+                null
+        );
+    }
+
+    // --------------------------------------------------
+    // SUBMIT LANDMARK FRAMES
+    // --------------------------------------------------
+
+    @PostMapping("/sessions/start")
+    public ResponseEntity<?> startSession(
+            @RequestBody Map<String, Object> request
+    ) {
+
+        try {
+            byte[] json = objectMapper.writeValueAsBytes(request);
+
+            System.out.println(
+                    "LIVE COACH: Starting session with "
+                            + new String(json, StandardCharsets.UTF_8)
+            );
+
+            return sendToPython(
+                    "POST",
+                    "/sessions/start",
+                    "application/json",
+                    json
+            );
+
+        } catch (Exception error) {
+            return serviceUnavailable(error);
+        }
+    }
+
+    // --------------------------------------------------
+    // GET WORKOUT SESSION
+    // --------------------------------------------------
+
+    @PostMapping("/sessions/{sessionId}/frames")
+    public ResponseEntity<?> submitFrames(
+            @PathVariable String sessionId,
+            @RequestBody Map<String, Object> request
+    ) {
+
+        try {
+            byte[] json = objectMapper.writeValueAsBytes(request);
+
+            return sendToPython(
+                    "POST",
+                    "/sessions/" + sessionId + "/frames",
+                    "application/json",
+                    json
+            );
+
+        } catch (Exception error) {
+            return serviceUnavailable(error);
+        }
+    }
+
+    // --------------------------------------------------
+    // END WORKOUT SESSION
     // --------------------------------------------------
 
     private ResponseEntity<?> sendToPython(
@@ -111,155 +259,6 @@ public class LiveCoachController {
         } catch (Exception error) {
             return serviceUnavailable(error);
         }
-    }
-
-    // --------------------------------------------------
-    // SNAPSHOT ANALYSIS
-    // --------------------------------------------------
-
-    @PostMapping(
-            value = "/analyze",
-            consumes = MediaType.MULTIPART_FORM_DATA_VALUE
-    )
-    public ResponseEntity<?> analyzeSnapshot(
-            @RequestParam("image") MultipartFile image
-    ) {
-
-        if (image.isEmpty()) {
-            return ResponseEntity.badRequest().body(
-                    Map.of(
-                            "success", false,
-                            "message", "No image was uploaded"
-                    )
-            );
-        }
-
-        try {
-            String boundary = "FitFitness-" + UUID.randomUUID();
-
-            ByteArrayOutputStream output =
-                    new ByteArrayOutputStream();
-
-            String header =
-                    "--" + boundary + "\r\n"
-                            + "Content-Disposition: form-data; "
-                            + "name=\"image\"; filename=\"snapshot.jpg\"\r\n"
-                            + "Content-Type: image/jpeg\r\n\r\n";
-
-            output.write(
-                    header.getBytes(StandardCharsets.UTF_8)
-            );
-
-            output.write(image.getBytes());
-
-            output.write(
-                    ("\r\n--" + boundary + "--\r\n")
-                            .getBytes(StandardCharsets.UTF_8)
-            );
-
-            System.out.println(
-                    "LIVE COACH: Forwarding snapshot, bytes="
-                            + image.getSize()
-            );
-
-            return sendToPython(
-                    "POST",
-                    "/detect",
-                    "multipart/form-data; boundary=" + boundary,
-                    output.toByteArray()
-            );
-
-        } catch (IOException error) {
-            return serviceUnavailable(error);
-        }
-    }
-
-    // --------------------------------------------------
-    // START WORKOUT SESSION
-    // --------------------------------------------------
-
-    @PostMapping("/sessions/start")
-    public ResponseEntity<?> startSession(
-            @RequestBody Map<String, Object> request
-    ) {
-
-        try {
-            byte[] json = objectMapper.writeValueAsBytes(request);
-
-            System.out.println(
-                    "LIVE COACH: Starting session with "
-                            + new String(json, StandardCharsets.UTF_8)
-            );
-
-            return sendToPython(
-                    "POST",
-                    "/sessions/start",
-                    "application/json",
-                    json
-            );
-
-        } catch (Exception error) {
-            return serviceUnavailable(error);
-        }
-    }
-
-    // --------------------------------------------------
-    // SUBMIT LANDMARK FRAMES
-    // --------------------------------------------------
-
-    @PostMapping("/sessions/{sessionId}/frames")
-    public ResponseEntity<?> submitFrames(
-            @PathVariable String sessionId,
-            @RequestBody Map<String, Object> request
-    ) {
-
-        try {
-            byte[] json = objectMapper.writeValueAsBytes(request);
-
-            return sendToPython(
-                    "POST",
-                    "/sessions/" + sessionId + "/frames",
-                    "application/json",
-                    json
-            );
-
-        } catch (Exception error) {
-            return serviceUnavailable(error);
-        }
-    }
-
-    // --------------------------------------------------
-    // GET WORKOUT SESSION
-    // --------------------------------------------------
-
-    @GetMapping("/sessions/{sessionId}")
-    public ResponseEntity<?> getSession(
-            @PathVariable String sessionId
-    ) {
-
-        return sendToPython(
-                "GET",
-                "/sessions/" + sessionId,
-                null,
-                null
-        );
-    }
-
-    // --------------------------------------------------
-    // END WORKOUT SESSION
-    // --------------------------------------------------
-
-    @PostMapping("/sessions/{sessionId}/end")
-    public ResponseEntity<?> endSession(
-            @PathVariable String sessionId
-    ) {
-
-        return sendToPython(
-                "POST",
-                "/sessions/" + sessionId + "/end",
-                null,
-                new byte[0]
-        );
     }
 
     // --------------------------------------------------
