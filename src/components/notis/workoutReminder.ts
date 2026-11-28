@@ -1,4 +1,5 @@
 import { dbPromise } from '@/db/database';
+import { getSettings } from '@/db/settings';
 import { getActiveSchedule, getWorkoutsForSchedule } from '@/db/workouts_main';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { cancelNotification, getNotificationRules, scheduleNotification } from './notifications';
@@ -128,7 +129,7 @@ function buildDesired(workouts: Workout[]): Map<number, DesiredReminder> {
       signature: [w.name, jsWeekday, start.hour, start.minute, w.estimated_time ?? ''].join('|'),
       time: reminderTime(jsWeekday, start.hour, start.minute),
       title: `${w.name}`,
-      body: `$Your workout starts ${when}${duration}.`,
+      body: `Your workout starts ${when}${duration}.`,
     });
   }
 
@@ -139,11 +140,29 @@ function buildDesired(workouts: Workout[]): Map<number, DesiredReminder> {
 // Public Functions
 // ---------------------------------------------------------------------------
 
+// Cancels every workout reminder and forgets the mappings (no serialize; callers handle that)
+async function clearAll(db: SQLiteDatabase): Promise<void> {
+  const mappings = await db.getAllAsync<Mapping>(
+    'SELECT workout_id, rule_id, signature FROM workout_reminders'
+  );
+  for (const m of mappings) {
+    await cancelNotification(m.rule_id);
+  }
+  await db.runAsync('DELETE FROM workout_reminders');
+}
+
 // Makes the scheduled reminders match the active schedule's workouts.
 export function syncWorkoutReminders(): Promise<SyncResult> {
   return serialize(async (): Promise<SyncResult> => {
     try {
       const db = await getDb();
+
+      const settings = await getSettings();
+      const workoutsEnabled = String(settings?.notifications ?? 0).padStart(3, '0')[0] === '1';
+      if (!workoutsEnabled) {
+        await clearAll(db);
+        return { ok: true, count: 0 };
+      }
 
       const schedule = await getActiveSchedule();
       const workouts = schedule ? await getWorkoutsForSchedule(schedule.schedule_id) : [];
@@ -199,12 +218,6 @@ export function syncWorkoutReminders(): Promise<SyncResult> {
 export function clearWorkoutReminders(): Promise<void> {
   return serialize(async () => {
     const db = await getDb();
-    const mappings = await db.getAllAsync<Mapping>(
-      'SELECT workout_id, rule_id, signature FROM workout_reminders'
-    );
-    for (const m of mappings) {
-      await cancelNotification(m.rule_id);
-    }
-    await db.runAsync('DELETE FROM workout_reminders');
+    await clearAll(db);
   });
 }

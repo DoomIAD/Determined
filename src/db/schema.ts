@@ -76,7 +76,20 @@ export async function initializeDatabase() {
 
             synced INTEGER DEFAULT 1
         );
-
+        CREATE TABLE IF NOT EXISTS exercises (
+            exercise_id INTEGER PRIMARY KEY,
+            name TEXT NOT NULL,
+            force TEXT,
+            level TEXT,
+            mechanic TEXT,
+            equipment TEXT,
+            category TEXT,
+            met_value REAL,
+            primary_muscles TEXT,   
+            secondary_muscles TEXT, 
+            instructions TEXT,      
+            images TEXT             
+        );
         CREATE TABLE IF NOT EXISTS settings (
             units TEXT,
             theme TEXT,
@@ -85,6 +98,10 @@ export async function initializeDatabase() {
             widgets INTEGER,
             notifications INTEGER
         );
+
+        INSERT INTO settings (units, theme, watch, cloud, widgets, notifications)
+        SELECT 'imperial', 'default', 1, 1, 11111, 111
+        WHERE NOT EXISTS (SELECT 1 FROM settings);
 
         CREATE TABLE IF NOT EXISTS schedules (
             schedule_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -103,20 +120,7 @@ export async function initializeDatabase() {
                 ON UPDATE CASCADE
         );
 
-        CREATE TABLE IF NOT EXISTS exercises (
-            exercise_id INTEGER PRIMARY KEY,
-            name TEXT NOT NULL,
-            force TEXT,
-            level TEXT,
-            mechanic TEXT,
-            equipment TEXT,
-            category TEXT,
-            met_value REAL,
-            primary_muscles TEXT,   
-            secondary_muscles TEXT, 
-            instructions TEXT,      
-            images TEXT             
-        );
+        
 
         CREATE TABLE IF NOT EXISTS workouts (
             workout_id INTEGER PRIMARY KEY AUTOINCREMENT,

@@ -1,6 +1,8 @@
 import { router } from "expo-router";
 
 // All of the imports
+import { disableWeightReminder, enableWeightReminder } from "@/components/notis/weightNotification";
+import { clearWorkoutReminders, syncWorkoutReminders } from "@/components/notis/workoutReminder";
 import { useTheme } from "@/components/theme/GetTheme";
 import { useProfileStyles } from "@/components/theme/profileThemes";
 import { getSettings, updateSettingsNotifications } from "@/db/settings";
@@ -8,6 +10,7 @@ import { faCircleArrowLeft } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { useEffect, useState } from "react"; // Need for my dropdown menu
 import {
+    Alert,
     KeyboardAvoidingView,
     Platform,
     Pressable,
@@ -54,18 +57,46 @@ export default function NotificationScreen() {
     
     // Sends user back to settings page AND saves SQL table
     const handleSave = async () => {
-        // Turns bool into int and then concatonates into a single int
-        const notifications = Number(
-            `${Number(workoutReminder)}${Number(weightReminder)}${Number(aiAdvice)}`
-        );
+        try {
+            let workoutOn = workoutReminder;
+            let weightOn = weightReminder;
+            const encode = () => Number(`${+workoutOn}${+weightOn}${+aiAdvice}`);
 
-      console.log(`notifications: ${notifications}`);
+            await updateSettingsNotifications(encode());
+            const check = await getSettings();
+            console.log('wrote', encode(), 'settings row:', JSON.stringify(check));
 
-      await updateSettingsNotifications(
-        notifications
-      );
-      router.push("/profile");
-    };
+            const workoutResult = await syncWorkoutReminders();
+            console.log('workout sync', workoutResult);
+            if (workoutOn && !workoutResult.ok) {
+            Alert.alert(workoutResult.message);
+            workoutOn = false;
+            setWorkoutReminder(false);
+            await clearWorkoutReminders();
+            }
+
+            if (weightOn) {
+            const r = await enableWeightReminder();
+            console.log('weight enable', r);
+            if (!r.ok) {
+                Alert.alert(r.message);
+                weightOn = false;
+                setWeightReminder(false);
+            }
+            } else {
+            await disableWeightReminder();
+            }
+
+            if (workoutOn !== workoutReminder || weightOn !== weightReminder) {
+            await updateSettingsNotifications(encode());
+            return;
+            }
+            router.push("/profile");
+        } catch (e) {
+            console.warn('handleSave failed', e);
+            Alert.alert('Could not save notification settings.');
+        }
+        };
     
     return (
         // KeyboardAvoidingView helps prevent the keyboard from covering
