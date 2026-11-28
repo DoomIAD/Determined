@@ -1,9 +1,10 @@
-import { useRouter } from "expo-router";
+﻿import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, SafeAreaView, StyleSheet, Text, View } from "react-native";
 import { File, Paths } from "expo-file-system";
 import { WebView, type WebViewMessageEvent } from "react-native-webview";
 import * as Speech from "expo-speech";
+import { useHandsFreeCoach } from "../hooks/useHandsFreeCoach";
 import {
   endWorkoutSession, startWorkoutSession, submitWorkoutFrames, uploadLiveCoachSnapshot, requestGeminiFeedback,
   type CoachExercise, type PoseLandmark, type WorkoutSession,
@@ -245,6 +246,8 @@ export default function LiveCoachScreen() {
   const [showSkeleton, setShowSkeleton] = useState(true);
   const showSkeletonRef = useRef(true);
   const latestPoseRef = useRef<PoseLandmark[]>([]);
+  const latestPoseAtRef = useRef(0);
+  const enablingHandsFreeRef = useRef(false);
   const GEMINI_INTERVAL_MS = 5000;
   const [exercise,setExercise] = useState<CoachExercise>("squat");
   const [cameraReady,setCameraReady] = useState(false);
@@ -259,6 +262,67 @@ export default function LiveCoachScreen() {
   const reps = session?.analysis?.totalRepetitions ?? 0;
   const phase = session?.analysis?.finalPhase ?? "Waiting";
 
+  const handsFree = useHandsFreeCoach({
+  getWorkoutContext: () => {
+    const currentSession = sessionSnapshot.current;
+
+    const poseIsFresh =
+      active.current &&
+      Date.now() - latestPoseAtRef.current < 3000;
+
+    const measurements = poseIsFresh
+      ? measurePose(exercise, latestPoseRef.current)
+      : null;
+
+    return {
+      exercise,
+      phase:
+        currentSession?.analysis?.finalPhase ?? "Waiting",
+      repetitions:
+        currentSession?.analysis?.totalRepetitions ?? 0,
+      measurements: measurements ?? {},
+    };
+  },
+});
+
+const handsFreeStatus = {
+  DISABLED: "Hands-free disabled",
+  STANDBY: 'Say "Hey Coach"',
+  LISTENING: "Listening to your question...",
+  THINKING: "Coach is thinking...",
+  SPEAKING: "Coach is responding...",
+  FOLLOW_UP: "Ask a follow-up question...",
+}[handsFree.state];
+
+async function toggleHandsFree() {
+  if (handsFree.enabledRef.current) {
+    handsFree.disable();
+    return;
+  }
+
+  if (
+    !active.current ||
+    stopping.current ||
+    enablingHandsFreeRef.current
+  ) {
+    return;
+  }
+
+  enablingHandsFreeRef.current = true;
+
+  try {
+    voiceEnabledRef.current = true;
+    setVoiceEnabled(true);
+    await handsFree.enable();
+  } finally {
+    enablingHandsFreeRef.current = false;
+
+    if (!active.current || stopping.current) {
+      handsFree.disable();
+    }
+  }
+}
+
   function clearCapture() { if (timer.current) { clearTimeout(timer.current); timer.current = null; } }
   function scheduleCapture() {
     clearCapture();
@@ -270,8 +334,18 @@ export default function LiveCoachScreen() {
       webRef.current?.injectJavaScript(CAPTURE_SCRIPT);
     }, Math.max(0, INTERVAL_MS - (Date.now() - lastCapture.current)));
   }
-  function speakFeedback(message: string) {
-    if (!voiceEnabledRef.current || !active.current || stopping.current) return;
+
+
+ function speakFeedback(message: string) {
+  if (
+    !voiceEnabledRef.current ||
+    !active.current ||
+    stopping.current ||
+    handsFree.enabledRef.current ||
+    enablingHandsFreeRef.current
+  ) {
+    return;
+  }
     const now = Date.now();
     if (message === lastSpokenRef.current.text || now - lastSpokenRef.current.at < 6500 || speakingRef.current) return;
     lastSpokenRef.current = { text: message, at: now };
@@ -283,12 +357,20 @@ export default function LiveCoachScreen() {
       onError: () => { speakingRef.current = false; },
     });
   }
+
   function toggleVoice() {
     const next = !voiceEnabledRef.current;
+
     voiceEnabledRef.current = next;
     setVoiceEnabled(next);
-    if (!next) { speakingRef.current = false; void Speech.stop(); }
+
+    if (!next) {
+      handsFree.disable();
+      speakingRef.current = false;
+      void Speech.stop();
+    }
   }
+
   function toggleSkeleton() {
     const enabled = !showSkeletonRef.current;
     showSkeletonRef.current = enabled;
@@ -297,10 +379,16 @@ export default function LiveCoachScreen() {
       poseOverlayScript(active.current ? latestPoseRef.current : [], enabled)
     );
   }
+
   function clearSkeleton() {
     latestPoseRef.current = [];
-    webRef.current?.injectJavaScript(poseOverlayScript([], false));
+    latestPoseAtRef.current = 0;
+
+    webRef.current?.injectJavaScript(
+      poseOverlayScript([], false)
+    );
   }
+
   function flipCamera() {
     if (!cameraReady || switchingCamera || processing.current) return;
     const next = cameraFacing === "user" ? "environment" : "user";
@@ -353,6 +441,7 @@ export default function LiveCoachScreen() {
       // Draw the landmarks returned by MediaPipe on the live camera preview.
       const visiblePose = pose.personDetected ? pose.landmarks : [];
       latestPoseRef.current = visiblePose;
+      latestPoseAtRef.current = pose.personDetected ? Date.now() : 0;
       if (active.current && !stopping.current) {
         webRef.current?.injectJavaScript(poseOverlayScript(visiblePose, showSkeletonRef.current));
       }
@@ -366,6 +455,7 @@ export default function LiveCoachScreen() {
         if (mounted.current) { sessionSnapshot.current = updated; setSession(updated); }
       }
     } catch (e) {
+      latestPoseAtRef.current = 0;
       if (mounted.current) setStatus(`Frame processing error: ${String(e)}`);
     } finally {
       processing.current = false;
@@ -416,6 +506,7 @@ export default function LiveCoachScreen() {
   }
   async function stopWorkout() {
     if (stopping.current || !sessionId.current) return;
+    handsFree.disable();
     stopping.current = true; active.current = false; geminiRequestToken.current += 1; clearCapture();
     clearSkeleton();
     speakingRef.current = false; void Speech.stop();
@@ -484,9 +575,71 @@ export default function LiveCoachScreen() {
           <Text style={styles.voiceButtonText}>{voiceEnabled ? "🔊 Voice on" : "🔇 Voice off"}</Text>
         </Pressable>
       </View>
-      <Text style={styles.feedbackText}>{feedback.text}</Text>
-    </View>
-    <Pressable disabled={busy || (!tracking && !cameraReady)}
+<Text style={styles.feedbackText}>{feedback.text}</Text>
+</View>
+
+<View style={styles.handsFreePanel}>
+  <View style={styles.feedbackHeader}>
+    <Text style={styles.feedbackTitle}>
+      HANDS-FREE COACH
+    </Text>
+
+    <Pressable
+      disabled={!tracking || busy}
+      onPress={() => void toggleHandsFree()}
+      accessibilityRole="button"
+      accessibilityLabel={
+        handsFree.enabled
+          ? "Disable hands-free coaching"
+          : "Enable hands-free coaching"
+      }
+      style={[
+        styles.handsFreeButton,
+        handsFree.enabled && styles.handsFreeButtonActive,
+        (!tracking || busy) && styles.disabled,
+      ]}
+    >
+      <Text
+        style={[
+          styles.handsFreeButtonText,
+          handsFree.enabled && { color: "white" },
+        ]}
+      >
+        {handsFree.enabled ? "MIC ON" : "MIC OFF"}
+      </Text>
+    </Pressable>
+  </View>
+
+  <Text style={styles.handsFreeStatus}>
+    {handsFreeStatus}
+  </Text>
+
+  {handsFree.enabled && !!handsFree.transcript && (
+    <Text
+      style={styles.conversationQuestion}
+      numberOfLines={2}
+    >
+      You: {handsFree.transcript}
+    </Text>
+  )}
+
+  {handsFree.enabled && !!handsFree.response && (
+    <Text
+      style={styles.conversationResponse}
+      numberOfLines={3}
+    >
+      Coach: {handsFree.response}
+    </Text>
+  )}
+
+  {!!handsFree.error && (
+    <Text style={styles.conversationError}>
+      {handsFree.error}
+    </Text>
+  )}
+</View>
+
+<Pressable disabled={busy || (!tracking && !cameraReady)}
       onPress={()=>void(tracking?stopWorkout():startWorkout())}
       style={[styles.mainButton,tracking && styles.stopButton,(busy || (!tracking && !cameraReady)) && styles.disabled]}>
       {busy?<ActivityIndicator color="white"/>:<Text style={styles.mainButtonText}>{tracking?"STOP WORKOUT":"START WORKOUT"}</Text>}
@@ -495,6 +648,14 @@ export default function LiveCoachScreen() {
   </SafeAreaView>;
 }
 const styles=StyleSheet.create({
+  handsFreePanel: { backgroundColor: "#e8f4ee", padding: 12, borderRadius: 14, marginTop: 10 },
+  handsFreeButton: { backgroundColor: "#ffffff", paddingHorizontal: 12, paddingVertical: 7, borderRadius: 10 },
+  handsFreeButtonActive: { backgroundColor: "#238b57" },
+  handsFreeButtonText: { fontSize: 12, fontWeight: "800", color: "#454555" },
+  handsFreeStatus: { fontSize: 13, fontWeight: "700", color: "#238b57", marginTop: 5 },
+  conversationQuestion: { fontSize: 12, color: "#666677", marginTop: 6 },
+  conversationResponse: { fontSize: 14, fontWeight: "600", color: "#24243b", marginTop: 5, lineHeight: 19 },
+  conversationError: { fontSize: 12, color: "#c0392b", marginTop: 5 },
   root:{flex:1,backgroundColor:"#f5f5fa",paddingHorizontal:14,paddingTop:52},
   header:{flexDirection:"row",justifyContent:"space-between",alignItems:"center",marginBottom:12},
   heading:{fontSize:24,fontWeight:"800",color:"#151525"},back:{fontSize:15,color:"#6c63ff",fontWeight:"700",paddingVertical:10,paddingHorizontal:8},
