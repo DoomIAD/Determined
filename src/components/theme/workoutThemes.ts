@@ -427,12 +427,12 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
   exerciseName: {
     fontSize: 16,
     fontWeight: "600",
-    color: "#1a1a1a",
+    color: Colors.primaryText,
   },
   deleteButton: {
     padding: 6,
     borderRadius: 8,
-    backgroundColor: "#FFE5E5",
+    backgroundColor: Colors.surface,
   },
   deleteButtonPressed: {
     opacity: 0.6,

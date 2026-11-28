@@ -3,36 +3,37 @@ import { useTheme } from "@/components/theme/GetTheme";
 import { router, useLocalSearchParams } from "expo-router";
 // React Native components used to build this screen.
 import {
-  FlatList,
-  Image,
-  Platform,
-  Pressable,
-  ScrollView,
-  Text,
-  TextInput,
-  View,
+    FlatList,
+    Image,
+    Platform,
+    Pressable,
+    ScrollView,
+    Text,
+    TextInput,
+    View,
 } from "react-native";
 
+import {
+    getExercisesForWorkout,
+    getWorkoutById,
+    updateWorkout,
+} from "@/db/workouts_main";
 import DateTimePicker, {
-  DateTimePickerEvent,
+    DateTimePickerEvent,
 } from "@react-native-community/datetimepicker";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { useEffect, useState } from "react";
 import WorkoutDropdown, {
-  DropdownOption,
+    DropdownOption,
 } from "../components/forms/workoutDropdown";
 import { createWorkout } from "../db/workouts_create";
-import {
-  getWorkoutById,
-  updateWorkout,
-  getExercisesForWorkout,
-} from "@/db/workouts_main";
 
-import { useWorkoutStyles } from "@/components/theme/workoutThemes";
-import { ExerciseResponse } from "../api/exercise";
-import * as Network from "expo-network";
 import { createWorkoutApi, updateWorkoutApi } from "@/api/workout";
+import { useWorkoutStyles } from "@/components/theme/workoutThemes";
 import { useUser } from "@/context/UserContext";
+import * as Network from "expo-network";
+import { ExerciseResponse } from "../api/exercise";
+import { dbPromise } from "../db/database";
 
 
 /*
@@ -242,6 +243,29 @@ export default function CreateWorkoutScreen() {
   };
 
   const handleSaveWorkout = async () => {
+
+    const debugForeignKeys = async (userId: number, scheduleId: number) => {
+    try {
+      const db = await dbPromise; // <-- await it here, inside the async function
+
+      console.log("user:", await db.getAllAsync(
+        "SELECT * FROM user_attributes WHERE user_id = ?", [userId]));
+
+      console.log("schedule:", await db.getAllAsync(
+        "SELECT * FROM schedules WHERE schedule_id = ?", [scheduleId]));
+
+      console.log("fk violations:", await db.getAllAsync("PRAGMA foreign_key_check;"));
+
+      console.log("workout_exercises FKs:", await db.getAllAsync(
+        "PRAGMA foreign_key_list(workout_exercises);"));
+
+      console.log("exercises count:", await db.getAllAsync(
+        "SELECT COUNT(*) AS n FROM exercises;"));
+    } catch (e) {
+      console.log("debug query failed:", e);
+    }
+  };
+
     if (
       !userId ||
       !canSave ||
@@ -252,6 +276,8 @@ export default function CreateWorkoutScreen() {
     ) {
       return;
     }
+
+    await debugForeignKeys(userId, scheduleId);
 
     setIsSaving(true);
 

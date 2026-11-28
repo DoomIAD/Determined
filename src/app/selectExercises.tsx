@@ -5,22 +5,23 @@ import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import {
-  ActivityIndicator,
-  Animated,
-  FlatList,
-  Modal,
-  PanResponder,
-  Pressable,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
+    ActivityIndicator,
+    Animated,
+    FlatList,
+    Modal,
+    PanResponder,
+    Pressable,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View,
 } from "react-native";
 import { ExerciseResponse, getAllExercises } from "../api/exercise";
 
 import { useWorkoutStyles } from "@/components/theme/workoutThemes";
+import { saveExercisesLocally } from "@/db/workouts_create";
 import WorkoutDropdown, {
-  DropdownOption,
+    DropdownOption,
 } from "../components/forms/workoutDropdown";
 
 export default function SelectExercisesScreen() {
@@ -52,6 +53,37 @@ export default function SelectExercisesScreen() {
     totalPages: 0,
     totalElements: 0,
   });
+
+  const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(
+    null,
+  );
+  const [openDropdown, setOpenDropdown] = useState<string | null>(null);
+
+  // var tk keep track of filter val
+  const [selectedLevel, setSelectedLevel] = useState<string | null>(null);
+  const levelOptions = ["Beginner", "Intermediate", "Expert"];
+
+  const [selectedForce, setSelectedForce] = useState<string | null>(null);
+  const forceOptions = ["Pull", "Static", "Push"];
+
+  const [selectedMechanic, setSelectedMechanic] = useState<string | null>(null);
+  const mechanicOptions = ["Compound", "Isolation"];
+
+  const [selectedSortOrder, setSelectedSortOrder] = useState<string | null>(
+    null,
+  );
+  const sortOrderOptions = ["Ascending", "Descending"];
+
+  const categories: DropdownOption[] = [
+    { value: 1, label: "Strength" },
+    { value: 2, label: "Stretching" },
+    { value: 3, label: "Plyometrics" },
+    { value: 4, label: "Strongman" },
+    { value: 5, label: "Powerlifting" },
+    { value: 6, label: "Cardio" },
+    { value: 7, label: "Olympic Weightlifting" },
+  ];
+
   //   keep track if on last or first page
   const isFirstPage = page === 0;
   const isLastPage =
@@ -139,18 +171,37 @@ export default function SelectExercisesScreen() {
     }
   };
 
-  // Fetch exercises whenever searchQuery or page changes
+  // Go back to page 1 whenever a filter or the sort order changes
+  useEffect(() => {
+    setPage(0);
+  }, [
+    selectedLevel,
+    selectedForce,
+    selectedMechanic,
+    selectedSortOrder,
+    selectedCategoryId,
+  ]);
+
+  // Fetch whenever the search, page, or any filter changes
   useEffect(() => {
     const timer = setTimeout(() => {
       fetchExercises();
     }, 300);
 
     return () => clearTimeout(timer);
-  }, [searchQuery, page]);
+  }, [
+    searchQuery,
+    page,
+    selectedLevel,
+    selectedForce,
+    selectedMechanic,
+    selectedSortOrder,
+    selectedCategoryId,
+  ]);
 
   const handleSelectExercises = (): ExerciseResponse[] => {
     const selectedList = Object.values(selectedMap);
-
+    saveExercisesLocally(selectedList);
     // go back
     router.back();
 
@@ -173,38 +224,7 @@ export default function SelectExercisesScreen() {
   const handleCloseFilterModal = () => {
     setIsFilterVisible(false);
     setOpenDropdown(null);
-    fetchExercises();
   };
-
-  const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(
-    null,
-  );
-  const [openDropdown, setOpenDropdown] = useState<string | null>(null);
-
-  // var tk keep track of filter val
-  const [selectedLevel, setSelectedLevel] = useState<string | null>(null);
-  const levelOptions = ["Beginner", "Intermediate", "Expert"];
-
-  const [selectedForce, setSelectedForce] = useState<string | null>(null);
-  const forceOptions = ["Pull", "Static", "Push"];
-
-  const [selectedMechanic, setSelectedMechanic] = useState<string | null>(null);
-  const mechanicOptions = ["Compound", "Isolation"];
-
-  const [selectedSortOrder, setSelectedSortOrder] = useState<string | null>(
-    null,
-  );
-  const sortOrderOptions = ["Ascending", "Descending"];
-
-  const categories: DropdownOption[] = [
-    { value: 1, label: "Strength" },
-    { value: 2, label: "Stretching" },
-    { value: 3, label: "Plyometrics" },
-    { value: 4, label: "Strongman" },
-    { value: 5, label: "Powerlifting" },
-    { value: 6, label: "Cardio" },
-    { value: 7, label: "Olympic Weightlifting" },
-  ];
 
   // reset filter val
   const handleResetFilters = () => {

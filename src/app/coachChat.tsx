@@ -2,24 +2,26 @@ import { router } from "expo-router";
 
 import { useState } from "react";
 import {
-  FlatList,
-  Pressable,
-  Text,
-  TextInput,
-  View,
-  ActivityIndicator,
+    ActivityIndicator,
+    FlatList,
+    KeyboardAvoidingView,
+    Platform,
+    Pressable,
+    Text,
+    TextInput,
+    View,
 } from "react-native";
 
 import { useTheme } from "@/components/theme/GetTheme";
 
 import { useCoachStyles } from "@/components/theme/coachThemes";
+import { useUser } from "@/context/UserContext";
 import {
-  faCircleArrowLeft,
-  faCircleArrowUp,
+    faCircleArrowLeft,
+    faCircleArrowUp,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { ChatHistoryEntry, sendCoachChatMessage } from "../api/ai";
-import { useUser } from "@/context/UserContext";
 
 export default function coachChat() {
   const { colors: Colors } = useTheme();
@@ -90,76 +92,82 @@ export default function coachChat() {
   };
 
   return (
-    <View style={styles.container}>
-      {/* Back button and title */}
-      <View style={styles.backButtonContainer}>
-        <Pressable onPress={() => router.back()}>
-          <FontAwesomeIcon
-            icon={faCircleArrowLeft}
-            style={styles.backIcon}
-            size={30}
-          />
-          <Text style={styles.backText}> Go Back</Text>
-        </Pressable>
-      </View>
-
-      <FlatList
-        data={messages}
-        renderItem={({ item }) => (
-          <Text
-            style={[
-              styles.messages,
-              item.label === "user"
-                ? styles.userMessages
-                : styles.coachMessages,
-            ]}
-          >
-            {item.text}
-          </Text>
-        )}
-        contentContainerStyle={styles.messageContainer}
-        ListFooterComponent={
-          isLoading ? (
-            <View style={[styles.messages, styles.coachMessages]}>
-              <ActivityIndicator size="small" color={Colors.primary} />
-            </View>
-          ) : null
-        }
-      />
-
-      <View style={styles.bottomNavigation}>
-        <TextInput
-          style={styles.textInput}
-          placeholder="Ask Coach..."
-          placeholderTextColor={Colors.textSubtitle}
-          value={msgBoxInput}
-          onChangeText={(nextText) => {
-            setMsgBoxInput(nextText.replace(/\n+/g, ""));
-          }}
-          onSubmitEditing={() => {
-            setMsgBoxInput("");
-            void sendMsg();
-          }}
-          submitBehavior="submit"
-          returnKeyType="send"
-          multiline
-        />
-        <Pressable
-          style={styles.sendButton}
-          onPress={sendMsg}
-          disabled={isLoading}
-        >
-          {isLoading ? (
-            <ActivityIndicator size="small" color={Colors.primary} />
-          ) : (
+    <KeyboardAvoidingView
+      style={styles.container}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      keyboardVerticalOffset={0}
+    >
+      <View style={styles.container}>
+        {/* Back button and title */}
+        <View style={styles.backButtonContainer}>
+          <Pressable onPress={() => router.back()}>
             <FontAwesomeIcon
-              icon={faCircleArrowUp}
+              icon={faCircleArrowLeft}
+              style={styles.backIcon}
               size={30}
-              color={Colors.primary}
             />
+            <Text style={styles.backText}> Go Back</Text>
+          </Pressable>
+        </View>
+
+        <FlatList
+          data={messages}
+          renderItem={({ item }) => (
+            <Text
+              style={[
+                styles.messages,
+                item.label === "user"
+                  ? styles.userMessages
+                  : styles.coachMessages,
+              ]}
+            >
+              {item.text}
+            </Text>
           )}
-        </Pressable>
+          contentContainerStyle={styles.messageContainer}
+          ListFooterComponent={
+            isLoading ? (
+              <View style={[styles.messages, styles.coachMessages]}>
+                <ActivityIndicator size="small" color={Colors.primary} />
+              </View>
+            ) : null
+          }
+        />
+
+        <View style={styles.bottomNavigation}>
+          <TextInput
+            style={styles.textInput}
+            placeholder="Ask Coach..."
+            placeholderTextColor={Colors.textSubtitle}
+            value={msgBoxInput}
+            onChangeText={(nextText) => {
+              setMsgBoxInput(nextText.replace(/\n+/g, ""));
+            }}
+            onSubmitEditing={() => {
+              setMsgBoxInput("");
+              void sendMsg();
+            }}
+            submitBehavior="submit"
+            returnKeyType="send"
+            multiline
+          />
+          <Pressable
+            style={styles.sendButton}
+            onPress={sendMsg}
+            disabled={isLoading}
+          >
+            {isLoading ? (
+              <ActivityIndicator size="small" color={Colors.primary} />
+            ) : (
+              <FontAwesomeIcon
+                icon={faCircleArrowUp}
+                size={30}
+                color={Colors.primary}
+              />
+            )}
+          </Pressable>
+        </View>
       </View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
