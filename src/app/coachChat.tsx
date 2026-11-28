@@ -12,20 +12,44 @@ import {
     View,
 } from "react-native";
 
-import { useTheme } from "@/components/theme/GetTheme";
-
 import { useCoachStyles } from "@/components/theme/coachThemes";
+import { useTheme } from "@/components/theme/GetTheme";
 import { useUser } from "@/context/UserContext";
 import {
     faCircleArrowLeft,
     faCircleArrowUp,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
+import { StyleSheet } from "react-native";
+import Markdown from "react-native-markdown-display";
 import { ChatHistoryEntry, sendCoachChatMessage } from "../api/ai";
 
 export default function coachChat() {
   const { colors: Colors } = useTheme();
   const styles = useCoachStyles(); // shared styles from GlobalStyles.ts
+
+  const coachTextStyle = StyleSheet.flatten([styles.messages, styles.coachMessages]);
+
+  const markdownStyles = {
+    body: {
+      color: coachTextStyle.color,
+      fontSize: coachTextStyle.fontSize,
+    },
+    strong: { fontWeight: "700" as const },
+    bullet_list: { marginVertical: 4 },
+    ordered_list: { marginVertical: 4 },
+    code_inline: {
+      backgroundColor: "rgba(0,0,0,0.08)",
+      borderRadius: 4,
+      paddingHorizontal: 4,
+    },
+    fence: {
+      backgroundColor: "rgba(0,0,0,0.08)",
+      borderRadius: 6,
+      padding: 8,
+    },
+    link: { color: Colors.primary },
+  };
 
   const { user } = useUser();
   const userId = user?.userId;
@@ -112,18 +136,15 @@ export default function coachChat() {
 
         <FlatList
           data={messages}
-          renderItem={({ item }) => (
-            <Text
-              style={[
-                styles.messages,
-                item.label === "user"
-                  ? styles.userMessages
-                  : styles.coachMessages,
-              ]}
-            >
-              {item.text}
-            </Text>
-          )}
+          renderItem={({ item }) =>
+            item.label === "user" ? (
+              <Text style={[styles.messages, styles.userMessages]}>{item.text}</Text>
+            ) : (
+              <View style={[styles.messages, styles.coachMessages]}>
+                <Markdown style={markdownStyles}>{item.text}</Markdown>
+              </View>
+            )
+          }
           contentContainerStyle={styles.messageContainer}
           ListFooterComponent={
             isLoading ? (
