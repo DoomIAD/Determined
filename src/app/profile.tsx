@@ -1,6 +1,7 @@
 ﻿// The import basics
 import { useTheme } from "@/components/theme/GetTheme";
 import { useProfileStyles } from "@/components/theme/profileThemes";
+import { useUser } from "@/context/UserContext";
 import { getSettings, updateSettingsBasic } from "@/db/settings";
 import Ionicons from "@expo/vector-icons/Ionicons"; // New button lets Icons be used
 import { Button } from "@rneui/themed";
@@ -14,6 +15,8 @@ import { initializeDatabase, resetDatabase } from "../db/schema";
 
 // Descriptors for all of the buttons that change to match selection
 export default function ProfileScreen() {
+  const { clearUser } = useUser();
+
   const {
     colors: Colors,
     preference: theme,
@@ -166,14 +169,17 @@ export default function ProfileScreen() {
 
   const handleLogOut = async () => {
     try {
-        // wipe local db
-        await resetDatabase();
-        await initializeDatabase();
-        // remove session token
-        await SecureStore.deleteItemAsync("fitness_session_token");
-        // go back to login
-        router.push("/");
-        
+      // remove session first so a failure below can't leave you "logged in" with a wiped DB
+      await SecureStore.deleteItemAsync("fitness_session_token");
+      await SecureStore.deleteItemAsync("fitness_user");
+      clearUser();
+
+      // wipe local db
+      await resetDatabase();
+      await initializeDatabase();
+
+      // go back to login
+      router.replace("/");
     } catch (error) {
       console.error("Error during logout:", error);
     }

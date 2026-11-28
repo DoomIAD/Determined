@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 
 import { login } from "@/api/auth";
@@ -37,6 +37,7 @@ export default function LoginScreen() {
 
       // Store the session token securely on the device.
       await SecureStore.setItemAsync("fitness_session_token", result.token);
+      await SecureStore.setItemAsync("fitness_user", JSON.stringify(result.user)); // add this
 
       // Store the user's profile in application state.
       setUser(result.user);
@@ -64,6 +65,28 @@ export default function LoginScreen() {
   const handleSignUp = () => {
     router.push("/register");
   };
+
+  const [isRestoring, setIsRestoring] = useState(true);
+
+  useEffect(() => {
+      (async () => {
+        try {
+          const token = await SecureStore.getItemAsync("fitness_session_token");
+          const savedUser = await SecureStore.getItemAsync("fitness_user");
+
+          if (token && savedUser) {
+            setUser(JSON.parse(savedUser));
+            router.replace("/home");
+            return;
+          }
+        } catch (error) {
+          console.error("Session restore error:", error);
+        }
+        setIsRestoring(false);
+      })();
+  }, []);
+
+  if (isRestoring) return <View style={styles.container} />;
 
   return (
     <View style={styles.container}>

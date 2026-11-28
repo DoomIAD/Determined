@@ -15,11 +15,10 @@ import {
 import { syncWorkoutReminders } from "@/components/notis/workoutReminder";
 import { ThemeProvider, useTheme } from "@/components/theme/GetTheme";
 import { UserProvider } from "@/context/UserContext";
-import { setUserId } from "@/db/userAttributes";
 import { useEffect } from "react";
 import { AppState } from "react-native";
-import { initializeDatabase, populateDatabase, resetDatabase } from "../db/schema";
 import NetworkBanner from "../components/ui/NetworkBanner";
+import { initializeDatabase } from "../db/schema";
 // Lives inside ThemeProvider so it can read the current theme
 function ThemedStack() {
   const { colors, isDark } = useTheme();
@@ -56,7 +55,7 @@ export default function RootLayout() {
     // Wipes the DB, creates the tables, and fills with example data
     // Had to change to await because they were happening out of order
     async function initializeApp() {
-      await resetDatabase();
+      //await resetDatabase();
       await initializeDatabase();
       // await logDatabaseColumns()
       // await populateDatabase();
