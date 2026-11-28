@@ -154,9 +154,10 @@ export default function HomeScreen() {
       );
 
       const oldestSet = setsWithinMonth[0] ?? null;
-      const latestSet = exerciseSets[exerciseSets.length - 1] ?? null;
+      const latestSet = setsWithinMonth[setsWithinMonth.length - 1] ?? null;
+      //const latestSet = 500;
 
-      setMostRecentWeight(latestSet);   // <-- was never being set
+      setMostRecentWeight(latestSet);
       setLiftChange(
         latestSet?.weight != null && oldestSet?.weight != null ? latestSet.weight - oldestSet.weight : null
       );
@@ -257,21 +258,23 @@ export default function HomeScreen() {
 
               <Text style={styles.cardSubtext}>
                 {currentWeight && previousWeight
-                  ? `${fromKg(currentWeight.weightKg - previousWeight.weightKg)} ${unit}`
+                  ? `${currentWeight.weightKg - previousWeight.weightKg > 0 ? "+" : ""}${fromKg(currentWeight.weightKg - previousWeight.weightKg)} ${unit}`
                   : "--"} this week
               </Text>
           </View>
 
             <View style={styles.card}>
               <Text style={styles.cardTitle}>
-                {randomExercise ? `Recent ${randomExercise} Lift` : "Recent Lift"}
+                {randomExercise ? `${randomExercise}` : "Recent Lift"}
               </Text>
 
                 <Text style={styles.cardMainText}>
-                {mostRecentWeight ? `${fromKg(mostRecentWeight.weightKg)} ${unit}` : "--"}
+                {mostRecentWeight?.weight != null ? `${fromKg(mostRecentWeight.weight)} ${unit}` : "--"}
                 </Text>
                 <Text style={styles.cardSubtext}>
-                {liftChange !== null ? `${fromKg(liftChange)} ${unit}` : "--"} this month
+                  {liftChange !== null
+                    ? `${liftChange > 0 ? "+" : ""}${fromKg(liftChange)} ${unit}`
+                    : "--"} this month
                 </Text>
 
             </View>
@@ -307,9 +310,6 @@ export default function HomeScreen() {
                     <View key={index}>
                       <Text style={styles.cardText}>
                         {exercise.name}
-                      </Text>
-                      <Text style={styles.cardText}>
-                        {exercise.sets_target} Sets
                       </Text>
                     </View>
                   ))

@@ -66,10 +66,8 @@ export const createHomeStyles = (Colors: ThemeColors) =>
 
   rowSection: {
     marginBottom: Layout.spacingSm,
-    //marginHorizontal: 4,
     flexDirection: 'row',
-    alignItems: 'center',
-    //justifyContent: 'space-between',
+    alignItems: 'stretch',
     gap: 12,
   },
 

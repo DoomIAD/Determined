@@ -83,10 +83,6 @@ function ExerciseCard({ sets }: ExerciseCardProps) {
 
       {/* Exercise graph */}
       <View style={styles.exerciseGraph}>
-        <View style={styles.percentileWidget}>
-          {/* Placeholder until percentile data exists */}
-          <Text style={styles.percentileWidgetValue}>Top 35%</Text>
-        </View>
 
         <View style={styles.chartWrapper}>
           {setData.length > 0 ? (
