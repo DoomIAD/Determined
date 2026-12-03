@@ -9,7 +9,7 @@ export type WeightEntry = {
 
 // Saves a weight entry, replacing the existing one if the user already logged a weight for that date.
 export async function setWeight(
-    { userId, weightKg, entryDate }: WeightEntry
+    { userId, weightKg, synced = 0 }: { userId: number; weightKg: number; synced?: number }
 ): Promise<void> {
     const db = await dbPromise;
 
@@ -17,17 +17,18 @@ export async function setWeight(
         `
         INSERT INTO weight_entries (
             user_id,
-            entry_date,
-            weight_kg
+            weight_kg,
+            synced
         )
-        VALUES (?, COALESCE(?, DATE('now')), ?)
+        VALUES (?, ?, ?)
         ON CONFLICT (user_id, entry_date)
         DO UPDATE SET
-            weight_kg = excluded.weight_kg
+            weight_kg = excluded.weight_kg,
+            synced = excluded.synced
         `,
         userId,
-        entryDate ?? null,
-        weightKg
+        weightKg,
+        synced 
     );
 }
 

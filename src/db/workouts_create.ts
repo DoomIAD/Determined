@@ -1,20 +1,27 @@
+import { ExerciseResponse } from "@/api/exercise";
 import { dbPromise } from "./database";
 import { getUserId } from "./userAttributes";
 
 export async function createWorkout({
-  scheduleID,
+  workoutId: serverWorkoutId,
+  scheduleId,
   name,
   description,
   dayOfWeek,
   startTime,
   iconId,
+  exerciseIds = [],
+  synced = 0,
 }: {
-  scheduleID: number;
+  workoutId?: number;
+  scheduleId: number;
   name: string;
   description: string | null;
   dayOfWeek: number;
   startTime: string;
   iconId: number;
+  exerciseIds?: number[];
+  synced?: number;
 }) {
   const db = await dbPromise;
   const userId = await getUserId();
@@ -23,11 +30,83 @@ export async function createWorkout({
     throw new Error("createWorkout: no user ID available");
   }
 
-  const result = await db.runAsync(
-    `INSERT INTO workouts (schedule_id, user_id, name, description, day_of_week, start_time, icon_id)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    [scheduleID, userId, name, description, dayOfWeek, startTime, iconId]
-  );
+  let finalWorkoutId = 0;
 
-  return result;
+  await db.withTransactionAsync(async () => {
+    if (serverWorkoutId) {
+      // if a workout id is provided insert into workout with id
+      await db.runAsync(
+        `INSERT INTO workouts (user_id, workout_id, schedule_id, name, description, day_of_week, start_time, icon_id, synced) 
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);`,
+        [userId, serverWorkoutId, scheduleId, name, description, dayOfWeek, startTime, iconId, synced]
+      );
+      finalWorkoutId = serverWorkoutId;
+    } else {
+      const result = await db.runAsync(
+        `INSERT INTO workouts (user_id, schedule_id, name, description, day_of_week, start_time, icon_id, synced) 
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?);`,
+        [userId, scheduleId, name, description, dayOfWeek, startTime, iconId, synced]
+      );
+      finalWorkoutId = result.lastInsertRowId;
+    }
+
+    // add corresponding exercises to workout exercise table
+    for (let i = 0; i < exerciseIds.length; i++) {
+      const exerciseId = exerciseIds[i];
+      const sortOrder = i + 1;
+
+      await db.runAsync(
+        `INSERT INTO workout_exercises (workout_id, exercise_id, sort_order, sets_target, reps_target, synced)
+         VALUES (?, ?, ?, 0, 0, ?)`,
+        [finalWorkoutId, exerciseId, sortOrder, synced]
+      );
+    }
+  });
+
+  return finalWorkoutId;
 }
+
+// arrays are stored as JSON text; undefined becomes NULL
+const toJson = (value: unknown) =>
+  value === undefined || value === null ? null : JSON.stringify(value);
+
+export async function saveExercisesLocally(list: ExerciseResponse[]) {
+  const db = await dbPromise;
+
+  await db.withTransactionAsync(async () => {
+    for (const ex of list) {
+      await db.runAsync(
+        `INSERT INTO exercises
+           (exercise_id, name, force, level, mechanic, equipment, category,
+            met_value, primary_muscles, secondary_muscles, instructions, images)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(exercise_id) DO UPDATE SET
+           name              = excluded.name,
+           force             = COALESCE(excluded.force, force),
+           level             = COALESCE(excluded.level, level),
+           mechanic          = COALESCE(excluded.mechanic, mechanic),
+           equipment         = COALESCE(excluded.equipment, equipment),
+           category          = COALESCE(excluded.category, category),
+           met_value         = COALESCE(excluded.met_value, met_value),
+           primary_muscles   = COALESCE(excluded.primary_muscles, primary_muscles),
+           secondary_muscles = COALESCE(excluded.secondary_muscles, secondary_muscles),
+           instructions      = COALESCE(excluded.instructions, instructions),
+           images            = COALESCE(excluded.images, images)`,
+        [
+          ex.exerciseId,
+          ex.name,
+          ex.force ?? null,
+          ex.level ?? null,
+          ex.mechanic ?? null,
+          ex.equipment ?? null,
+          ex.category ?? null,
+          ex.metValue ?? null,
+          toJson(ex.primaryMuscles),
+          toJson(ex.secondaryMuscles),
+          toJson(ex.instructions),
+          toJson(ex.images),
+        ],
+      );
+    }
+  });
+};

@@ -14,11 +14,12 @@ import {
     Text,
     TextInput,
     TouchableOpacity,
-    View
+    View,
 } from "react-native";
 import { ExerciseResponse, getAllExercises } from "../api/exercise";
 
 import { useWorkoutStyles } from "@/components/theme/workoutThemes";
+import { saveExercisesLocally } from "@/db/workouts_create";
 import WorkoutDropdown, {
     DropdownOption,
 } from "../components/forms/workoutDropdown";
@@ -27,7 +28,10 @@ export default function SelectExercisesScreen() {
   const { colors: Colors } = useTheme();
   const styles = useWorkoutStyles();
   const router = useRouter();
-  const params = useLocalSearchParams<{ initialSelected?: string }>();
+  const params = useLocalSearchParams<{
+    selectedExercises?: string;
+    initialSelected?: string;
+  }>();
 
   // State for fetched exercises and UI loading status
   const [exercises, setExercises] = useState<ExerciseResponse[]>([]);
@@ -49,30 +53,71 @@ export default function SelectExercisesScreen() {
     totalPages: 0,
     totalElements: 0,
   });
+
+  const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(
+    null,
+  );
+  const [openDropdown, setOpenDropdown] = useState<string | null>(null);
+
+  // var tk keep track of filter val
+  const [selectedLevel, setSelectedLevel] = useState<string | null>(null);
+  const levelOptions = ["Beginner", "Intermediate", "Expert"];
+
+  const [selectedForce, setSelectedForce] = useState<string | null>(null);
+  const forceOptions = ["Pull", "Static", "Push"];
+
+  const [selectedMechanic, setSelectedMechanic] = useState<string | null>(null);
+  const mechanicOptions = ["Compound", "Isolation"];
+
+  const [selectedSortOrder, setSelectedSortOrder] = useState<string | null>(
+    null,
+  );
+  const sortOrderOptions = ["Ascending", "Descending"];
+
+  const categories: DropdownOption[] = [
+    { value: 1, label: "Strength" },
+    { value: 2, label: "Stretching" },
+    { value: 3, label: "Plyometrics" },
+    { value: 4, label: "Strongman" },
+    { value: 5, label: "Powerlifting" },
+    { value: 6, label: "Cardio" },
+    { value: 7, label: "Olympic Weightlifting" },
+  ];
+
   //   keep track if on last or first page
   const isFirstPage = page === 0;
   const isLastPage =
     pageData.totalPages === 0 || page >= pageData.totalPages - 1;
 
+  // set exercise id on whichever thats not empty
+  const getExerciseId = (ex: any): number | null => {
+    const id = Number(ex?.exerciseId ?? ex?.id ?? ex?.exercise_id);
+    return Number.isFinite(id) && id > 0 ? id : null;
+  };
+
   //   function to toggle the selected state of an exercise
   const [selectedMap, setSelectedMap] = useState<
     Record<number, ExerciseResponse>
   >(() => {
-    if (params.initialSelected) {
-      try {
-        const parsed: ExerciseResponse[] = JSON.parse(params.initialSelected);
-        return parsed.reduce(
-          (acc, ex) => {
-            acc[ex.exerciseId] = ex;
-            return acc;
-          },
-          {} as Record<number, ExerciseResponse>,
-        );
-      } catch (e) {
-        console.error("Failed to parse initialSelected exercises", e);
+    // check params and set data
+    const rawData = params.selectedExercises ?? params.initialSelected;
+
+    if (!rawData) return {};
+
+    // parse and build map of exercises
+    try {
+      const parsed: any[] = JSON.parse(rawData);
+      const map: Record<number, ExerciseResponse> = {};
+      // loop through and get id
+      for (const ex of parsed) {
+        const id = getExerciseId(ex);
+        if (id !== null) map[id] = { ...ex, exerciseId: id };
       }
+      return map;
+    } catch (e) {
+      console.error("Failed to parse incoming selected exercises", e);
+      return {};
     }
-    return {};
   });
 
   //   function to toggle the expanded state of an exercise card
@@ -126,25 +171,45 @@ export default function SelectExercisesScreen() {
     }
   };
 
-  // Fetch exercises whenever searchQuery or page changes
+  // Go back to page 1 whenever a filter or the sort order changes
+  useEffect(() => {
+    setPage(0);
+  }, [
+    selectedLevel,
+    selectedForce,
+    selectedMechanic,
+    selectedSortOrder,
+    selectedCategoryId,
+  ]);
+
+  // Fetch whenever the search, page, or any filter changes
   useEffect(() => {
     const timer = setTimeout(() => {
       fetchExercises();
     }, 300);
 
     return () => clearTimeout(timer);
-  }, [searchQuery, page]);
+  }, [
+    searchQuery,
+    page,
+    selectedLevel,
+    selectedForce,
+    selectedMechanic,
+    selectedSortOrder,
+    selectedCategoryId,
+  ]);
 
   const handleSelectExercises = (): ExerciseResponse[] => {
     const selectedList = Object.values(selectedMap);
+    saveExercisesLocally(selectedList);
+    // go back
+    router.back();
 
-    // Navigate back using dismissTo to pass params directly to the existing instance
-    router.dismissTo({
-      pathname: "/workouts_create",
-      params: {
+    setTimeout(() => {
+      router.setParams({
         selectedExercises: JSON.stringify(selectedList),
-      },
-    });
+      });
+    }, 50);
 
     return selectedList;
   };
@@ -159,38 +224,7 @@ export default function SelectExercisesScreen() {
   const handleCloseFilterModal = () => {
     setIsFilterVisible(false);
     setOpenDropdown(null);
-    fetchExercises();
   };
-
-  const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(
-    null,
-  );
-  const [openDropdown, setOpenDropdown] = useState<string | null>(null);
-
-  // var tk keep track of filter val
-  const [selectedLevel, setSelectedLevel] = useState<string | null>(null);
-  const levelOptions = ["Beginner", "Intermediate", "Expert"];
-
-  const [selectedForce, setSelectedForce] = useState<string | null>(null);
-  const forceOptions = ["Pull", "Static", "Push"];
-
-  const [selectedMechanic, setSelectedMechanic] = useState<string | null>(null);
-  const mechanicOptions = ["Compound", "Isolation"];
-
-  const [selectedSortOrder, setSelectedSortOrder] = useState<string | null>(
-    null,
-  );
-  const sortOrderOptions = ["Ascending", "Descending"];
-
-  const categories: DropdownOption[] = [
-    { value: 1, label: "Strength" },
-    { value: 2, label: "Stretching" },
-    { value: 3, label: "Plyometrics" },
-    { value: 4, label: "Strongman" },
-    { value: 5, label: "Powerlifting" },
-    { value: 6, label: "Cardio" },
-    { value: 7, label: "Olympic Weightlifting" },
-  ];
 
   // reset filter val
   const handleResetFilters = () => {
@@ -271,7 +305,7 @@ export default function SelectExercisesScreen() {
             <Text style={styles.filterText}>Filter</Text>
             <Ionicons
               name="chevron-down"
-              color={Colors.textSecondary}
+              color={Colors.secondaryText}
               size={22}
             />
           </Pressable>
@@ -290,7 +324,7 @@ export default function SelectExercisesScreen() {
           <Ionicons
             name="chevron-back"
             size={18}
-            color={isFirstPage ? Colors.textSecondary : Colors.primary}
+            color={isFirstPage ? Colors.secondaryText : Colors.primaryContainer}
           />
           <Text
             style={[
@@ -330,7 +364,7 @@ export default function SelectExercisesScreen() {
           <Ionicons
             name="chevron-forward"
             size={18}
-            color={isLastPage ? Colors.textSecondary : Colors.primary}
+            color={isLastPage ? Colors.secondaryText : Colors.primaryContainer}
           />
         </Pressable>
       </View>
@@ -398,7 +432,7 @@ export default function SelectExercisesScreen() {
                     capitalize(item.category ?? undefined),
                   ]
                     .filter(Boolean)
-                    .join(" • ")}
+                    .join(" - ")}
                 </Text>
 
                 <View style={styles.muscleContainer}>
@@ -446,7 +480,7 @@ export default function SelectExercisesScreen() {
               <View style={styles.dragHandle} />
             </View>
 
-                        <TouchableOpacity
+            <TouchableOpacity
               onPress={handleResetFilters}
               style={styles.resetBtnContainer}
             >
@@ -580,7 +614,6 @@ export default function SelectExercisesScreen() {
               }}
             />
 
-
             <View style={styles.modalButtonContainer}>
               <Pressable
                 style={styles.modalButton}
@@ -595,4 +628,3 @@ export default function SelectExercisesScreen() {
     </View>
   );
 }
-

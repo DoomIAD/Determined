@@ -1,25 +1,27 @@
-// The import basics
+﻿// The import basics
 import { useTheme } from "@/components/theme/GetTheme";
 import { useProfileStyles } from "@/components/theme/profileThemes";
+import { useUser } from "@/context/UserContext";
 import { getSettings, updateSettingsBasic } from "@/db/settings";
-import { Button, Icon } from "@rneui/themed"; // New button lets Icons be used
+import Ionicons from "@expo/vector-icons/Ionicons"; // New button lets Icons be used
+import { Button } from "@rneui/themed";
 import { router } from "expo-router";
+import * as SecureStore from "expo-secure-store";
 import { useEffect, useState } from "react";
-import {
-    Alert,
-    Image,
-    Pressable,
-    Text,
-    View
-} from "react-native";
+import { Alert, Image, Pressable, Text, View } from "react-native";
 import ModalDropdown from "../components/forms/ModalDropdown2"; // uses a modified dropdown
-import { clearLocalUserData} from "../api/syncBackend";
-import * as SecureStore from 'expo-secure-store';
+import { initializeDatabase, resetDatabase } from "../db/schema";
 // --------------------------------------------------------------------------
 
 // Descriptors for all of the buttons that change to match selection
 export default function ProfileScreen() {
-  const { colors: Colors, preference: theme, setPreference: setTheme } = useTheme();
+  const { clearUser } = useUser();
+
+  const {
+    colors: Colors,
+    preference: theme,
+    setPreference: setTheme,
+  } = useTheme();
   const styles = useProfileStyles(); // shared styles from GlobalStyles.ts
 
   const [unit, setUnit] = useState<"metric" | "imperial">("imperial");
@@ -36,55 +38,50 @@ export default function ProfileScreen() {
 
   const [loaded, setLoaded] = useState(false);
 
-/*================================================================================================*/
+  /*================================================================================================*/
   // Pulls values from DB and places into above
-    useEffect(() => {
-        async function loadSettings() {
-            const settings = await getSettings();
+  useEffect(() => {
+    async function loadSettings() {
+      const settings = await getSettings();
 
-            if (!settings) {
-              console.log("empty")
-              setLoaded(true); 
-              return;
-            }
+      if (!settings) {
+        console.log("empty");
+        setLoaded(true);
+        return;
+      }
 
-            if (settings.units === "metric" || settings.units === "imperial") {
-              setUnit(settings.units);
-            }
+      if (settings.units === "metric" || settings.units === "imperial") {
+        setUnit(settings.units);
+      }
 
-            if (settings.notifications !== null) {
-              setNotifications(settings.notifications);
-            }
+      if (settings.notifications !== null) {
+        setNotifications(settings.notifications);
+      }
 
-            if (settings.watch === 0 || settings.watch === 1) {
-              setWatch(settings.watch);
-            }
+      if (settings.watch === 0 || settings.watch === 1) {
+        setWatch(settings.watch);
+      }
 
-            if (settings.cloud === 0 || settings.cloud === 1) {
-              setCloud(settings.cloud);
-            }
+      if (settings.cloud === 0 || settings.cloud === 1) {
+        setCloud(settings.cloud);
+      }
 
-            setLoaded(true); 
-        }
-        loadSettings();
-    }, []);
+      setLoaded(true);
+    }
+    loadSettings();
+  }, []);
 
-    // Sends user back to settings page AND saves SQL table
-    const handleSave = async () => {
-      await updateSettingsBasic(
-        unit,
-        theme,
-        watch,
-        cloud
-      );
-    };
+  // Sends user back to settings page AND saves SQL table
+  const handleSave = async () => {
+    await updateSettingsBasic(unit, theme, watch, cloud);
+  };
 
-    // Saves settings to SQL whenever a setting is changed
-    useEffect(() => {
-      if (!loaded) return;
-      handleSave();
-    }, [unit, theme, watch, cloud, loaded]);
-/*================================================================================================*/
+  // Saves settings to SQL whenever a setting is changed
+  useEffect(() => {
+    if (!loaded) return;
+    handleSave();
+  }, [unit, theme, watch, cloud, loaded]);
+  /*================================================================================================*/
 
   const handleBack = async () => {
     await handleSave();
@@ -104,7 +101,7 @@ export default function ProfileScreen() {
     router.push("/workouts");
   };
 
-    // Navigate to the user chat screen.
+  // Navigate to the user chat screen.
   const handleCoach = async () => {
     await handleSave();
     router.push("/coach");
@@ -116,7 +113,8 @@ export default function ProfileScreen() {
   };
 
   // Navigate to the history screen.
-  const handleHistory = () => {
+  const handleHistory = async () => {
+    await handleSave();
     router.push("/history");
   };
   //------------------------------------------------------------
@@ -124,6 +122,11 @@ export default function ProfileScreen() {
   // Functions bring up selection screens and update variables using alert.
 
   // Choose between Metric and Imperial units
+  const handleAttributeMenu = async () => {
+    await handleSave();
+    router.push("/profile_attribute");
+  }
+
   const showUnitsMenu = () => {
     setUnitModalVisible(true);
   };
@@ -160,23 +163,27 @@ export default function ProfileScreen() {
           text: "Cancel",
           style: "cancel",
         },
-      ]
+      ],
     );
-};
+  };
 
-const handleLogOut = async () => { 
+  const handleLogOut = async () => {
     try {
-        // wipe local db
-        await clearLocalUserData();
-        // remove session token
-        await SecureStore.deleteItemAsync("fitness_session_token");
-        // go back to login
-        router.push("/");
-        
+      // remove session first so a failure below can't leave you "logged in" with a wiped DB
+      await SecureStore.deleteItemAsync("fitness_session_token");
+      await SecureStore.deleteItemAsync("fitness_user");
+      clearUser();
+
+      // wipe local db
+      await resetDatabase();
+      await initializeDatabase();
+
+      // go back to login
+      router.replace("/");
     } catch (error) {
-        console.error("Error during logout:", error);
+      console.error("Error during logout:", error);
     }
-};
+  };
 
   /*=======================================================================================================
   A set of buttons split into categories. Each has an icon, title, description, and descriptor to show current choice. 
@@ -187,59 +194,59 @@ const handleLogOut = async () => {
     Button BG: Colors.Primary
     Icons: Colors.primaryText
   */
-  
+
   return (
     <View style={styles.container}>
-
       {/* Back button and title */}
       <View style={styles.titleBar}>
         <Text style={styles.title}>Settings</Text>
       </View>
 
       {/* Leads to screen to modify user's attributes (eg. height, birthdate, neck circumferance, waist circumferance) */}
-      <View  style={styles.category}>
-      <Text style={styles.categoryTitle}>PROFILE</Text>
+      <View style={styles.category}>
+        <Text style={styles.categoryTitle}>PROFILE</Text>
         <Button
           title={
-            <View style={{ flex: 1, marginLeft: 40, flexDirection: "row", alignItems: "center" }}>
-              
+            <View
+              style={{
+                flex: 1,
+                marginLeft: 40,
+                flexDirection: "row",
+                alignItems: "center",
+              }}
+            >
               <View style={{ flex: 1 }}>
-                <Text style={styles.buttonText}>
-                  Physical Attributes
-                </Text>
+                <Text style={styles.buttonText}>Physical Attributes</Text>
                 <Text style={styles.buttonSubtext}>
                   height, age, neck circumference, etc
                 </Text>
               </View>
 
               <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <Icon
+                <Ionicons
                   name="chevron-forward-outline"
-                  type="ionicon"
+                  
                   color={Colors.primaryText}
                   size={20}
                 />
               </View>
             </View>
           }
-          icon={{
-            name: "person-outline",
-            type: "ionicon",
-            color: Colors.primaryText,
-          }}
+          icon={<Ionicons name="person-outline" size={20} color={Colors.primaryText} />}
           iconPosition="left"
           iconContainerStyle={styles.buttonIconContainer}
           titleStyle={styles.buttonTitleStyle}
           buttonStyle={styles.buttonStyleStd}
-          onPress={() => router.push("/profile_attribute")}
+          onPress={handleAttributeMenu}
         />
       </View>
 
       {/* App Apearance category */}
-      <View  style={styles.category}>
-
+      <View style={styles.category}>
         <Text style={styles.categoryTitle}>APPEARANCE</Text>
-        {/* Update Visible features (eg. workout screen, weight screen, AI, steps) in a seperate screen */}
+
+        {/* 
+        Update Visible features (eg. workout screen, weight screen, AI, steps) in a seperate screen
         <Button
           title={
             <View style={{ flex: 1, marginLeft: 40, flexDirection: "row", alignItems: "center" }}>
@@ -253,123 +260,116 @@ const handleLogOut = async () => {
               </View>
 
               <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <Icon
+                <Ionicons
                   name="chevron-forward-outline"
-                  type="ionicon"
+                  
                   color={Colors.primaryText}
                   size={20}
                 />
               </View>
             </View>
           }
-          icon={{
-            name: "settings-outline",
-            type: "ionicon",
-            color: Colors.primaryText,
-          }}
+          icon={<Ionicons name="settings-outline" size={20} color={Colors.primaryText} />}
           iconPosition="left"
           iconContainerStyle={styles.buttonIconContainer}
           titleStyle={styles.buttonTitleStyle}
           buttonStyle={styles.buttonStyleTop}
           onPress={() => router.push("/profile_widget")}
         />
+        */}
 
         {/* Choose between metric and imperial units via alert menu and updates unit */}
         <Button
           title={
-            <View style={{ flex: 1, marginLeft: 40, flexDirection: "row", alignItems: "center" }}>
+            <View
+              style={{
+                flex: 1,
+                marginLeft: 40,
+                flexDirection: "row",
+                alignItems: "center",
+              }}
+            >
               <View style={{ flex: 1 }}>
-                <Text style={styles.buttonText}>
-                  Measurement Units
-                </Text>
-                <Text style={styles.buttonSubtext}>
-                  imperial or metric
-                </Text>
+                <Text style={styles.buttonText}>Measurement Units</Text>
+                <Text style={styles.buttonSubtext}>imperial or metric</Text>
               </View>
 
               <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <Text style={styles.buttonKey}> 
-                  {unit === "metric" ? "Metric" : "Imperial"} 
+                <Text style={styles.buttonKey}>
+                  {unit === "metric" ? "Metric" : "Imperial"}
                 </Text>
-                <Icon
+                <Ionicons
                   name="chevron-forward-outline"
-                  type="ionicon"
+                  
                   color={Colors.primaryText}
                   size={20}
                 />
               </View>
             </View>
           }
-          icon={{
-            name: "swap-horizontal-outline",
-            type: "ionicon",
-            color: Colors.primaryText,
-          }}
+          icon={<Ionicons name="swap-horizontal-outline" size={20} color={Colors.primaryText} />}
           iconPosition="left"
           iconContainerStyle={styles.buttonIconContainer}
           titleStyle={styles.buttonTitleStyle}
           buttonStyle={styles.buttonStyleMid}
-          onPress= {showUnitsMenu}
+          onPress={showUnitsMenu}
         />
 
         {/* Choose between dark, light, and default theme via alert menu and update theme */}
         <Button
           title={
-            <View style={{ flex: 1, marginLeft: 40, flexDirection: "row", alignItems: "center" }}>
+            <View
+              style={{
+                flex: 1,
+                marginLeft: 40,
+                flexDirection: "row",
+                alignItems: "center",
+              }}
+            >
               <View style={{ flex: 1 }}>
-                <Text style={styles.buttonText}>
-                  App Themes
-                </Text>
-                <Text style={styles.buttonSubtext}>
-                  styling of the app
-                </Text>
+                <Text style={styles.buttonText}>App Themes</Text>
+                <Text style={styles.buttonSubtext}>styling of the app</Text>
               </View>
 
               <View style={{ flexDirection: "row", alignItems: "center" }}>
-              <Text style={styles.buttonKey}>
-                {theme === "default"
-                  ? "System Default"
-                  : theme === "dark"
-                  ? "Dark"
-                  : "Light"}
-              </Text>
-                <Icon
+                <Text style={styles.buttonKey}>
+                  {theme === "default"
+                    ? "System Default"
+                    : theme === "dark"
+                      ? "Dark"
+                      : "Light"}
+                </Text>
+                <Ionicons
                   name="chevron-forward-outline"
-                  type="ionicon"
+                  
                   color={Colors.primaryText}
                   size={20}
                 />
               </View>
             </View>
           }
-          icon={{
-            name: "contrast-outline",
-            type: "ionicon",
-            color: Colors.primaryText,
-          }}
+          icon={<Ionicons name="contrast-outline" size={20} color={Colors.primaryText} />}
           iconPosition="left"
           iconContainerStyle={styles.buttonIconContainer}
           titleStyle={styles.buttonTitleStyle}
-          buttonStyle={styles.buttonStyleBot}
+          buttonStyle={styles.buttonStyleMid}
           onPress={showThemesMenu}
         />
-      </View>
-
-      {/* Permissions category */}
-      <View  style={styles.category}>
-        <Text style={styles.categoryTitle}>PERMISSIONS</Text>
 
         {/* Leads to a screen to choose notification settings in a seperate screen */}
         <Button
           title={
-            <View style={{ flex: 1, marginLeft: 40, flexDirection: "row", alignItems: "center" }}>
+            <View
+              style={{
+                flex: 1,
+                marginLeft: 40,
+                flexDirection: "row",
+                alignItems: "center",
+              }}
+            >
               <View style={{ flex: 1 }}>
-                <Text style={styles.buttonText}>
-                  Notifications
-                </Text>
-                <Text style={styles.buttonSubtext}>
-                  recieve reminders
-                </Text>
+                <Text style={styles.buttonText}>Notifications</Text>
+                <Text style={styles.buttonSubtext}>recieve reminders</Text>
               </View>
 
               <View style={{ flexDirection: "row", alignItems: "center" }}>
@@ -381,28 +381,30 @@ const handleLogOut = async () => {
                       ? "Off - all"
                       : "On - some"}
                 </Text>
-                <Icon
+                <Ionicons
                   name="chevron-forward-outline"
-                  type="ionicon"
+                  
                   color={Colors.primaryText}
                   size={20}
                 />
               </View>
             </View>
           }
-          icon={{
-            name: "notifications-outline",
-            type: "ionicon",
-            color: Colors.primaryText,
-          }}
+          icon={<Ionicons name="notifications-outline" size={20} color={Colors.primaryText} />}
           iconPosition="left"
           iconContainerStyle={styles.buttonIconContainer}
           titleStyle={styles.buttonTitleStyle}
-          buttonStyle={styles.buttonStyleTop}
+          buttonStyle={styles.buttonStyleBot}
           onPress={() => router.push("/profile_notification")}
         />
+      </View>
 
-        {/* Brings up on/off dialog for health data perms via alert menu and update watch*/}
+      {/* Permissions category
+      <View  style={styles.category}>
+        <Text style={styles.categoryTitle}>PERMISSIONS</Text>
+      */}
+
+      {/* Brings up on/off dialog for health data perms via alert menu and update watch
         <Button
           title={
             <View style={{ flex: 1, marginLeft: 40, flexDirection: "row", alignItems: "center" }}>
@@ -417,28 +419,25 @@ const handleLogOut = async () => {
 
               <View style={{ flexDirection: "row", alignItems: "center" }}>
                 <Text style={styles.buttonKey}>{watch ? "On" : "Off"}</Text>
-                <Icon
+                <Ionicons
                   name="chevron-forward-outline"
-                  type="ionicon"
+                  
                   color={Colors.primaryText}
                   size={20}
                 />
               </View>
             </View>
           }
-          icon={{
-            name: "footsteps-outline",
-            type: "ionicon",
-            color: Colors.primaryText,
-          }}
+          icon={<Ionicons name="footsteps-outline" size={20} color={Colors.primaryText} />}
           iconPosition="left"
           iconContainerStyle={styles.buttonIconContainer}
           titleStyle={styles.buttonTitleStyle}
           buttonStyle={styles.buttonStyleMid}
           onPress={showWatchMenu}
         />
+        */}
 
-        {/* Brings up on/off dialog for cloud backup of health data (weight, measurements, excercises) via alert menu and update cloud*/}
+      {/* Brings up on/off dialog for cloud backup of health data (weight, measurements, excercises) via alert menu and update cloud
         <Button
                     title={
             <View style={{ flex: 1, marginLeft: 40, flexDirection: "row", alignItems: "center" }}>
@@ -453,20 +452,16 @@ const handleLogOut = async () => {
 
               <View style={{ flexDirection: "row", alignItems: "center" }}>
                 <Text style={styles.buttonKey}>{cloud ? "On" : "Off"}</Text>
-                <Icon
+                <Ionicons
                   name="chevron-forward-outline"
-                  type="ionicon"
+                  
                   color={Colors.primaryText}
                   size={20}
                 />
               </View>
             </View>
           }
-          icon={{
-            name: "cloud-outline",
-            type: "ionicon",
-            color: Colors.primaryText,
-          }}
+          icon={<Ionicons name="cloud-outline" size={20} color={Colors.primaryText} />}
           iconPosition="left"
           iconContainerStyle={styles.buttonIconContainer}
           titleStyle={styles.buttonTitleStyle}
@@ -475,8 +470,9 @@ const handleLogOut = async () => {
         />
 
       </View>
+      */}
 
-      {/* Logs out user and deletes their account from the cloud (with confirmation dialog) via alert menu and update description.delete*/}
+      {/* Logs out user and deletes their account from the cloud (with confirmation dialog) via alert menu and update description.delete
       <Button
           title={
             <View style={{ flex: 1, marginLeft: 40, flexDirection: "row", alignItems: "center" }}>
@@ -490,72 +486,64 @@ const handleLogOut = async () => {
               </View>
 
               <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <Icon
+                <Ionicons
                   name="chevron-forward-outline"
-                  type="ionicon"
+                  
                   color={Colors.primaryText}
                   size={20}
                 />
               </View>
             </View>
           }
-          icon={{
-            name: "trash-outline",
-            type: "ionicon",
-            color: Colors.primaryText,
-          }}
+          icon={<Ionicons name="trash-outline" size={20} color={Colors.primaryText} />}
           iconPosition="left"
           iconContainerStyle={styles.buttonIconContainer}
           titleStyle={styles.buttonTitleStyle}
           buttonStyle={styles.buttonStyleStd}
           onPress={showDeleteMenu}
         />
+        */}
 
-             {/* log out btn */}
+      {/* log out btn */}
       <Button
-          title={
-            <View style={{ flex: 1, marginLeft: 40, flexDirection: "row", alignItems: "center" }}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.buttonText}>
-                  Log Out
-                </Text>
-                <Text>
-                  Sign out of account
-                </Text>
-              </View>
-
-              <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <Icon
-                  name="chevron-forward-outline"
-                  type="ionicon"
-                  color={Colors.textPrimary}
-                  size={20}
-                />
-              </View>
+        title={
+          <View
+            style={{
+              flex: 1,
+              marginLeft: 40,
+              flexDirection: "row",
+              alignItems: "center",
+            }}
+          >
+            <View style={{ flex: 1 }}>
+              <Text style={styles.buttonText}>Log Out</Text>
+              <Text style={styles.buttonSubtext}>Sign out of account</Text>
             </View>
-          }
-          icon={{
-            name: "log-out-outline",
-            type: "ionicon",
-            color: Colors.textPrimary,
-          }}
-          iconPosition="left"
-          iconContainerStyle={styles.buttonIconContainer}
-          titleStyle={styles.buttonTitleStyle}
-          buttonStyle={styles.buttonStyleStd}
-          onPress={handleLogOut}
-        />
-      
+
+            <View style={{ flexDirection: "row", alignItems: "center" }}>
+              <Ionicons
+                name="chevron-forward-outline"
+                
+                color={Colors.primaryText}
+                size={20}
+              />
+            </View>
+          </View>
+        }
+        icon={<Ionicons name="log-out-outline" size={20} color={Colors.primaryText} />}
+        iconPosition="left"
+        iconContainerStyle={styles.buttonIconContainer}
+        titleStyle={styles.buttonTitleStyle}
+        buttonStyle={styles.buttonStyleStd}
+        onPress={handleLogOut}
+      />
 
       {/* =============== Modal Dropdowns ================================*/}
 
       {/* unit dropdown */}
       <ModalDropdown
-      // options
-        data={[
-          "Metric",
-          "Imperial"
-        ]}
+        // options
+        data={["Metric", "Imperial"]}
         visible={unitModalVisible}
         onClose={() => setUnitModalVisible(false)}
         onSelect={(selectedUnit) => {
@@ -569,11 +557,7 @@ const handleLogOut = async () => {
 
       {/* Theme dropdown */}
       <ModalDropdown
-        data={[
-          "Dark",
-          "Light",
-          "System Default"
-        ]}
+        data={["Dark", "Light", "System Default"]}
         visible={themeModalVisible}
         onClose={() => setThemeModalVisible(false)}
         onSelect={(selectedTheme) => {
@@ -589,16 +573,13 @@ const handleLogOut = async () => {
 
       {/* watch dropdown */}
       <ModalDropdown
-        data={[
-          "On",
-          "Off"
-        ]}
+        data={["On", "Off"]}
         visible={watchModalVisible}
         onClose={() => setWatchModalVisible(false)}
         onSelect={(selectedWatch) => {
           if (selectedWatch === "On") {
             setWatch(1);
-          }else if (selectedWatch === "Off"){
+          } else if (selectedWatch === "Off") {
             setWatch(0);
           }
         }}
@@ -606,10 +587,7 @@ const handleLogOut = async () => {
 
       {/* cloud dropdown */}
       <ModalDropdown
-        data={[
-          "On",
-          "Off"
-        ]}
+        data={["On", "Off"]}
         visible={cloudModalVisible}
         onClose={() => setCloudModalVisible(false)}
         onSelect={(selectedCloud) => {
@@ -620,33 +598,33 @@ const handleLogOut = async () => {
           }
         }}
       />
-    {/* --------------------------------------------------------------------------- */}
+      {/* --------------------------------------------------------------------------- */}
       {/* Bottom Navigation */}
 
       <View style={styles.bottomNavigation}>
         <Pressable style={styles.navItem} onPress={handlesHome}>
           <Image
-          source={require('@/assets/images/house.png')}
-          style={styles.navIcon}
-          resizeMode="contain"
+            source={require("@/assets/images/house.png")}
+            style={styles.navIcon}
+            resizeMode="contain"
           />
           <Text style={styles.navText}>Home</Text>
         </Pressable>
 
         <Pressable style={styles.navItem} onPress={handleWorkouts}>
           <Image
-          source={require('@/assets/images/dumbbell.png')}
-          style={styles.navIcon}
-          resizeMode="contain"
+            source={require("@/assets/images/dumbbell.png")}
+            style={styles.navIcon}
+            resizeMode="contain"
           />
           <Text style={styles.navText}>Workouts</Text>
         </Pressable>
 
         <Pressable style={styles.navItem} onPress={handleCoach}>
           <Image
-          source={require('@/assets/images/sparkles.png')}
-          style={styles.navIcon}
-          resizeMode="contain"
+            source={require("@/assets/images/sparkles.png")}
+            style={styles.navIcon}
+            resizeMode="contain"
           />
           <Text style={styles.navText}>Coach</Text>
         </Pressable>
@@ -654,18 +632,18 @@ const handleLogOut = async () => {
         {/* History is the currently active screen. */}
         <Pressable style={styles.navItem} onPress={handleHistory}>
           <Image
-          source={require('@/assets/images/chart.png')}
-          style={styles.navIcon}
-          resizeMode="contain"
+            source={require("@/assets/images/chart.png")}
+            style={styles.navIcon}
+            resizeMode="contain"
           />
           <Text style={styles.navText}>History</Text>
         </Pressable>
 
         <Pressable style={styles.navItem}>
           <Image
-          source={require('@/assets/images/user.png')}
-          style={styles.activeNavIcon}
-          resizeMode="contain"
+            source={require("@/assets/images/user.png")}
+            style={styles.activeNavIcon}
+            resizeMode="contain"
           />
           <Text style={styles.activeNavText}>Profile</Text>
         </Pressable>
@@ -673,3 +651,4 @@ const handleLogOut = async () => {
     </View>
   );
 }
+

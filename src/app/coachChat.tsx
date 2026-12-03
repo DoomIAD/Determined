@@ -2,26 +2,61 @@ import { router } from "expo-router";
 
 import { useState } from "react";
 import {
+    ActivityIndicator,
     FlatList,
+    KeyboardAvoidingView,
+    Platform,
     Pressable,
     Text,
     TextInput,
-    View
+    View,
 } from "react-native";
 
-import { useTheme } from "@/components/theme/GetTheme";
-
 import { useCoachStyles } from "@/components/theme/coachThemes";
+import { useTheme } from "@/components/theme/GetTheme";
+import { useUser } from "@/context/UserContext";
 import {
     faCircleArrowLeft,
     faCircleArrowUp,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
+import { StyleSheet, type TextStyle } from "react-native";
+import Markdown from "react-native-markdown-display";
+import { ChatHistoryEntry, sendCoachChatMessage } from "../api/ai";
+
 export default function coachChat() {
   const { colors: Colors } = useTheme();
   const styles = useCoachStyles(); // shared styles from GlobalStyles.ts
-  
+
+  const coachTextStyle = StyleSheet.flatten<TextStyle>([styles.messages, styles.coachMessages]);
+
+  const markdownStyles = {
+    body: {
+      color: coachTextStyle.color,
+      fontSize: coachTextStyle.fontSize ?? 16,
+    },
+    strong: { fontWeight: "700" as const },
+    bullet_list: { marginVertical: 4 },
+    ordered_list: { marginVertical: 4 },
+    code_inline: {
+      backgroundColor: "rgba(0,0,0,0.08)",
+      borderRadius: 4,
+      paddingHorizontal: 4,
+    },
+    fence: {
+      backgroundColor: "rgba(0,0,0,0.08)",
+      borderRadius: 6,
+      padding: 8,
+    },
+    link: { color: Colors.primary },
+  };
+
+  const { user } = useUser();
+  const userId = user?.userId;
+
   const [msgBoxInput, setMsgBoxInput] = useState<string>("");
+  // state of coach reply
+  const [isLoading, setIsLoading] = useState<boolean>(false);
 
   interface MessageItem {
     text: string;
@@ -29,98 +64,131 @@ export default function coachChat() {
   }
   const [messages, setMessages] = useState<MessageItem[]>([
     {
-      text: `Lorem ipsum dolor sit amet consectetur adipisicing elit. Tenetur fugit doloremque facere eius voluptas alias dignissimos, eaque maxime labore esse architecto totam, quod inventore quos eveniet harum cupiditate animi beatae.`,
-      label: "user",
-    },
-    {
-      text: `Lorem ipsum dolor sit amet consectetur, adipisicing elit. Facere, quas? Pariatur dolores modi vitae mollitia nostrum quam quos non iste libero est repellendus rem, numquam sapiente aperiam. Sed eos molestias tempora magnam illo quaerat, provident rerum ipsa quo a eum.`,
+      text: `Hi! I'm your fitness coach. Ask me anything to get started.`,
       label: "coach",
     },
   ]);
 
-  const sendMsg = () => {
+  const sendMsg = async () => {
     // clean text
-    if (!msgBoxInput.trim()) return;
+    const cleanedInput = msgBoxInput.trim();
+    if (!cleanedInput) return;
 
+    setMsgBoxInput("");
     // turn msg strinf into suitable object
     const newMessage: MessageItem = {
       text: msgBoxInput.trim(),
       label: "user",
     };
 
+    const priorHistory: ChatHistoryEntry[] = messages.map((item) => ({
+      role: item.label,
+      text: item.text,
+    }));
+
     // append to list
     setMessages((prevMessages) => [...prevMessages, newMessage]);
     setMsgBoxInput("");
+    setIsLoading(true);
+    try {
+      const coachReply = await sendCoachChatMessage(
+        userId,
+        cleanedInput,
+        priorHistory,
+      );
+      const replyMessage: MessageItem = {
+        text: coachReply || "No response received.",
+        label: "coach",
+      };
+      setMessages((prevMessages) => [...prevMessages, replyMessage]);
+    } catch (error) {
+      console.error("Error getting coach reply:", error);
+      setMessages((prevMessages) => [
+        ...prevMessages,
+        {
+          text: "Sorry, something went wrong reaching the coach.",
+          label: "coach",
+        },
+      ]);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
-    <View style={styles.container}>
-      {/* Back button and title */}
-      <View style={styles.backButtonContainer}>
-        <Pressable onPress={() => router.back()}>
-          <FontAwesomeIcon
-            icon={faCircleArrowLeft}
-            style={styles.backIcon}
-            size={30}
-          />
-          <Text style={styles.backText}> Go Back</Text>
-        </Pressable>
-      </View>
-
-      {/* <ScrollView style={styles.messageContainer}> */}
-
-        {/* {messages.map((message, index) =>
-          message.label === "user" ? (
-            <Text key={index} style={[styles.messages, styles.userMessages]}>
-              {message.text}
-            </Text>
-          ) : (
-            <Text key={index} style={[styles.messages, styles.coachMessages]}>
-              {message.text}
-            </Text>
-          ),
-        )} */}
-
-
-      {/* </ScrollView> */}
-
-
-<FlatList
-  data={messages}
-  renderItem={({ item }) => (
-    <Text
-      style={[
-        styles.messages,
-        item.label === "user" ? styles.userMessages : styles.coachMessages,
-      ]}
+    <KeyboardAvoidingView
+      style={styles.container}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      keyboardVerticalOffset={0}
     >
-      {item.text}
-    </Text>
-  )}
-  contentContainerStyle={styles.messageContainer}
-/>
+      <View style={styles.container}>
+        {/* Back button and title */}
+        <View style={styles.backButtonContainer}>
+          <Pressable onPress={() => router.back()}>
+            <FontAwesomeIcon
+              icon={faCircleArrowLeft}
+              style={styles.backIcon}
+              size={30}
+            />
+            <Text style={styles.backText}> Go Back</Text>
+          </Pressable>
+        </View>
 
-      <View style={styles.bottomNavigation}>
-        <TextInput
-          style={styles.textInput}
-          placeholder="Ask Coach..."
-          placeholderTextColor={Colors.textSubtitle}
-          value={msgBoxInput}
-          // value={"A"}
-          onChangeText={(text) => {
-            setMsgBoxInput(text);
-          }}
-          multiline
+        <FlatList
+          data={messages}
+          renderItem={({ item }) =>
+            item.label === "user" ? (
+              <Text style={[styles.messages, styles.userMessages]}>{item.text}</Text>
+            ) : (
+              <View style={[styles.messages, styles.coachMessages]}>
+                <Markdown style={markdownStyles}>{item.text}</Markdown>
+              </View>
+            )
+          }
+          contentContainerStyle={styles.messageContainer}
+          ListFooterComponent={
+            isLoading ? (
+              <View style={[styles.messages, styles.coachMessages]}>
+                <ActivityIndicator size="small" color={Colors.primary} />
+              </View>
+            ) : null
+          }
         />
-        <Pressable style={styles.sendButton} onPress={sendMsg}>
-          <FontAwesomeIcon
-            icon={faCircleArrowUp}
-            size={30}
-            color={Colors.primary}
+
+        <View style={styles.bottomNavigation}>
+          <TextInput
+            style={styles.textInput}
+            placeholder="Ask Coach..."
+            placeholderTextColor={Colors.textSubtitle}
+            value={msgBoxInput}
+            onChangeText={(nextText) => {
+              setMsgBoxInput(nextText.replace(/\n+/g, ""));
+            }}
+            onSubmitEditing={() => {
+              setMsgBoxInput("");
+              void sendMsg();
+            }}
+            submitBehavior="submit"
+            returnKeyType="send"
+            multiline
           />
-        </Pressable>
+          <Pressable
+            style={styles.sendButton}
+            onPress={sendMsg}
+            disabled={isLoading}
+          >
+            {isLoading ? (
+              <ActivityIndicator size="small" color={Colors.primary} />
+            ) : (
+              <FontAwesomeIcon
+                icon={faCircleArrowUp}
+                size={30}
+                color={Colors.primary}
+              />
+            )}
+          </Pressable>
+        </View>
       </View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
-

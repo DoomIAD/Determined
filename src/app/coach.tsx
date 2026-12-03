@@ -275,32 +275,6 @@ export default function CoachScreen() {
           </Text>
         </View>
       )}
-
-
-        {/* AI Insights/Tips */}
-        {/* <View style={styles.section}> */}
-        {/* <Text style={styles.sectionTitle}>AI Inisghts</Text> */}
-
-        <View style={styles.coachCard}>
-          <View style={styles.coachIconContainer}>
-            <Text style={styles.coachIcon}>✨</Text>
-          </View>
-
-          <View style={styles.coachContent}>
-            <Text style={styles.coachTitle}>AI Insights</Text>
-
-            <Text style={styles.coachDescription}>
-              Lorem ipsum dolor sit amet consectetur adipisicing elit.
-              Dolorem, doloribus?
-            </Text>
-
-            <Text style={styles.coachDescription}>
-              Lorem ipsum dolor sit amet consectetur adipisicing elit. Vitae
-              fugiat cum illo odit veniam voluptates!
-            </Text>
-          </View>
-        </View>
-        {/* </View> */}
       </ScrollView>
 
       

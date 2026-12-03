@@ -427,12 +427,12 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
   exerciseName: {
     fontSize: 16,
     fontWeight: "600",
-    color: "#1a1a1a",
+    color: Colors.primaryText,
   },
   deleteButton: {
     padding: 6,
     borderRadius: 8,
-    backgroundColor: "#FFE5E5",
+    backgroundColor: Colors.surface,
   },
   deleteButtonPressed: {
     opacity: 0.6,
@@ -657,7 +657,7 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
   pageControlButtonText: {
     fontSize: 14,
     fontWeight: "600",
-    color: Colors.primary,
+    color: Colors.primaryContainer,
     marginHorizontal: 4,
   },
   pageControlButtonTextDisabled: {
@@ -670,6 +670,7 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
   },
 
   cardHeader: {
+    color: Colors.primaryText,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -697,7 +698,7 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
     marginTop: 6,
   },
   muscleBadge: {
-    backgroundColor: Colors.primary,
+    backgroundColor: Colors.primaryContainer,
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 12,
@@ -720,7 +721,7 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
     right: 16,
   },
   confirmButtonText: {
-    color: Colors.primary,
+    color: Colors.primaryText,
     fontSize: 16,
     fontWeight: "bold",
   },
@@ -1074,6 +1075,50 @@ export const createWorkoutStyles = (Colors: ThemeColors) =>
     justifyContent: "center",
   },
 
+  emptyScheduleContainer: {
+  flex: 1,
+  justifyContent: "center",
+  alignItems: "center",
+  padding: 20,
+},
+emptyScheduleText: {
+  color: Colors.primaryText,
+  fontSize: 16,
+  textAlign: "center",
+  marginBottom: 16,
+},
+emptyScheduleButton: {
+  backgroundColor: Colors.primary,
+  paddingVertical: 12,
+  paddingHorizontal: 20,
+  borderRadius: 10,
+},
+emptyScheduleButtonText: {
+  color: Colors.primaryContainer,
+  fontSize: 15,
+  fontWeight: "600",
+},
+
+noSchedulesContainer: {
+  flex: 1,
+  justifyContent: "center",
+  alignItems: "center",
+  paddingHorizontal: 32,
+},
+noSchedulesTitle: {
+  color: Colors.primaryText,
+  fontSize: 18,
+  fontWeight: "600",
+  marginTop: 12,
+  marginBottom: 6,
+  textAlign: "center",
+},
+noSchedulesSubtitle: {
+  color: Colors.secondaryText,
+  fontSize: 14,
+  textAlign: "center",
+  lineHeight: 20,
+},
   })
 
 // Use in any screen: const styles = useWorkoutStyles();

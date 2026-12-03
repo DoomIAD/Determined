@@ -1,26 +1,41 @@
 -- use seed exercise data first then run this file, to populate all the tables with some datas.
 -- sample users data
 INSERT INTO users
-    (user_id, email, password, display_name,
-     height_cm, weight, gender, goal_weight)
+    (user_id, email, password, display_name)
 VALUES
-    (9001, 'john.doe@example.test', 'DEV_ONLY_NO_LOGIN',
-     'John Doe', 180.50, 82.50, 'Male', 78.00),
-    (9002, 'jane.smith@example.test', 'DEV_ONLY_NO_LOGIN',
-     'Jane Smith', 165.00, 61.00, 'Female', 58.00),
-    (9003, 'michael.johnson@example.test', 'DEV_ONLY_NO_LOGIN',
-     'Michael Johnson', 188.00, 95.00, 'Male', 88.00),
-    (9004, 'emily.davis@example.test', 'DEV_ONLY_NO_LOGIN',
-     'Emily Davis', 170.00, 68.00, 'Female', 65.00),
-    (9005, 'alex.taylor@example.test', 'DEV_ONLY_NO_LOGIN',
-     'Alex Taylor', 175.00, 74.00, 'Other', 72.00)
+    (9001, 'test@email.com', '$2a$10$tlC6y6E4z3AD/QM/PEAtZeuNrzBvcSsv1lPpQr8KbmoK/kWDhqKNq', 'Alex Taylor'),
+    (9002, 'jane.smith@example.test', 'DEV_ONLY_NO_LOGIN', 'Jane Smith'),
+    (9003, 'michael.johnson@example.test', 'DEV_ONLY_NO_LOGIN', 'Michael Johnson'),
+    (9004, 'emily.davis@example.test', 'DEV_ONLY_NO_LOGIN', 'Emily Davis'),
+    (9005, 'john.doe@example.test', 'DEV_ONLY_NO_LOGIN', 'John Doe')
+    
 ON DUPLICATE KEY UPDATE
-    display_name = VALUES(display_name),
-    height_cm = VALUES(height_cm),
-    weight = VALUES(weight),
-    gender = VALUES(gender),
-    goal_weight = VALUES(goal_weight);
+    display_name = VALUES(display_name);
 
+-- user attribute
+INSERT INTO user_attributes (
+    user_id, 
+    birthdate, 
+    gender, 
+    height_cm, 
+    weight_kg,
+    neck_circumference, 
+    waist_circumference, 
+    goal_weight
+) VALUES 
+    (9001, '1995-06-15', 'Male', 180.50, 82.50, 38.00, 82.50, 78.00),
+    (9002, '1992-03-20', 'Female', 165.00, 61.00, 32.00, 70.00, 58.00),
+    (9003, '1988-11-05', 'Male', 188.00, 95.00, 40.00, 90.00, 88.00),
+    (9004, '1997-09-12', 'Female', 170.00, 68.00, 33.00, 74.00, 65.00),
+    (9005, '1990-01-01', 'Other', 175.00, 74.00, 35.00, 78.00, 72.00)
+ON DUPLICATE KEY UPDATE
+    birthdate = VALUES(birthdate),
+    gender = VALUES(gender),
+    height_cm = VALUES(height_cm),
+    weight_kg = VALUES(weight_kg),
+    neck_circumference = VALUES(neck_circumference),
+    waist_circumference = VALUES(waist_circumference),
+    goal_weight = VALUES(goal_weight);
 
 -- schedule data
 INSERT INTO schedules (schedule_id, user_id, name, recurrence_type, is_active) 
@@ -35,21 +50,22 @@ ON DUPLICATE KEY UPDATE
 
 
 -- workouts data (Includes 9001 through 9010)
-INSERT INTO workouts (workout_id, user_id, schedule_id, name, description, day_of_week, start_time) 
+INSERT INTO workouts (workout_id, user_id, schedule_id, name, description, day_of_week, start_time, icon_id) 
 VALUES 
-    (9001, 9001, 9001, 'Chest & Triceps Focus', 'Heavy compound presses followed by tricep isolation.', 1, '07:30:00'),
-    (9002, 9001, 9001, 'Back & Biceps Hypertrophy', 'Lat pulldowns, rows, and heavy arm isolation.', 3, '07:30:00'),
-    (9003, 9002, 9003, 'Full Body Foundation A', 'Basic compound movements for beginners.', 2, '18:00:00'),
-    (9004, 9001, 9001, 'Legs & Lower Body', 'Squats and hamstring work.', 5, '07:30:00'),
-    (9005, 9001, 9001, 'Shoulders & Arms', 'Overhead presses and isolation movements.', 6, '07:30:00'),
-    (9006, 9002, 9003, 'Full Body Foundation B', 'Secondary full body day.', 4, '18:00:00'),
-    (9007, 9003, NULL, 'Cardio Blast', 'Standalone endurance session.', NULL, NULL),
-    (9008, 9004, NULL, 'Mobility & Core', 'Standalone recovery routine.', NULL, NULL),
-    (9009, 9005, NULL, 'Upper Body Express', 'Quick 30-minute workout.', NULL, NULL),
-    (9010, 9001, NULL, 'Weekend Hotel Gym Session', 'Travel dumbbell workout.', NULL, NULL)
+    (9001, 9001, 9001, 'Chest & Triceps Focus', 'Heavy compound presses followed by tricep isolation.', 1, '07:30:00', 3),
+    (9002, 9001, 9001, 'Back & Biceps Hypertrophy', 'Lat pulldowns, rows, and heavy arm isolation.', 3, '07:30:00', 5),
+    (9003, 9002, 9003, 'Full Body Foundation A', 'Basic compound movements for beginners.', 2, '18:00:00', 1),
+    (9004, 9001, 9001, 'Legs & Lower Body', 'Squats and hamstring work.', 5, '07:30:00', 4),
+    (9005, 9001, 9001, 'Shoulders & Arms', 'Overhead presses and isolation movements.', 6, '07:30:00', 2),
+    (9006, 9002, 9003, 'Full Body Foundation B', 'Secondary full body day.', 4, '18:00:00', 6),
+    (9007, 9003, NULL, 'Cardio Blast', 'Standalone endurance session.', NULL, NULL, 3),
+    (9008, 9004, NULL, 'Mobility & Core', 'Standalone recovery routine.', NULL, NULL, 1),
+    (9009, 9005, NULL, 'Upper Body Express', 'Quick 30-minute workout.', NULL, NULL, 5),
+    (9010, 9001, NULL, 'Weekend Hotel Gym Session', 'Travel dumbbell workout.', NULL, NULL, 2)
 ON DUPLICATE KEY UPDATE
     name = VALUES(name),
-    description = VALUES(description);
+    description = VALUES(description),
+    icon_id = VALUES(icon_id);
 
 
 -- sample workout_exercises data

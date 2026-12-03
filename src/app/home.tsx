@@ -7,6 +7,7 @@ import {
     Pressable,
     ScrollView,
     Text,
+    TouchableOpacity,
     View
 } from "react-native";
 
@@ -15,6 +16,11 @@ import {
 
 import { useTheme } from "@/components/theme/GetTheme";
 import { useHomeStyles } from "@/components/theme/homeThemes";
+import useWeightUnits from "@/components/unitLocalization/useWeightUnits";
+import { getMostRecentWeight, getWeightHistory, WeightEntry } from "@/db/weight_entries";
+import { getActiveSchedule, getExercisesForWorkout, getWorkoutsForSchedule } from "@/db/workouts_main";
+import { getExerciseSets } from "@/db/workoutSets";
+import { useEffect, useState } from "react";
 import { useUser } from "../context/UserContext";
 
 
@@ -28,33 +34,6 @@ export default function HomeScreen() {
   
   // Get the account returned by the login endpoint.
   const { user } = useUser();
-
-  // Temporary mock data for Sprint 1.
-  // Later, this data will come from the Spring Boot backend.
-  const todaysWorkout = {
-    name: "Upper Body",
-    exercises: [
-      "Bench Press - 3 sets",
-      "Barbell Row - 3 sets",
-      "Shoulder Press - 3 sets",
-      "Bicep Curl - 3 sets",
-    ],
-  };
-
-  // Temporary recent workout data.
-  // This will eventually come from completed workout sessions.
-  const recentActivity = [
-    {
-      id: 1,
-      workout: "Push Day",
-      date: "Aug 28",
-    },
-    {
-      id: 2,
-      workout: "Leg Day",
-      date: "Aug 26",
-    },
-  ];
 
   // Navigate to the workout section.
   const handlesHome = () => {
@@ -79,7 +58,157 @@ export default function HomeScreen() {
     router.push("/history");
   };
 
+
+  const [currentWeight, setCurrentWeight] = useState<WeightEntry | null>(null);
+  const { unit, fromKg, toKg } = useWeightUnits();
+  const [weightHistory, setWeightHistory] = useState<WeightEntry[]>([]);
+  const [scheduleRecurrenceType, setScheduleRecurrenceType] = useState<number | null>(null);
+  const [workouts, setWorkouts] = useState<any[]>([]);
+  const [todaysExercises, setTodaysExercises] = useState<{ name: string; sets_target: number }[]>([]);
+  const [liftChange, setLiftChange] = useState<any>(null);
+  const [mostRecentWeight, setMostRecentWeight] = useState<any>(null);
+  const [randomExercise, setRandomExercise] = useState<any>(null);
+  const [needsWeightLog, setNeedsWeightLog] = useState(false);
+
+  //--------------------------------------------------------------------
+  // Pulls values from DB and places into above
+  useEffect(() => {
+    async function loadHistory() {
+      // Gets user_id, unless none available
+      // const userId = await getUserId();
+      const userId = user?.userId;
+      if (typeof userId !== "number") {
+        console.log("No valid user ID available yet.");
+        return;
+      }
+
+      //------------------------------------------------------------
+      // Weight widget imports
+
+      const history = await getWeightHistory(userId);
+      setWeightHistory(history);
+
+      const current = await getMostRecentWeight(userId);
+      setCurrentWeight(current);
+
+      if (current) {
+        const lastLogged = parseDate(current.entryDate ?? "");
+        const today = new Date();
+        setNeedsWeightLog(
+          !(
+            lastLogged.getDate() === today.getDate() &&
+            lastLogged.getMonth() === today.getMonth() &&
+            lastLogged.getFullYear() === today.getFullYear()
+          )
+        );
+      } else {
+        setNeedsWeightLog(true);
+      }
+
+      // Workout widget
+      const schedule = await getActiveSchedule();
+      if (!schedule?.schedule_id) return;
+
+      const recurrence = schedule.recurrence_type ?? null;
+      setScheduleRecurrenceType(recurrence);
+
+      const scheduleWorkouts = await getWorkoutsForSchedule(schedule.schedule_id);
+      setWorkouts(scheduleWorkouts);
+
+      // Compute today's workout from the fresh data, not stale state
+      const today = scheduleWorkouts.find(
+        (w) => w.day_of_week != null && daysFromToday(w.day_of_week, recurrence) === 0
+      );
+
+      if (!today) {
+        setTodaysExercises([]);
+        setLiftChange(null);
+        setMostRecentWeight(null);
+        return;
+      }
+
+      const exercises = await getExercisesForWorkout(today.workout_id);
+      setTodaysExercises(
+        exercises.map((e) => ({ name: e.name, sets_target: e.sets_target }))
+      );
+
+      //----------------------------------------------------------
+      // Past workout improvement widget imports
+
+      if (exercises.length === 0) {
+        setLiftChange(null);
+        setMostRecentWeight(null);
+        return;
+      }
+
+      const selected = exercises[Math.floor(Math.random() * exercises.length)];
+      setRandomExercise(selected.name);
+
+      const exerciseSets = await getExerciseSets(selected.exercise_id);
+
+      const oneMonthAgo = new Date();
+      oneMonthAgo.setDate(oneMonthAgo.getDate() - 30);
+
+      const setsWithinMonth = exerciseSets.filter(
+        (s) => s.completed_at != null && new Date(s.completed_at) >= oneMonthAgo
+      );
+
+      const oldestSet = setsWithinMonth[0] ?? null;
+      const latestSet = setsWithinMonth[setsWithinMonth.length - 1] ?? null;
+      //const latestSet = 500;
+
+      setMostRecentWeight(latestSet);
+      setLiftChange(
+        latestSet?.weight != null && oldestSet?.weight != null ? latestSet.weight - oldestSet.weight : null
+      );
+    }
+
+    loadHistory();
+  }, [user?.userId]);
+  //--------------------------------------------------------------------
+  // Weight widget calculations
+
+  // Calculate the date 7 days ago
+  const cutoff = new Date();
+  cutoff.setHours(0, 0, 0, 0);
+  cutoff.setDate(cutoff.getDate() - 7);
+
+  // "2026-10-14" -> local Date
+  const parseDate = (raw: string) => {
+    const [y, m, d] = raw.split(/[T ]/)[0].split("-").map(Number);
+    return new Date(y, m - 1, d);
+  };
+  
+  // Find the most recent weight recorded at least 7 days ago
+  const previousWeight = weightHistory
+    .filter((entry) => parseDate(entry.entryDate ?? "") <= cutoff)
+    .at(-1) ?? null;
+
   // --------------------------------------------------------------------------
+  // Workout widget calculations
+
+  //------------------------------------------------------------------------
+
+  // How many days from today a workout falls (0 = today).
+  function daysFromToday(
+    dayIndex: number,
+    recurrenceType: number | null,
+  ): number {
+    if (recurrenceType == 0 || recurrenceType == null) {
+      // Fixed schedule: day_of_week is a real weekday (0 = Sunday).
+      return (dayIndex - new Date().getDay() + 7) % 7;
+    }
+    // Order-based schedule: day_of_week is already an offset from today.
+    return dayIndex;
+  }
+
+  const todaysWorkout = workouts.find((workout) => {
+    return daysFromToday(
+      workout.day_of_week,
+      scheduleRecurrenceType
+    ) === 0;
+  });
+  //--------------------------------------------------------------------------
 
   return (
     <View style={styles.screen}>
@@ -95,10 +224,17 @@ export default function HomeScreen() {
 
         <View style={styles.header}>
           <View>
-            <Text style={styles.greeting}>
+            <Text style={styles.title}>
               Welcome Back{user ? `, ${user.displayName}` : ""}
             </Text>
-            <Text style={styles.title}>Home</Text>
+            {/*Today's date*/}
+            <Text style={styles.subtitle}>
+              {new Date().toLocaleDateString("en-US", {
+                weekday: "long",
+                month: "long",
+                day: "numeric",
+              })}
+            </Text>
           </View>
         </View>
 
@@ -106,33 +242,105 @@ export default function HomeScreen() {
         {/* Today's Workout */}
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Today's Workout</Text>
+          <Text style={styles.sectionTitle}>Daily Overview</Text>
+          
+          <View style={styles.rowSection}>
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>
+                  Current Weight
+              </Text>
 
+              <Text style={styles.cardMainText}>
+                  {currentWeight
+                      ? `${fromKg(currentWeight.weightKg)} ${unit}`
+                      : "--"}
+              </Text>
+
+              <Text style={styles.cardSubtext}>
+                {currentWeight && previousWeight
+                  ? `${currentWeight.weightKg - previousWeight.weightKg > 0 ? "+" : ""}${fromKg(currentWeight.weightKg - previousWeight.weightKg)} ${unit}`
+                  : "--"} this week
+              </Text>
+          </View>
+
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>
+                {randomExercise ? `${randomExercise}` : "Recent Lift"}
+              </Text>
+
+                <Text style={styles.cardMainText}>
+                {mostRecentWeight?.weight != null ? `${fromKg(mostRecentWeight.weight)} ${unit}` : "--"}
+                </Text>
+                <Text style={styles.cardSubtext}>
+                  {liftChange !== null
+                    ? `${liftChange > 0 ? "+" : ""}${fromKg(liftChange)} ${unit}`
+                    : "--"} this month
+                </Text>
+
+            </View>
+          </View>
+          {needsWeightLog && (
+              <TouchableOpacity
+                  onPress={() => router.push("/history")}
+                  activeOpacity={0.7}
+              >
+                  <Text style={styles.cardSubtext2}>
+                      Log Today's Weight
+                  </Text>
+              </TouchableOpacity>
+          )}
+        </View>
+        
+
+        {/*-------------------------------------------------------------------------------*/}
+
+        <View style={styles.section}>
           <View style={styles.card}>
-            <Text style={styles.workoutName}>
-              {todaysWorkout.name}
-            </Text>
+            {todaysWorkout ? (
+              <>
+                <Text style={styles.workoutName}>
+                  {todaysWorkout.name}
+                  {/* {todaysWorkout.start_time} */}
+                  {/* {todaysWorkout.estimated_time} */}
+                </Text>
 
-            {/* Display each exercise in today's workout plan. */}
-            {todaysWorkout.exercises.map((exercise) => (
-              <Text key={exercise} style={styles.exerciseText}>
-                • {exercise}
-              </Text>
-            ))}
+                {/* Display each exercise in today's workout plan. */}
+                {todaysExercises.length > 0 ? (
+                  todaysExercises.map((exercise, index) => (
+                    <View key={index}>
+                      <Text style={styles.cardText}>
+                        {exercise.name}
+                      </Text>
+                    </View>
+                  ))
+                ) : (
+                  <Text style={styles.cardText}>
+                    No exercises found for this workout.
+                  </Text>
+                )}
 
-            {/* For Sprint 1 this button only navigates to Workouts.
-                Later, it will begin an actual workout session. */}
-            <Pressable
-              style={styles.primaryAction}
-              onPress={handleWorkouts}
-            >
-              <Text style={styles.primaryActionText}>
-                Start Workout
-              </Text>
-            </Pressable>
+                <Pressable
+                  style={styles.primaryAction}
+                  onPress={handleWorkouts}
+                >
+                  <Text style={styles.primaryActionText}>
+                    Start Workout
+                  </Text>
+                </Pressable>
+              </>
+            ) : (
+              <View>
+                <Text style={styles.workoutName}>
+                  Rest Day
+                </Text>
+
+                <Text style={styles.cardText}>
+                  No workouts scheduled today
+                </Text>
+              </View>
+            )}
           </View>
         </View>
-
         {/* -------------------------------------------------------------- */}
         {/* AI Coach */}
 
@@ -153,8 +361,7 @@ export default function HomeScreen() {
               </Text>
 
               <Text style={styles.coachDescription}>
-                Record an exercise and receive AI-powered feedback
-                on your movement and technique.
+                Get live advice from your AI coach to improve your movement and technique.
               </Text>
 
               <Text style={styles.coachLink}>
@@ -192,52 +399,6 @@ export default function HomeScreen() {
                 Progress
               </Text>
             </Pressable>
-          </View>
-        </View>
-
-        {/* -------------------------------------------------------------- */}
-        {/* Recent Activity */}
-
-        <View style={styles.section}>
-          <View style={styles.sectionHeaderRow}>
-            <Text style={styles.sectionTitle}>
-              Recent Activity
-            </Text>
-
-            <Pressable onPress={handleHistory}>
-              <Text style={styles.seeAllText}>
-                See All
-              </Text>
-            </Pressable>
-          </View>
-
-          <View style={styles.card}>
-            {/* Render each recent workout entry. */}
-            {recentActivity.map((activity, index) => (
-              <View
-                key={activity.id}
-                style={[
-                  styles.activityRow,
-
-                  // Add a divider between activity rows,
-                  // but not after the final item.
-                  index !== recentActivity.length - 1 &&
-                    styles.activityDivider,
-                ]}
-              >
-                <View>
-                  <Text style={styles.activityWorkout}>
-                    {activity.workout}
-                  </Text>
-
-                  <Text style={styles.activityDate}>
-                    {activity.date}
-                  </Text>
-                </View>
-
-                <Text style={styles.activityArrow}>›</Text>
-              </View>
-            ))}
           </View>
         </View>
       </ScrollView>

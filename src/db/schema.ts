@@ -56,41 +56,26 @@ export async function initializeDatabase() {
     await db.execAsync(`
         PRAGMA foreign_keys = ON;
 
+        CREATE TABLE IF NOT EXISTS users (
+            user_id INTEGER PRIMARY KEY,
+            email TEXT,
+            display_name TEXT,
+            synced INTEGER DEFAULT 1
+        );
+
         CREATE TABLE IF NOT EXISTS user_attributes (
             user_id INTEGER PRIMARY KEY,
 
             birthdate TEXT,
             gender TEXT,
             height_cm REAL,
+            weight_kg REAL,
             neck_circumference REAL,
             waist_circumference REAL,
-            goal_weight REAL
+            goal_weight REAL,
 
+            synced INTEGER DEFAULT 1
         );
-
-        CREATE TABLE IF NOT EXISTS settings (
-            units TEXT,
-            theme TEXT,
-            watch INTEGER,
-            cloud INTEGER,
-            widgets INTEGER,
-            notifications INTEGER
-        );
-
-        CREATE TABLE IF NOT EXISTS schedules (
-            schedule_id INTEGER PRIMARY KEY AUTOINCREMENT,
-            user_id INTEGER NOT NULL,
-
-            name TEXT NOT NULL,
-            recurrence_type INTEGER,
-            is_active BOOLEAN DEFAULT 1,
-
-            FOREIGN KEY (user_id)
-                REFERENCES user_attributes(user_id)
-                ON DELETE CASCADE
-                ON UPDATE CASCADE
-        );
-
         CREATE TABLE IF NOT EXISTS exercises (
             exercise_id INTEGER PRIMARY KEY,
             name TEXT NOT NULL,
@@ -105,6 +90,37 @@ export async function initializeDatabase() {
             instructions TEXT,      
             images TEXT             
         );
+        CREATE TABLE IF NOT EXISTS settings (
+            units TEXT,
+            theme TEXT,
+            watch INTEGER,
+            cloud INTEGER,
+            widgets INTEGER,
+            notifications INTEGER
+        );
+
+        INSERT INTO settings (units, theme, watch, cloud, widgets, notifications)
+        SELECT 'imperial', 'default', 1, 1, 11111, 111
+        WHERE NOT EXISTS (SELECT 1 FROM settings);
+
+        CREATE TABLE IF NOT EXISTS schedules (
+            schedule_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+
+            name TEXT NOT NULL,
+            recurrence_type INTEGER,
+            is_active BOOLEAN DEFAULT 1,
+
+            synced INTEGER DEFAULT 1,
+            is_deleted BOOLEAN DEFAULT 0,
+
+            FOREIGN KEY (user_id)
+                REFERENCES user_attributes(user_id)
+                ON DELETE CASCADE
+                ON UPDATE CASCADE
+        );
+
+        
 
         CREATE TABLE IF NOT EXISTS workouts (
             workout_id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -121,11 +137,15 @@ export async function initializeDatabase() {
 
             created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
             updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            is_updated INTEGER DEFAULT 0,
+            
+            synced INTEGER DEFAULT 1,
+            is_deleted BOOLEAN DEFAULT 0,
 
             FOREIGN KEY (user_id)
                 REFERENCES user_attributes(user_id)
                 ON DELETE CASCADE
-                ON UPDATE CASCADE
+                ON UPDATE CASCADE,
 
             FOREIGN KEY (schedule_id)
                 REFERENCES schedules(schedule_id)
@@ -138,6 +158,9 @@ export async function initializeDatabase() {
             sort_order INTEGER,
             sets_target INTEGER,
             reps_target INTEGER,
+
+            synced INTEGER DEFAULT 1,
+            is_deleted BOOLEAN DEFAULT 0,
 
             PRIMARY KEY (workout_id, exercise_id),
 
@@ -158,6 +181,8 @@ export async function initializeDatabase() {
             weight REAL,
             completed_at TEXT,
 
+            synced INTEGER DEFAULT 1,
+
             FOREIGN KEY (workout_id, exercise_id)
                 REFERENCES workout_exercises(workout_id, exercise_id)
                 ON DELETE CASCADE
@@ -168,6 +193,8 @@ export async function initializeDatabase() {
             user_id INTEGER NOT NULL,
 
             weight_kg REAL NOT NULL,
+
+            synced INTEGER DEFAULT 1,
 
             PRIMARY KEY (user_id, entry_date),
             

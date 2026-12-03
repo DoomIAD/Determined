@@ -88,3 +88,60 @@ export async function analyzeExerciseVideo(
 
   return JSON.parse(response.body) as AiVideoAnalysisResponse;
 }
+
+
+
+export interface ChatHistoryEntry {
+  role: "user" | "coach";
+  text: string;
+}
+
+export interface CoachChatResponse {
+  reply: string;
+}
+
+export async function sendCoachChatMessage(
+  userId: number | undefined,
+  userMessage: string,
+  chatHistory: ChatHistoryEntry[] = []
+): Promise<string> {
+  if (userId === undefined || !Number.isFinite(userId) || userId <= 0) {
+    throw new Error("UserID is missing.");
+  }
+
+  const trimmedMessage = userMessage.trim();
+  if (!trimmedMessage) {
+    throw new Error("Chat message cannot be empty.");
+  }
+
+  const formattedHistory = chatHistory
+    .filter((entry) => entry && entry.text?.trim())
+    .slice(-10)
+    .map((entry) => ({
+      role: entry.role,
+      text: entry.text.trim(),
+    }));
+
+    const endpointUrl = `${API_URL}/api/ai/chat?userId=${encodeURIComponent(userId)}`;
+
+  const response = await fetch(endpointUrl, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      message: trimmedMessage,
+      chatHistory: formattedHistory.length > 0 ? formattedHistory : null,
+    }),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(
+      `Coach chat error${response.status}): ${errorText || response.statusText}`
+    );
+  }
+
+  const data: CoachChatResponse = await response.json();
+  return data.reply ?? "";
+}

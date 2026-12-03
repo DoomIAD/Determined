@@ -95,7 +95,7 @@ type RuleFields = Pick<
 
 const MAX_WINDOW = 10;
 const MIN_WINDOW = 2;
-const SLOT_BUDGET = 60;
+const SLOT_BUDGET = 40;
 const MS_PER_DAY = 86_400_000;
 
 // ---------------------------------------------------------------------------

@@ -255,3 +255,27 @@ export async function getActiveDaysLast7(): Promise<number> {
 
     return row?.count ?? 0;
 }
+
+export async function insertWorkoutSetLocally(
+    workoutId: number,
+    exerciseId: number,
+    reps: number,
+    weight: number,
+    workoutSetId: number | null = null,
+    completedAt: string | null = null,
+    synced: number = 1
+): Promise<number> {
+    const db = await dbPromise;
+
+    const finalWorkoutSetId = workoutSetId ?? Date.now();
+
+    await db.runAsync(
+        `
+        INSERT OR REPLACE INTO workout_sets (workout_set_id, workout_id, exercise_id, reps, weight, completed_at, synced)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+        `,
+        [finalWorkoutSetId, workoutId, exerciseId, reps, weight, completedAt, synced]
+    );
+
+    return finalWorkoutSetId;
+}

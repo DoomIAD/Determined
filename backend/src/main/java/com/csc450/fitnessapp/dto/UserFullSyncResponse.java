@@ -7,33 +7,32 @@ public class UserFullSyncResponse {
     private UserAttributeResponse userAttributes;
     private List<WeightEntryResponse> weightEntries;
     private List<WorkoutWithDetailsDto> workouts;
-
+    private List<ScheduleResponse> schedule;
     public UserFullSyncResponse(int userId, UserAttributeResponse userAttributes,
-         List<WeightEntryResponse> weightEntries, List<WorkoutWithDetailsDto> workouts) {
+         List<WeightEntryResponse> weightEntries, List<WorkoutWithDetailsDto> workouts, List<ScheduleResponse> schedule) {
         this.userId = userId;
         this.userAttributes = userAttributes;
         this.weightEntries = weightEntries;
         this.workouts = workouts;
+        this.schedule = schedule;
     }
 
     public int getUserId() { return userId; }
     public UserAttributeResponse getUserAttributes() { return userAttributes; }
     public List<WeightEntryResponse> getWeightEntries() { return weightEntries; }
+    public List<ScheduleResponse> getSchedule() { return schedule; } 
     public List<WorkoutWithDetailsDto> getWorkouts() { return workouts; }
 
     public static class WorkoutWithDetailsDto {
         private WorkoutResponse workout;
-        private ScheduleResponse schedule;
         private List<ExerciseWithSetsDto> exercises;
 
-        public WorkoutWithDetailsDto(WorkoutResponse workout, ScheduleResponse schedule, List<ExerciseWithSetsDto> exercises) {
+        public WorkoutWithDetailsDto(WorkoutResponse workout, List<ExerciseWithSetsDto> exercises) {
             this.workout = workout;
-            this.schedule = schedule;
             this.exercises = exercises;
         }
 
         public WorkoutResponse getWorkout() { return workout; }
-        public ScheduleResponse getSchedule() { return schedule; } 
         public List<ExerciseWithSetsDto> getExercises() { return exercises; }
     }
 

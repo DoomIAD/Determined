@@ -22,10 +22,14 @@ import { useLoginStyles } from "@/components/theme/loginThemes";
 
 import { register } from "../api/auth";
 
+import * as SecureStore from "expo-secure-store";
+import { useUser } from "../context/UserContext";
+
 export default function RegisterScreen() {
   const styles = useLoginStyles(); // shared styles from GlobalStyles.ts
   const { colors: Colors } = useTheme();
 
+  const { setUser } = useUser();
 
   // Store each field entered by the user.
   // These values are local only for now.
@@ -76,7 +80,7 @@ export default function RegisterScreen() {
     setIsLoading(true); // Set loading state to true
 
     try{
-      await register({
+      const result = await register({
         firstName,
         lastName,
         email,
@@ -84,8 +88,14 @@ export default function RegisterScreen() {
         password,
       });
 
-      // Navigate to the login screen after successful registration.
-      router.replace("/login")
+      // Store the session token securely on the device.
+      await SecureStore.setItemAsync("fitness_session_token", result.token);
+
+      // Store the user's profile in application state.
+      setUser(result.user);
+
+      // Navigate to the assessment screen after successful registration.
+      router.replace("/assessment")
 
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : "Unable to create account. Please try again.");
@@ -113,10 +123,10 @@ export default function RegisterScreen() {
       >
         <View style={styles.content}>
           {/* Application branding */}
-          <Text style={styles.brand}>FitFitness</Text>
+          <Text style={styles.brand}>GymGuide</Text>
 
           {/* Registration heading */}
-          <Text style={styles.welcomeText}>Welcome to FitFitness</Text>
+          <Text style={styles.welcomeText}>Welcome to GymGuide</Text>
           <Text style={styles.title}>Sign Up</Text>
 
           {/* First and last name fields */}
