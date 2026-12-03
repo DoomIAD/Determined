@@ -1,9 +1,10 @@
-import { useRouter } from "expo-router";
+﻿import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, SafeAreaView, StyleSheet, Text, View } from "react-native";
 import { File, Paths } from "expo-file-system";
 import { WebView, type WebViewMessageEvent } from "react-native-webview";
 import * as Speech from "expo-speech";
+import { useHandsFreeCoach } from "../hooks/useHandsFreeCoach";
 import {
   endWorkoutSession, startWorkoutSession, submitWorkoutFrames, uploadLiveCoachSnapshot, requestGeminiFeedback,
   type CoachExercise, type PoseLandmark, type WorkoutSession,
@@ -11,7 +12,7 @@ import {
 
 // Keep the exact HTTPS origin and canvas capture path that worked on the emulator.
 const CAMERA_URL = "https://webrtc.github.io/samples/src/content/getusermedia/gum/";
-const INTERVAL_MS = 500;
+const INTERVAL_MS = 250;
 const EXERCISES: { id: CoachExercise; label: string }[] = [
   { id: "squat", label: "Squats" },
   { id: "pushup", label: "Push-ups" },
@@ -39,8 +40,61 @@ const CAMERA_SETUP = `
       border:0!important; border-radius:12px!important; padding:16px 22px!important;
       font-size:16px!important; white-space:nowrap!important; }
     body.fit-camera-ready button { display:none!important; }
+    canvas#fit-pose-overlay { visibility:visible!important; position:fixed!important;
+      inset:0!important; width:100vw!important; height:100vh!important;
+      z-index:15!important; pointer-events:none!important; background:transparent!important; }
   \`;
   document.head.appendChild(style);
+  // Draw on a separate canvas: the original camera capture remains unchanged.
+  var overlay = document.createElement('canvas');
+  overlay.id = 'fit-pose-overlay';
+  document.body.appendChild(overlay);
+  var connections = [
+    [11,12],[11,13],[13,15],[12,14],[14,16],
+    [11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],
+    [27,29],[29,31],[28,30],[30,32],
+    [15,17],[15,19],[15,21],[16,18],[16,20],[16,22],
+    [0,1],[1,2],[2,3],[3,7],[0,4],[4,5],[5,6],[6,8],
+    [9,10]
+  ];
+  window.__fitDrawPose = function (points, enabled) {
+    var ctx = overlay.getContext('2d');
+    if (!ctx) return;
+    var w = window.innerWidth, h = window.innerHeight;
+    if (overlay.width !== w || overlay.height !== h) {
+      overlay.width = w; overlay.height = h;
+    }
+    ctx.clearRect(0, 0, w, h);
+    if (!enabled || !Array.isArray(points) || !points.length) return;
+    var video = document.querySelector('video');
+    if (!video || !video.videoWidth || !video.videoHeight) return;
+    // Match CSS object-fit: contain and its letterboxing.
+    var scale = Math.min(w / video.videoWidth, h / video.videoHeight);
+    var drawW = video.videoWidth * scale, drawH = video.videoHeight * scale;
+    var offX = (w - drawW) / 2, offY = (h - drawH) / 2;
+    // The JPEG is captured unmirrored using drawImage(video,...).
+    // If the video preview is mirrored, mirror only the overlay display.
+    var mirrored = window.getComputedStyle(video).transform;
+    var flip = mirrored && mirrored !== 'none' && mirrored.indexOf('matrix(-1,') === 0;
+    var mapped = {};
+    points.forEach(function (p) {
+      if (p && Number.isFinite(p.x) && Number.isFinite(p.y) && (p.visibility == null || p.visibility >= 0.5)) {
+        mapped[p.id] = {x:offX + (flip ? 1-p.x : p.x)*drawW, y:offY+p.y*drawH};
+      }
+    });
+    ctx.strokeStyle = '#37ff94'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    connections.forEach(function (pair) {
+      var a=mapped[pair[0]], b=mapped[pair[1]];
+      if (!a || !b) return;
+      ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+    });
+    Object.keys(mapped).forEach(function (id) {
+      var p=mapped[id];
+      ctx.beginPath();ctx.arc(p.x,p.y,4,0,Math.PI*2);
+      ctx.fillStyle='#ffe66d';ctx.fill();
+      ctx.lineWidth=1;ctx.strokeStyle='#101424';ctx.stroke();
+    });
+  };
   var reported = false;
   window.__fitCoachWatch = setInterval(function () {
     var video = document.querySelector('video');
@@ -56,23 +110,69 @@ const CAMERA_SETUP = `
 true;
 `;
 
+// Switch the active camera within the existing HTTPS WebView, without changing
+// the working capture/MediaPipe pipeline.
+function cameraSwitchScript(facing: "user" | "environment"): string {
+  return `
+  (async function () {
+    try {
+      var video = document.querySelector('video');
+      if (!video) throw Error('Open the camera first');
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)
+        throw Error('Camera switching is unavailable');
+      var previous = video.srcObject;
+      // Request the other facing camera before stopping the working one.
+      var stream = await navigator.mediaDevices.getUserMedia({
+        audio: false, video: { facingMode: { ideal: ${JSON.stringify(facing)} } }
+      });
+      var oldTrack = previous && previous.getVideoTracks && previous.getVideoTracks()[0];
+      var newTrack = stream.getVideoTracks()[0];
+      // On devices with only one camera, report that the switch is unavailable.
+      if (oldTrack && newTrack && oldTrack.getSettings && newTrack.getSettings) {
+        var oldId = oldTrack.getSettings().deviceId;
+        var newId = newTrack.getSettings().deviceId;
+        if (oldId && newId && oldId === newId) {
+          stream.getTracks().forEach(function (t) { t.stop(); });
+          throw Error('No alternate camera was selected on this device');
+        }
+      }
+      video.srcObject = stream;
+      await video.play();
+      if (previous && previous !== stream && previous.getTracks) {
+        previous.getTracks().forEach(function (t) { t.stop(); });
+      }
+      if (window.__fitDrawPose) window.__fitDrawPose([], false);
+      window.ReactNativeWebView.postMessage(JSON.stringify({type:'camera-switched', facing:${JSON.stringify(facing)}}));
+    } catch (e) {
+      window.ReactNativeWebView.postMessage(JSON.stringify({type:'camera-switch-error', message:String(e)}));
+    }
+  })();
+  true;
+  `;
+}
+
 const CAPTURE_SCRIPT = `
 (function () {
   try {
     var video = document.querySelector('video');
     if (!video || video.readyState < 2 || !video.videoWidth) throw Error('Camera not ready');
     var canvas = document.createElement('canvas');
-    canvas.width = 640; canvas.height = 480;
+    canvas.width = 480; canvas.height = 360;
     var context = canvas.getContext('2d');
     if (!context) throw Error('Canvas unavailable');
-    context.drawImage(video,0,0,640,480);
-    window.ReactNativeWebView.postMessage(JSON.stringify({type:'frame', imageData:canvas.toDataURL('image/jpeg',0.8)}));
+    context.drawImage(video,0,0,480,360);
+    window.ReactNativeWebView.postMessage(JSON.stringify({type:'frame', imageData:canvas.toDataURL('image/jpeg',0.65)}));
   } catch(e) {
     window.ReactNativeWebView.postMessage(JSON.stringify({type:'frame-error',message:String(e)}));
   }
 })();
 true;
 `;
+
+function poseOverlayScript(points: PoseLandmark[], enabled: boolean): string {
+  // JSON.stringify prevents the landmark data from being interpreted as JS source.
+  return `window.__fitDrawPose && window.__fitDrawPose(${JSON.stringify(points)}, ${enabled}); true;`;
+}
 
 type CoachMessage = { text: string; kind: "good" | "tip" | "warning" };
 const NEUTRAL: CoachMessage = { text: "Start moving. Gemini will analyze your joint measurements and provide coaching.", kind: "tip" };
@@ -143,6 +243,11 @@ export default function LiveCoachScreen() {
   const lastSpokenRef = useRef({ text: "", at: 0 });
   const speakingRef = useRef(false);
   const [voiceEnabled, setVoiceEnabled] = useState(true);
+  const [showSkeleton, setShowSkeleton] = useState(true);
+  const showSkeletonRef = useRef(true);
+  const latestPoseRef = useRef<PoseLandmark[]>([]);
+  const latestPoseAtRef = useRef(0);
+  const enablingHandsFreeRef = useRef(false);
   const GEMINI_INTERVAL_MS = 5000;
   const [exercise,setExercise] = useState<CoachExercise>("squat");
   const [cameraReady,setCameraReady] = useState(false);
@@ -152,12 +257,71 @@ export default function LiveCoachScreen() {
   const [detected,setDetected] = useState(false);
   const [feedback,setFeedback] = useState<CoachMessage>(NEUTRAL);
   const [status,setStatus] = useState("Tap Open camera in the preview to begin.");
-  const [diagnostics,setDiagnostics] = useState(false);
-  const [landmarks,setLandmarks] = useState(0);
-  const [processingMs,setProcessingMs] = useState(0);
-  const [frameCount,setFrameCount] = useState(0);
+  const [cameraFacing, setCameraFacing] = useState<"user" | "environment">("user");
+  const [switchingCamera, setSwitchingCamera] = useState(false);
   const reps = session?.analysis?.totalRepetitions ?? 0;
   const phase = session?.analysis?.finalPhase ?? "Waiting";
+
+  const handsFree = useHandsFreeCoach({
+  getWorkoutContext: () => {
+    const currentSession = sessionSnapshot.current;
+
+    const poseIsFresh =
+      active.current &&
+      Date.now() - latestPoseAtRef.current < 3000;
+
+    const measurements = poseIsFresh
+      ? measurePose(exercise, latestPoseRef.current)
+      : null;
+
+    return {
+      exercise,
+      phase:
+        currentSession?.analysis?.finalPhase ?? "Waiting",
+      repetitions:
+        currentSession?.analysis?.totalRepetitions ?? 0,
+      measurements: measurements ?? {},
+    };
+  },
+});
+
+const handsFreeStatus = {
+  DISABLED: "Hands-free disabled",
+  STANDBY: 'Say "Hey Coach"',
+  LISTENING: "Listening to your question...",
+  THINKING: "Coach is thinking...",
+  SPEAKING: "Coach is responding...",
+  FOLLOW_UP: "Ask a follow-up question...",
+}[handsFree.state];
+
+async function toggleHandsFree() {
+  if (handsFree.enabledRef.current) {
+    handsFree.disable();
+    return;
+  }
+
+  if (
+    !active.current ||
+    stopping.current ||
+    enablingHandsFreeRef.current
+  ) {
+    return;
+  }
+
+  enablingHandsFreeRef.current = true;
+
+  try {
+    voiceEnabledRef.current = true;
+    setVoiceEnabled(true);
+    await handsFree.enable();
+  } finally {
+    enablingHandsFreeRef.current = false;
+
+    if (!active.current || stopping.current) {
+      handsFree.disable();
+    }
+  }
+}
 
   function clearCapture() { if (timer.current) { clearTimeout(timer.current); timer.current = null; } }
   function scheduleCapture() {
@@ -170,8 +334,18 @@ export default function LiveCoachScreen() {
       webRef.current?.injectJavaScript(CAPTURE_SCRIPT);
     }, Math.max(0, INTERVAL_MS - (Date.now() - lastCapture.current)));
   }
-  function speakFeedback(message: string) {
-    if (!voiceEnabledRef.current || !active.current || stopping.current) return;
+
+
+ function speakFeedback(message: string) {
+  if (
+    !voiceEnabledRef.current ||
+    !active.current ||
+    stopping.current ||
+    handsFree.enabledRef.current ||
+    enablingHandsFreeRef.current
+  ) {
+    return;
+  }
     const now = Date.now();
     if (message === lastSpokenRef.current.text || now - lastSpokenRef.current.at < 6500 || speakingRef.current) return;
     lastSpokenRef.current = { text: message, at: now };
@@ -183,11 +357,44 @@ export default function LiveCoachScreen() {
       onError: () => { speakingRef.current = false; },
     });
   }
+
   function toggleVoice() {
     const next = !voiceEnabledRef.current;
+
     voiceEnabledRef.current = next;
     setVoiceEnabled(next);
-    if (!next) { speakingRef.current = false; void Speech.stop(); }
+
+    if (!next) {
+      handsFree.disable();
+      speakingRef.current = false;
+      void Speech.stop();
+    }
+  }
+
+  function toggleSkeleton() {
+    const enabled = !showSkeletonRef.current;
+    showSkeletonRef.current = enabled;
+    setShowSkeleton(enabled);
+    webRef.current?.injectJavaScript(
+      poseOverlayScript(active.current ? latestPoseRef.current : [], enabled)
+    );
+  }
+
+  function clearSkeleton() {
+    latestPoseRef.current = [];
+    latestPoseAtRef.current = 0;
+
+    webRef.current?.injectJavaScript(
+      poseOverlayScript([], false)
+    );
+  }
+
+  function flipCamera() {
+    if (!cameraReady || switchingCamera || processing.current) return;
+    const next = cameraFacing === "user" ? "environment" : "user";
+    setSwitchingCamera(true);
+    clearSkeleton();
+    webRef.current?.injectJavaScript(cameraSwitchScript(next));
   }
   function updateFeedback(next: CoachMessage) {
     if (!mounted.current || !active.current) return;
@@ -221,7 +428,6 @@ export default function LiveCoachScreen() {
     }).finally(() => { geminiBusy.current = false; });
   }
   async function processFrame(imageData: string) {
-    const start = Date.now();
     try {
       if (!imageData.startsWith("data:image/jpeg;base64,")) throw Error("Invalid camera image");
       const file = new File(Paths.cache, `coach-${Date.now()}.jpg`);
@@ -232,9 +438,13 @@ export default function LiveCoachScreen() {
       try { file.delete(); } catch { /* no-op */ }
       if (!mounted.current) return;
       setDetected(pose.personDetected);
-      setLandmarks(pose.landmarks.length);
-      setProcessingMs(Date.now()-start);
-      setFrameCount(n=>n+1);
+      // Draw the landmarks returned by MediaPipe on the live camera preview.
+      const visiblePose = pose.personDetected ? pose.landmarks : [];
+      latestPoseRef.current = visiblePose;
+      latestPoseAtRef.current = pose.personDetected ? Date.now() : 0;
+      if (active.current && !stopping.current) {
+        webRef.current?.injectJavaScript(poseOverlayScript(visiblePose, showSkeletonRef.current));
+      }
       if (!pose.personDetected) updateFeedback({text:"Move back so the camera can see your full body.",kind:"warning"});
       else maybeRequestGemini(pose.landmarks, sessionSnapshot.current);
       if (active.current && !stopping.current && sessionId.current) {
@@ -245,6 +455,7 @@ export default function LiveCoachScreen() {
         if (mounted.current) { sessionSnapshot.current = updated; setSession(updated); }
       }
     } catch (e) {
+      latestPoseAtRef.current = 0;
       if (mounted.current) setStatus(`Frame processing error: ${String(e)}`);
     } finally {
       processing.current = false;
@@ -256,6 +467,13 @@ export default function LiveCoachScreen() {
       const data = JSON.parse(event.nativeEvent.data);
       if (data.type === "camera-ready") {
         setCameraReady(true); setStatus("Camera ready. Start your workout.");
+      } else if (data.type === "camera-switched") {
+        setCameraFacing(data.facing === "environment" ? "environment" : "user");
+        setSwitchingCamera(false);
+        setStatus("Camera switched. Continue your workout.");
+      } else if (data.type === "camera-switch-error") {
+        setSwitchingCamera(false);
+        setStatus(`Camera switch unavailable: ${data.message}`);
       } else if (data.type === "frame") {
         void processFrame(data.imageData);
       } else if (data.type === "frame-error") {
@@ -275,11 +493,12 @@ export default function LiveCoachScreen() {
       const created = await startWorkoutSession(exercise);
       sessionId.current = created.sessionId;
       startedAt.current = Date.now(); lastCapture.current = 0;
-      sessionSnapshot.current = created; setSession(created); setDetected(false); setFrameCount(0);
+      sessionSnapshot.current = created; setSession(created); setDetected(false);
       geminiRequestToken.current += 1; lastGeminiAt.current = 0;
       lastSpokenRef.current = { text: "", at: 0 }; speakingRef.current = false;
       void Speech.stop();
       lastFeedback.current = {text:"",at:0}; setFeedback(NEUTRAL);
+      clearSkeleton();
       active.current = true; setTracking(true);
       setStatus("Workout in progress"); scheduleCapture();
     } catch(e) { setStatus(`Could not start: ${String(e)}`); }
@@ -287,7 +506,9 @@ export default function LiveCoachScreen() {
   }
   async function stopWorkout() {
     if (stopping.current || !sessionId.current) return;
+    handsFree.disable();
     stopping.current = true; active.current = false; geminiRequestToken.current += 1; clearCapture();
+    clearSkeleton();
     speakingRef.current = false; void Speech.stop();
     setTracking(false); setBusy(true);
     const deadline = Date.now()+10000;
@@ -310,6 +531,7 @@ export default function LiveCoachScreen() {
     mounted.current = true;
     return () => {
       mounted.current = false; active.current = false; geminiRequestToken.current += 1; clearCapture();
+      clearSkeleton();
       speakingRef.current = false; void Speech.stop();
       if (sessionId.current) void endWorkoutSession(sessionId.current).catch(console.error);
     };
@@ -327,9 +549,19 @@ export default function LiveCoachScreen() {
       <WebView ref={webRef} source={{uri:CAMERA_URL}} originWhitelist={["*"]}
         javaScriptEnabled domStorageEnabled mediaPlaybackRequiresUserAction={false}
         allowsInlineMediaPlayback injectedJavaScript={CAMERA_SETUP}
-        onMessage={onMessage} onLoadStart={()=>setCameraReady(false)}
+        onMessage={onMessage} onLoadStart={()=>{setCameraReady(false);setSwitchingCamera(false);setCameraFacing("user");}}
         onError={e=>setStatus(`Camera page: ${e.nativeEvent.description}`)}
         style={styles.camera}/>
+      <Pressable onPress={toggleSkeleton} accessibilityRole="button"
+        accessibilityLabel={showSkeleton ? "Hide pose skeleton" : "Show pose skeleton"}
+        style={styles.skeletonToggle}>
+        <Text style={styles.skeletonToggleText}>{showSkeleton ? "Skeleton ON" : "Skeleton OFF"}</Text>
+      </Pressable>
+      <Pressable onPress={flipCamera} disabled={!cameraReady || switchingCamera || processing.current}
+        accessibilityRole="button" accessibilityLabel="Switch between front and rear camera"
+        style={[styles.flipCameraButton, (!cameraReady || switchingCamera) && styles.disabled]}>
+        <Text style={styles.flipCameraText}>{switchingCamera ? "Switching..." : "↻ Flip Camera"}</Text>
+      </Pressable>
       <View pointerEvents="none" style={styles.cameraBadge}><Text style={styles.cameraBadgeText}>{cameraReady?tracking?"● LIVE TRACKING":"● CAMERA READY":"○ CAMERA OFF"}</Text></View>
     </View>
     <View style={styles.repStrip}>
@@ -343,34 +575,99 @@ export default function LiveCoachScreen() {
           <Text style={styles.voiceButtonText}>{voiceEnabled ? "🔊 Voice on" : "🔇 Voice off"}</Text>
         </Pressable>
       </View>
-      <Text style={styles.feedbackText}>{feedback.text}</Text>
-    </View>
-    <Pressable disabled={busy || (!tracking && !cameraReady)}
+<Text style={styles.feedbackText}>{feedback.text}</Text>
+</View>
+
+<View style={styles.handsFreePanel}>
+  <View style={styles.feedbackHeader}>
+    <Text style={styles.feedbackTitle}>
+      HANDS-FREE COACH
+    </Text>
+
+    <Pressable
+      disabled={!tracking || busy}
+      onPress={() => void toggleHandsFree()}
+      accessibilityRole="button"
+      accessibilityLabel={
+        handsFree.enabled
+          ? "Disable hands-free coaching"
+          : "Enable hands-free coaching"
+      }
+      style={[
+        styles.handsFreeButton,
+        handsFree.enabled && styles.handsFreeButtonActive,
+        (!tracking || busy) && styles.disabled,
+      ]}
+    >
+      <Text
+        style={[
+          styles.handsFreeButtonText,
+          handsFree.enabled && { color: "white" },
+        ]}
+      >
+        {handsFree.enabled ? "MIC ON" : "MIC OFF"}
+      </Text>
+    </Pressable>
+  </View>
+
+  <Text style={styles.handsFreeStatus}>
+    {handsFreeStatus}
+  </Text>
+
+  {handsFree.enabled && !!handsFree.transcript && (
+    <Text
+      style={styles.conversationQuestion}
+      numberOfLines={2}
+    >
+      You: {handsFree.transcript}
+    </Text>
+  )}
+
+  {handsFree.enabled && !!handsFree.response && (
+    <Text
+      style={styles.conversationResponse}
+      numberOfLines={3}
+    >
+      Coach: {handsFree.response}
+    </Text>
+  )}
+
+  {!!handsFree.error && (
+    <Text style={styles.conversationError}>
+      {handsFree.error}
+    </Text>
+  )}
+</View>
+
+<Pressable disabled={busy || (!tracking && !cameraReady)}
       onPress={()=>void(tracking?stopWorkout():startWorkout())}
       style={[styles.mainButton,tracking && styles.stopButton,(busy || (!tracking && !cameraReady)) && styles.disabled]}>
       {busy?<ActivityIndicator color="white"/>:<Text style={styles.mainButtonText}>{tracking?"STOP WORKOUT":"START WORKOUT"}</Text>}
     </Pressable>
     <Text style={styles.status}>{status}</Text>
-    <Pressable onPress={()=>setDiagnostics(v=>!v)} style={styles.diagButton}><Text style={styles.diagTitle}>{diagnostics?"Hide":"Show"} diagnostics {diagnostics?"⌃":"⌄"}</Text></Pressable>
-    {diagnostics && <ScrollView style={styles.diag}>
-      <Text style={styles.diagText}>Person detected: {detected?"Yes":"No"}</Text>
-      <Text style={styles.diagText}>Landmarks: {landmarks}</Text>
-      <Text style={styles.diagText}>Frames received: {frameCount}</Text>
-      <Text style={styles.diagText}>Frames analyzed: {session?.analysis?.framesAnalyzed??0}</Text>
-      <Text style={styles.diagText}>Usable frames: {session?.analysis?.framesWithUsableJoints??0}</Text>
-      <Text style={styles.diagText}>Processing: {processingMs} ms</Text>
-    </ScrollView>}
   </SafeAreaView>;
 }
 const styles=StyleSheet.create({
-  root:{flex:1,backgroundColor:"#f5f5fa",paddingHorizontal:14,paddingTop:20},
+  handsFreePanel: { backgroundColor: "#e8f4ee", padding: 12, borderRadius: 14, marginTop: 10 },
+  handsFreeButton: { backgroundColor: "#ffffff", paddingHorizontal: 12, paddingVertical: 7, borderRadius: 10 },
+  handsFreeButtonActive: { backgroundColor: "#238b57" },
+  handsFreeButtonText: { fontSize: 12, fontWeight: "800", color: "#454555" },
+  handsFreeStatus: { fontSize: 13, fontWeight: "700", color: "#238b57", marginTop: 5 },
+  conversationQuestion: { fontSize: 12, color: "#666677", marginTop: 6 },
+  conversationResponse: { fontSize: 14, fontWeight: "600", color: "#24243b", marginTop: 5, lineHeight: 19 },
+  conversationError: { fontSize: 12, color: "#c0392b", marginTop: 5 },
+  root:{flex:1,backgroundColor:"#f5f5fa",paddingHorizontal:14,paddingTop:52},
   header:{flexDirection:"row",justifyContent:"space-between",alignItems:"center",marginBottom:12},
-  heading:{fontSize:24,fontWeight:"800",color:"#151525"},back:{fontSize:15,color:"#6c63ff",fontWeight:"700"},
+  heading:{fontSize:24,fontWeight:"800",color:"#151525"},back:{fontSize:15,color:"#6c63ff",fontWeight:"700",paddingVertical:10,paddingHorizontal:8},
   exercises:{flexDirection:"row",gap:7,marginBottom:12},
   exercise:{flex:1,paddingVertical:13,borderRadius:12,backgroundColor:"white",alignItems:"center",borderWidth:1,borderColor:"#e5e5ee"},
   exerciseActive:{backgroundColor:"#6c63ff",borderColor:"#6c63ff"},
   exerciseLabel:{fontSize:12,fontWeight:"700",color:"#454555"},exerciseLabelActive:{color:"white"},
   cameraBox:{flex:1,minHeight:220,borderRadius:18,overflow:"hidden",backgroundColor:"#090c16"},camera:{flex:1,backgroundColor:"#090c16"},
+  skeletonToggle:{position:"absolute",top:10,right:10,zIndex:2,backgroundColor:"#101424dd",paddingHorizontal:10,paddingVertical:8,borderRadius:20},
+  skeletonToggleText:{color:"#e7e7ff",fontSize:11,fontWeight:"800"},
+  flipCameraButton:{position:"absolute",bottom:12,right:12,zIndex:2,backgroundColor:"#101424dd",paddingHorizontal:12,paddingVertical:10,borderRadius:20},
+  flipCameraText:{color:"#e7e7ff",fontSize:12,fontWeight:"800"},
   cameraBadge:{position:"absolute",top:10,left:10,backgroundColor:"#101424cc",paddingHorizontal:10,paddingVertical:7,borderRadius:20},
   cameraBadgeText:{color:"#e7e7ff",fontWeight:"800",fontSize:10},
   repStrip:{flexDirection:"row",justifyContent:"space-between",alignItems:"center",backgroundColor:"white",borderRadius:14,paddingHorizontal:20,paddingVertical:10,marginTop:10},
@@ -385,7 +682,4 @@ const styles=StyleSheet.create({
   mainButton:{backgroundColor:"#6c63ff",borderRadius:13,alignItems:"center",padding:16,marginTop:10},
   stopButton:{backgroundColor:"#df555f"},disabled:{opacity:.45},mainButtonText:{color:"white",fontWeight:"900",fontSize:15},
   status:{fontSize:11,color:"#666677",textAlign:"center",marginTop:8},
-  diagButton:{alignItems:"center",paddingVertical:9},diagTitle:{fontSize:12,color:"#777788",fontWeight:"700"},
-  diag:{maxHeight:135,backgroundColor:"white",borderRadius:12,padding:12,marginBottom:8},
-  diagText:{fontSize:12,color:"#444",marginBottom:5},
 });

@@ -92,3 +92,51 @@ export async function requestGeminiFeedback(
   if (!response.ok) throw new Error(`Gemini coaching HTTP ${response.status}`);
   return (await response.json()) as GeminiFeedbackResponse;
 }
+
+
+export interface CoachConversationMessage {
+  role: "user" | "coach";
+  text: string;
+}
+
+export interface CoachConversationRequest {
+  question: string;
+  exercise: CoachExercise;
+  phase: string;
+  repetitions: number;
+  measurements: {
+    kneeAngle?: number;
+    hipAngle?: number;
+    elbowAngle?: number;
+    bodyAngle?: number;
+    torsoLeanDegrees?: number;
+  };
+  history: CoachConversationMessage[];
+}
+
+export interface CoachConversationResponse {
+  message: string;
+}
+
+export async function askLiveCoach(
+  request: CoachConversationRequest
+): Promise<CoachConversationResponse> {
+  const response = await fetch(
+    `${getApiUrl()}/api/live-coach/conversation`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(request),
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(
+      `Live Coach conversation failed: HTTP ${response.status}`
+    );
+  }
+
+  return (await response.json()) as CoachConversationResponse;
+}

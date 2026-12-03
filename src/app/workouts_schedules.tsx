@@ -22,7 +22,6 @@ import {
   getSchedules,
   offlineDeleteSchedule,
   updateActiveSchedule,
-  logUsersTable
 } from "@/db/workouts_schedules";
 import { faCircleArrowLeft } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
@@ -179,7 +178,6 @@ export default function WorkoutsScreen() {
           isActive: false,
         });
         // save local change as synced
-        await logUsersTable();
         await createSchedule(
           userId,
           newTitle.trim(),

@@ -20,7 +20,7 @@ import {
     faCircleArrowUp,
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
-import { StyleSheet } from "react-native";
+import { StyleSheet, type TextStyle } from "react-native";
 import Markdown from "react-native-markdown-display";
 import { ChatHistoryEntry, sendCoachChatMessage } from "../api/ai";
 
@@ -28,12 +28,12 @@ export default function coachChat() {
   const { colors: Colors } = useTheme();
   const styles = useCoachStyles(); // shared styles from GlobalStyles.ts
 
-  const coachTextStyle = StyleSheet.flatten([styles.messages, styles.coachMessages]);
+  const coachTextStyle = StyleSheet.flatten<TextStyle>([styles.messages, styles.coachMessages]);
 
   const markdownStyles = {
     body: {
       color: coachTextStyle.color,
-      fontSize: coachTextStyle.fontSize,
+      fontSize: coachTextStyle.fontSize ?? 16,
     },
     strong: { fontWeight: "700" as const },
     bullet_list: { marginVertical: 4 },
