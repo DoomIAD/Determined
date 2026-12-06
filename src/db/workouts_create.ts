@@ -3,6 +3,7 @@ import { dbPromise } from "./database";
 import { getUserId } from "./userAttributes";
 
 export async function createWorkout({
+  userId,
   workoutId: serverWorkoutId,
   scheduleId,
   name,
@@ -13,6 +14,7 @@ export async function createWorkout({
   exerciseIds = [],
   synced = 0,
 }: {
+  userId: number | null;
   workoutId?: number;
   scheduleId: number;
   name: string;
@@ -24,7 +26,6 @@ export async function createWorkout({
   synced?: number;
 }) {
   const db = await dbPromise;
-  const userId = await getUserId();
 
   if (userId == null) {
     throw new Error("createWorkout: no user ID available");
