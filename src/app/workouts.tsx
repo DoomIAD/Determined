@@ -283,6 +283,7 @@ export default function WorkoutsScreen() {
         scheduleId: String(scheduleID ?? targetWorkout?.schedule_id ?? ""),
         scheduleName: scheduleName ?? "Schedule",
         recurrenceType: String(scheduleRecurrenceType ?? 0),
+        dayOfWeek: String(targetWorkout?.day_of_week ?? 0),
       },
     });
   };
@@ -379,7 +380,7 @@ export default function WorkoutsScreen() {
       {scheduleID == null ? (
         <View style={styles.emptyScheduleContainer}>
           <Text style={styles.emptyScheduleText}>
-            You need to create a schedule before adding a workout.
+            You need to Select a schedule before adding a workout.
           </Text>
           <TouchableOpacity
             style={styles.emptyScheduleButton}
@@ -387,7 +388,7 @@ export default function WorkoutsScreen() {
               handleSchedulePress();
             }}
           >
-            <Text style={styles.emptyScheduleButtonText}>Create Schedule</Text>
+            <Text style={styles.emptyScheduleButtonText}>Select Schedule</Text>
           </TouchableOpacity>
         </View>
       ) : null}

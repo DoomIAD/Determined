@@ -192,6 +192,7 @@ export default function CreateWorkoutScreen() {
     scheduleId: string;
     scheduleName: string;
     recurrenceType: string;
+    dayOfWeek?: string;
     selectedExercises?: string;
   }>();
 
@@ -413,12 +414,21 @@ export default function CreateWorkoutScreen() {
 
       if (passedWorkoutId) {
         setIsEditing(true);
+
+        if (params.dayOfWeek !== undefined && params.dayOfWeek !== "") {
+          const paramDay = Number(params.dayOfWeek);
+          if (!Number.isNaN(paramDay)) {
+            setDayOfWeek(paramDay);
+          }
+        }
         try {
           const workout = await getWorkoutById(passedWorkoutId);
           if (workout != null) {
             setTitle(workout.name);
             setDescription(workout.description);
-            setDayOfWeek(workout.day_of_week);
+            if (workout.day_of_week != null) {
+              setDayOfWeek(Number(workout.day_of_week));
+            }
             setIconId(workout.icon_id);
             if (workout.start_time) {
               const [hours, minutes, seconds] = workout.start_time
