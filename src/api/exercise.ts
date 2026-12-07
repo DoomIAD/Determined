@@ -76,3 +76,27 @@ export async function getAllExercises(
 
   return (await response.json()) as PageResponse<ExerciseResponse>;
 }
+
+export async function downloadAllExercises(): Promise<ExerciseResponse[]> {
+  const allExercises: ExerciseResponse[] = [];
+
+  const pageSize = 100;
+  let currentPage = 0;
+  let totalPages = 1;
+
+  while (currentPage < totalPages) {
+    const response = await getAllExercises({
+      page: currentPage,
+      size: pageSize,
+      sortBy: "name",
+      direction: "asc",
+    });
+
+    allExercises.push(...response.content);
+
+    totalPages = response.totalPages;
+    currentPage++;
+  }
+
+  return allExercises;
+}

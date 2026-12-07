@@ -1,4 +1,5 @@
 import { useTheme } from "@/components/theme/GetTheme";
+import { getLocalExercises } from "@/db/workouts_create";
 import { faCircleArrowLeft } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
@@ -16,10 +17,9 @@ import {
     TouchableOpacity,
     View,
 } from "react-native";
-import { ExerciseResponse, getAllExercises } from "../api/exercise";
+import { ExerciseResponse } from "../api/exercise";
 
 import { useWorkoutStyles } from "@/components/theme/workoutThemes";
-import { saveExercisesLocally } from "@/db/workouts_create";
 import WorkoutDropdown, {
     DropdownOption,
 } from "../components/forms/workoutDropdown";
@@ -146,26 +146,81 @@ export default function SelectExercisesScreen() {
 
   const fetchExercises = async () => {
     setLoading(true);
+
     try {
-      const data = await getAllExercises({
-        search: searchQuery.trim() || undefined,
-        category: categories.find((c) => c.value === selectedCategoryId)?.label,
-        level: selectedLevel || undefined,
-        force: selectedForce || undefined,
-        mechanic: selectedMechanic || undefined,
-        direction: selectedSortOrder === "Descending" ? "desc" : "asc",
-        page,
-        size: 20,
-        sortBy: "name",
+      // Get all exercises from SQLite
+      const allExercises = await getLocalExercises();
+
+      // Search by exercise name
+      let filteredExercises = allExercises.filter((exercise) =>
+        exercise.name.toLowerCase().includes(searchQuery.trim().toLowerCase())
+      );
+
+      // Filter by category
+      const selectedCategory = categories.find(
+        (c) => c.value === selectedCategoryId
+      )?.label;
+
+      if (selectedCategory) {
+        filteredExercises = filteredExercises.filter(
+          (ex) => ex.category?.toLowerCase() === selectedCategory.toLowerCase()
+        );
+      }
+
+      // Filter by level
+      if (selectedLevel) {
+        filteredExercises = filteredExercises.filter(
+          (ex) => ex.level?.toLowerCase() === selectedLevel.toLowerCase()
+        );
+      }
+
+      // Filter by force
+      if (selectedForce) {
+        filteredExercises = filteredExercises.filter(
+          (ex) => ex.force?.toLowerCase() === selectedForce.toLowerCase()
+        );
+      }
+
+      // Filter by mechanic
+      if (selectedMechanic) {
+        filteredExercises = filteredExercises.filter(
+          (ex) => ex.mechanic?.toLowerCase() === selectedMechanic.toLowerCase()
+        );
+      }
+
+      // Sort alphabetically
+      filteredExercises.sort((a, b) => {
+        const comparison = a.name.localeCompare(b.name);
+
+        return selectedSortOrder === "Descending"
+          ? -comparison
+          : comparison;
       });
 
-      setExercises(data.content);
+      // Local pagination
+      const pageSize = 20;
+      const totalElements = filteredExercises.length;
+      const totalPages = Math.ceil(totalElements / pageSize);
+
+      const startIndex = page * pageSize;
+      const paginatedExercises = filteredExercises.slice(
+        startIndex,
+        startIndex + pageSize
+      );
+
+      setExercises(paginatedExercises);
+
       setPageData({
-        totalPages: data.totalPages,
-        totalElements: data.totalElements,
+        totalPages,
+        totalElements,
       });
     } catch (error) {
-      console.error("Failed to load exercises from backend:", error);
+      console.error("Failed to load local exercises:", error);
+      setExercises([]);
+      setPageData({
+        totalPages: 0,
+        totalElements: 0,
+      });
     } finally {
       setLoading(false);
     }
@@ -201,8 +256,6 @@ export default function SelectExercisesScreen() {
 
   const handleSelectExercises = (): ExerciseResponse[] => {
     const selectedList = Object.values(selectedMap);
-    saveExercisesLocally(selectedList);
-    // go back
     router.back();
 
     setTimeout(() => {

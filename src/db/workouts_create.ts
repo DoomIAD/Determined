@@ -1,6 +1,5 @@
 import { ExerciseResponse } from "@/api/exercise";
 import { dbPromise } from "./database";
-import { getUserId } from "./userAttributes";
 
 export async function createWorkout({
   userId,
@@ -111,3 +110,26 @@ export async function saveExercisesLocally(list: ExerciseResponse[]) {
     }
   });
 };
+
+export async function getLocalExercises() {
+  const db = await dbPromise;
+
+  const result = await db.getAllAsync<any>(
+    `SELECT * FROM exercises ORDER BY name ASC`
+  );
+
+  return result.map((ex) => ({
+    exerciseId: ex.exercise_id,
+    name: ex.name,
+    force: ex.force,
+    level: ex.level,
+    mechanic: ex.mechanic,
+    equipment: ex.equipment,
+    category: ex.category,
+    metValue: ex.met_value,
+    primaryMuscles: JSON.parse(ex.primary_muscles || "[]"),
+    secondaryMuscles: JSON.parse(ex.secondary_muscles || "[]"),
+    instructions: JSON.parse(ex.instructions || "[]"),
+    images: JSON.parse(ex.images || "[]"),
+  }));
+}

@@ -8,6 +8,7 @@ import {
 } from "expo-router/react-navigation";
 import { StatusBar } from "expo-status-bar";
 
+import { syncExercisesOnStartup } from "@/api/exerciseSync";
 import {
     refreshNotifications,
     setupNotifications
@@ -57,11 +58,12 @@ export default function RootLayout() {
     async function initializeApp() {
       //await resetDatabase();
       await initializeDatabase();
+      await syncExercisesOnStartup();
       // await logDatabaseColumns()
       // await populateDatabase();
       await setupNotifications();
       // await cancelAllNotifications(); // dev only: remove along with the DB reset
-      await syncWorkoutReminders()
+      await syncWorkoutReminders();
       await refreshNotifications();
       ready = true;
     }
