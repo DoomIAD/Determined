@@ -3,7 +3,7 @@ import { useTheme } from "@/components/theme/GetTheme";
 import { useProfileStyles } from "@/components/theme/profileThemes";
 import { useUser } from "@/context/UserContext";
 import { getSettings, updateSettingsBasic } from "@/db/settings";
-import Ionicons from "@expo/vector-icons/Ionicons"; // New button lets Icons be used
+import Ionicons from "@react-native-vector-icons/ionicons/static"; // New button lets Icons be used
 import { Button } from "@rneui/themed";
 import { router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
