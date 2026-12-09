@@ -274,6 +274,8 @@ export const createHomeStyles = (Colors: ThemeColors) =>
   },
 
   navIcon: {
+    width: 24,
+    height: 24,
     fontSize: 20,
     marginBottom: 4,
     tintColor: Colors.primaryText,

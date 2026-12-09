@@ -5,79 +5,57 @@ import { router } from "expo-router";
 import { useTheme } from "@/components/theme/GetTheme";
 
 import {
-  getGoalWeight,
-  getUserAttributes,
-  getUserId,
-  updateGoalWeight,
+    getGoalWeight,
+    getUserId,
+    setGoalWeight,
 } from "@/db/userAttributes";
 import {
-  getMostRecentWeight,
-  getWeightHistory,
-  setWeight,
-  type WeightEntry,
+    getMostRecentWeight,
+    getWeightHistory,
+    setWeight,
+    type WeightEntry
 } from "@/db/weight_entries";
 import {
-  getActiveDaysLast7,
-  getCompletedWorkoutCount,
-  getExerciseProgression,
-  getExerciseSets,
-  getPastExercises,
-  getRecentWorkouts,
-  type ExerciseProgression,
-  type PastExercise,
-  type RecentWorkout,
-  type WorkoutSet,
+    getActiveDaysLast7,
+    getCompletedWorkoutCount,
+    getExerciseProgression,
+    getExerciseSets,
+    getPastExercises,
+    getRecentWorkouts,
+    type ExerciseProgression,
+    type PastExercise,
+    type RecentWorkout,
+    type WorkoutSet,
 } from "@/db/workoutSets";
 import { faCalendar, faDumbbell } from "@fortawesome/free-solid-svg-icons";
 import { useState } from "react";
 import {
-  Alert,
-  FlatList,
-  Image,
-  Modal,
-  Pressable,
-  ScrollView,
-  Text,
-  View,
-  TouchableOpacity,
+    Alert,
+    FlatList,
+    Image,
+    Modal,
+    Pressable,
+    ScrollView,
+    Text,
+    TouchableOpacity,
+    View,
 } from "react-native";
 import FormInput from "../components/forms/FormInput";
 
+import BottomNavigation from "@/components/navigation/BottomNavigation";
 import { markWeightLoggedToday } from "@/components/notis/weightNotification";
 import { useHistoryStyles } from "@/components/theme/historyThemes";
 import useWeightUnits from "@/components/unitLocalization/useWeightUnits";
+import { getExerciseById, type Exercise } from "@/db/workouts_main";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { useEffect } from "react";
 import { LineChart } from "react-native-gifted-charts";
-import { useUser } from "../context/UserContext";
-import * as Network from "expo-network";
-import { logWeightApi } from "@/api/weightEntry";
-import { createOrUpdateUserAttributes } from "@/api/userAttributes";
-import { getExerciseById, type Exercise } from "@/db/workouts_main";
 
 // --------------------------------------------------------------------------
 
 export default function HistoryScreen() {
   const { colors: Colors } = useTheme();
   const styles = useHistoryStyles(); // shared styles from GlobalStyles.ts
-
-  // Navigate to the workout section.
-  const handlesHome = () => {
-    router.push("/home");
-  };
-  // Navigate to the workouts screen.
-  const handleWorkouts = () => {
-    router.push("/workouts");
-  };
-  // Navigate to the AI coaching section.
-  const handleCoach = () => {
-    router.push("/coach");
-  };
-
-  // Navigate to the user profile screen.
-  const handleProfile = () => {
-    router.push("/profile");
-  };
 
   // set up var for data population
   const [pastExerciseModalVisible, setPastExerciseModalVisible] =
@@ -113,32 +91,26 @@ export default function HistoryScreen() {
 
   const { unit, fromKg, toKg } = useWeightUnits();
 
-  const { user } = useUser();
-
   //--------------------------------------------------------------------
   // Pulls values from DB and places into above
   useEffect(() => {
     // Retrieve all initial history, weight, workout, and activity data from the database.
     async function loadHistory() {
-      // Gets user_id, unless none available
-      // const userId = await getUserId();
-      const userId = user?.userId;
-      if (typeof userId !== "number") {
-        console.log("No valid user ID available yet.");
-        return;
-      }
-
-      // Gets the goalWeight
+      const userId = await getUserId();
       const goalWeight = await getGoalWeight();
       setWeightGoal(goalWeight);
 
-      // Load all recorded weights for the weight chart.
-      const history = await getWeightHistory(userId);
-      setWeightHistory(history);
-
-      // Load the most recent weight for the current-weight display.
-      const current = await getMostRecentWeight(userId);
-      setCurrentWeight(current);
+      if (userId === null) {
+        console.log("No valid user ID available yet.");
+      } else {
+        // Load this user's recorded weights for the chart and current-weight display.
+        const [history, current] = await Promise.all([
+          getWeightHistory(userId),
+          getMostRecentWeight(userId),
+        ]);
+        setWeightHistory(history);
+        setCurrentWeight(current);
+      }
 
       // Load the ten most recent completed workouts.
       const workouts = await getRecentWorkouts(10);
@@ -154,7 +126,9 @@ export default function HistoryScreen() {
       // Load the number of distinct active days during the last seven days.
       setDaysActiveInWeek(await getActiveDaysLast7());
     }
-    loadHistory();
+    loadHistory().catch((error) => {
+      console.error("Failed to load history:", error);
+    });
   }, []);
   //--------------------------------------------------------------------
   // Navigate to the detailed-workout screen and pass the selected workout ID.
@@ -163,6 +137,7 @@ export default function HistoryScreen() {
       pathname: "/showDetailedWorkout",
       params: {
         workoutId: String(workout.id),
+        sessionId: String(workout.session_id),
       },
     });
   };
@@ -176,19 +151,12 @@ export default function HistoryScreen() {
 
   // log weight with error handling
   const handleConfirmWeight = async () => {
-    const networkState = await Network.getNetworkStateAsync();
-    const isOnline =
-      networkState.isConnected && networkState.isInternetReachable;
-
     if (placeholderWeight <= 0) {
       setWeightError("Weight must be greater than 0.");
       return;
     }
 
-    const user = getUserId();
-    const userId = user instanceof Promise ? await user : null;
-    // gets userID (shouldn't really do much just for continuity between cloud and local)
-    // const userId = await getUserId();
+    const userId = await getUserId();
 
     if (userId === null) {
       setWeightError("Unable to find user.");
@@ -199,35 +167,14 @@ export default function HistoryScreen() {
     const weightKg = toKg(placeholderWeight);
 
     try {
-      if (isOnline) {
-        // post data to backend db
-        const response = await logWeightApi({
-          userId: userId,
-          weightKg: weightKg,
-        });
-
-        // save to local db
-        await setWeight({
-          userId,
-          weightKg,
-          synced: 1, // set to synced
-        });
-      } else {
-        // save local change as not synced when offline
-        await setWeight({
-          userId,
-          weightKg,
-          synced: 0, // set to not sync
-        });
-      }
-    } catch (error) {
-      console.error("Error:", error);
-      // save local change as not synced
       await setWeight({
         userId,
         weightKg,
-        synced: 0, // set to not sync
       });
+    } catch (error) {
+      console.error("Failed to save weight:", error);
+      setWeightError("Unable to save weight. Please try again.");
+      return;
     }
 
     // Updates SQL table with users inputed daily weight. Will replace today's weight if one has already been added
@@ -267,47 +214,20 @@ export default function HistoryScreen() {
     }
 
     const goalKg = toKg(newGoalWeight);
-    const userId = user?.userId || null;
-
-    if (!userId) {
-      console.error("User ID is not available.");
+    const userId = await getUserId();
+    if (userId === null) {
+      setGoalWeightError("Unable to find user.");
       return;
     }
-    const attributes = await getUserAttributes(userId ?? 0);
-    const networkState = await Network.getNetworkStateAsync();
-    const isOnline =
-      networkState.isConnected && networkState.isInternetReachable;
 
     try {
-      if (isOnline) {
-        // format the birthdate to ensure it's in the correct format for the backend
-        let rawBirthdate = attributes?.birthdate ?? "";
-        let formattedBirthdate = rawBirthdate.includes("T")
-          ? rawBirthdate.split("T")[0]
-          : rawBirthdate;
-
-        // post data to backend db
-        await createOrUpdateUserAttributes({
-          userId: userId,
-          birthdate: formattedBirthdate,
-          gender: attributes?.gender ?? "other",
-          heightCm: attributes?.height_cm ?? 0,
-          weightKg: attributes?.weight_kg ?? 0,
-          neckCircumference: attributes?.neck_circumference ?? 0,
-          waistCircumference: attributes?.waist_circumference ?? 0,
-          goalWeight: goalKg,
-        });
-        // save to local db
-        await updateGoalWeight(goalKg, 1); // set to synced
-      } else {
-        // save local change as not synced when offline
-        await updateGoalWeight(goalKg, 0); // set to not synced
-      }
+      await setGoalWeight(goalKg);
     } catch (error) {
-      console.error("Error:", error);
-      // save local change as not synced
-      await updateGoalWeight(goalKg, 0); // set to not synced
+      console.error("Failed to save goal weight:", error);
+      setGoalWeightError("Unable to save goal weight. Please try again.");
+      return;
     }
+
     // Update local state so the new goal appears immediately
     setWeightGoal(goalKg);
     setGoalWeightError("");
@@ -402,16 +322,19 @@ export default function HistoryScreen() {
   const progressionData = Object.values(
     exerciseProgression.reduce(
       (acc, entry) => {
-        const workoutId = String(entry.workout_id);
+        const workoutId = String(entry.workout_id ?? entry.session_id);
 
         if (!acc[workoutId]) {
           acc[workoutId] = {
-            value: entry.weight,
+            value: entry.weight_kg,
             date: entry.completed_at ?? "",
           };
         } else {
           // Keeps only the heaviest recordeded set (because it all about those stats baby!)
-          acc[workoutId].value = Math.max(acc[workoutId].value, entry.weight);
+          acc[workoutId].value = Math.max(
+            acc[workoutId].value,
+            entry.weight_kg,
+          );
         }
 
         return acc;
@@ -887,53 +810,8 @@ export default function HistoryScreen() {
       {/* --------------------------------------------------------------------------- */}
       {/* Bottom Navigation */}
 
-      <View style={styles.bottomNavigation}>
-        <Pressable style={styles.navItem} onPress={handlesHome}>
-          <Image
-            source={require("@/assets/images/house.png")}
-            style={styles.navIcon}
-            resizeMode="contain"
-          />
-          <Text style={styles.navText}>Home</Text>
-        </Pressable>
+      <BottomNavigation />
 
-        <Pressable style={styles.navItem} onPress={handleWorkouts}>
-          <Image
-            source={require("@/assets/images/dumbbell.png")}
-            style={styles.navIcon}
-            resizeMode="contain"
-          />
-          <Text style={styles.navText}>Workouts</Text>
-        </Pressable>
-
-        <Pressable style={styles.navItem} onPress={handleCoach}>
-          <Image
-            source={require("@/assets/images/sparkles.png")}
-            style={styles.navIcon}
-            resizeMode="contain"
-          />
-          <Text style={styles.navText}>Coach</Text>
-        </Pressable>
-
-        {/* History is the currently active screen. */}
-        <Pressable style={styles.navItem}>
-          <Image
-            source={require("@/assets/images/chart.png")}
-            style={styles.activeNavIcon}
-            resizeMode="contain"
-          />
-          <Text style={styles.activeNavText}>History</Text>
-        </Pressable>
-
-        <Pressable style={styles.navItem} onPress={handleProfile}>
-          <Image
-            source={require("@/assets/images/user.png")}
-            style={styles.navIcon}
-            resizeMode="contain"
-          />
-          <Text style={styles.navText}>Profile</Text>
-        </Pressable>
-      </View>
     </View>
   );
 }

@@ -1,89 +1,76 @@
 import { dbPromise } from "./database";
 
+export type Units = "metric" | "imperial";
+export type Theme = "dark" | "light" | "default";
+export type Flag = 0 | 1;
+
+// The columns are NOT NULL with defaults in the schema, so none of these can be null.
 export type settings = {
-    units: "metric" | "imperial" | null;
-    theme: "dark" | "light" | "default" | null;
-    cloud: 0 | 1 | null;
-    watch: 0 | 1 | null;
-    widgets: number | null;
-    notifications: number | null;
+    units: Units;
+    theme: Theme;
+    watch: Flag;
+    notifications: number;
 };
+
+// The settings table holds exactly one row, enforced by CHECK (id = 1).
+// Every write below is an upsert on that row. If the row is ever missing it is
+// created with the schema defaults, so no separate "insert if nothing changed"
+// fallback is needed.
 
 export async function getSettings(): Promise<settings | null> {
     const db = await dbPromise;
 
-    const settings = await db.getFirstAsync<settings>(
-        "SELECT * FROM settings LIMIT 1"
+    const row = await db.getFirstAsync<settings>(
+        `SELECT units, theme, watch, notifications
+         FROM settings
+         WHERE id = 1`
     );
 
-    return settings ?? null;
+    return row ?? null;
 }
 
 export async function setSettings(
-    units: "metric" | "imperial",
-    theme: "dark" | "light" | "default",
-    cloud: 0 | 1,
-    watch: 0 | 1,
-    widgets: number,
+    units: Units,
+    theme: Theme,
+    watch: Flag,
     notifications: number
 ): Promise<void> {
     const db = await dbPromise;
 
-    // This app only supports one local user.
-    await db.runAsync("DELETE FROM settings");
-
+    // This app only supports one local user, so we upsert the single row
+    // instead of deleting and re-inserting it.
     await db.runAsync(
-        `INSERT INTO settings
-            (
-                units,
-                theme,
-                watch,
-                cloud,
-                widgets,
-                notifications
-            )
-            VALUES (?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO settings (id, units, theme, watch, notifications)
+         VALUES (1, ?, ?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET
+            units = excluded.units,
+            theme = excluded.theme,
+            watch = excluded.watch,
+            notifications = excluded.notifications`,
         units,
         theme,
         watch,
-        cloud,
-        widgets,
         notifications
     );
 }
 
 export async function updateSettingsBasic(
-    units: "metric" | "imperial",
-    theme: "dark" | "light" | "default",
-    watch: 0 | 1,
-    cloud: 0 | 1,
+    units: Units,
+    theme: Theme,
+    watch: Flag
 ): Promise<void> {
     const db = await dbPromise;
 
     await db.runAsync(
-        `UPDATE settings
-         SET
-            units = ?,
-            theme = ?,
-            watch = ?,
-            cloud = ?`,
+        `INSERT INTO settings (id, units, theme, watch)
+         VALUES (1, ?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET
+            units = excluded.units,
+            theme = excluded.theme,
+            watch = excluded.watch`,
         units,
         theme,
-        watch,
-        cloud
-    );
-}
-
-export async function updateSettingsWidgets(
-    widgets: number
-): Promise<void> {
-    const db = await dbPromise;
-
-    await db.runAsync(
-        `UPDATE settings
-         SET
-            widgets = ?`,
-        widgets,
+        watch
     );
 }
 
@@ -93,68 +80,51 @@ export async function updateSettingsNotifications(
     const db = await dbPromise;
 
     await db.runAsync(
-        `UPDATE settings
-         SET
-            notifications = ?`,
-        notifications,
+        `INSERT INTO settings (id, notifications)
+         VALUES (1, ?)
+         ON CONFLICT(id) DO UPDATE SET notifications = excluded.notifications`,
+        notifications
     );
 }
 
-export async function getUnits(): Promise<"metric" | "imperial" | null> {
+export async function getUnits(): Promise<Units | null> {
     const db = await dbPromise;
 
-    const row = await db.getFirstAsync<{ units: "metric" | "imperial" | null }>(
-        "SELECT units FROM settings LIMIT 1"
+    const row = await db.getFirstAsync<{ units: Units }>(
+        "SELECT units FROM settings WHERE id = 1"
     );
 
     return row?.units ?? null;
 }
 
-export async function updateSettingsUnits(
-  units: "metric" | "imperial",
-): Promise<void> {
-  const db = await dbPromise;
-
-  const result = await db.runAsync(
-    `UPDATE settings SET units = ?`,
-    units
-  );
-
-  if (result.changes === 0) {
-    await db.runAsync(
-      `INSERT INTO settings (units, theme, watch, cloud, widgets, notifications)
-       VALUES (?, 'light', 1, 1, 11111, 111)`,
-      units
-    );
-  }
-}
-
-export async function getTheme(): Promise<"dark" | "light" | "default" | null> {
+export async function updateSettingsUnits(units: Units): Promise<void> {
     const db = await dbPromise;
 
-    const row = await db.getFirstAsync<{ theme: "dark" | "light" | "default" | null }>(
-        "SELECT theme FROM settings LIMIT 1"
+    await db.runAsync(
+        `INSERT INTO settings (id, units)
+         VALUES (1, ?)
+         ON CONFLICT(id) DO UPDATE SET units = excluded.units`,
+        units
+    );
+}
+
+export async function getTheme(): Promise<Theme | null> {
+    const db = await dbPromise;
+
+    const row = await db.getFirstAsync<{ theme: Theme }>(
+        "SELECT theme FROM settings WHERE id = 1"
     );
 
     return row?.theme ?? null;
 }
 
+export async function updateTheme(theme: Theme): Promise<void> {
+    const db = await dbPromise;
 
-export async function updateTheme(
-  theme: "dark" | "light" | "default"
-): Promise<void> {
-  const db = await dbPromise;
-
-  const result = await db.runAsync(
-    `UPDATE settings SET theme = ?`,
-    theme
-  );
-
-  if (result.changes === 0) {
     await db.runAsync(
-      `INSERT INTO settings (units, theme, watch, cloud, widgets, notifications)
-       VALUES ('imperial', ?, 1, 1, 11111, 111)`,
-      theme
+        `INSERT INTO settings (id, theme)
+         VALUES (1, ?)
+         ON CONFLICT(id) DO UPDATE SET theme = excluded.theme`,
+        theme
     );
-  }
 }

@@ -1,22 +1,18 @@
 ﻿// The import basics
+import BottomNavigation from "@/components/navigation/BottomNavigation";
 import { useTheme } from "@/components/theme/GetTheme";
 import { useProfileStyles } from "@/components/theme/profileThemes";
-import { useUser } from "@/context/UserContext";
 import { getSettings, updateSettingsBasic } from "@/db/settings";
 import Ionicons from "@react-native-vector-icons/ionicons/static"; // New button lets Icons be used
 import { Button } from "@rneui/themed";
 import { router } from "expo-router";
-import * as SecureStore from "expo-secure-store";
 import { useEffect, useState } from "react";
-import { Alert, Image, Pressable, Text, View } from "react-native";
+import { Alert, ScrollView, Text, View } from "react-native";
 import ModalDropdown from "../components/forms/ModalDropdown2"; // uses a modified dropdown
-import { initializeDatabase, resetDatabase } from "../db/schema";
 // --------------------------------------------------------------------------
 
 // Descriptors for all of the buttons that change to match selection
 export default function ProfileScreen() {
-  const { clearUser } = useUser();
-
   const {
     colors: Colors,
     preference: theme,
@@ -27,13 +23,11 @@ export default function ProfileScreen() {
   const [unit, setUnit] = useState<"metric" | "imperial">("imperial");
   const [notifications, setNotifications] = useState<number>(0);
   const [watch, setWatch] = useState<0 | 1>(0);
-  const [cloud, setCloud] = useState<0 | 1>(0);
   const [deleteEnabled, setDeleteEnabled] = useState<number>(0);
 
   const [themeModalVisible, setThemeModalVisible] = useState(false);
   const [unitModalVisible, setUnitModalVisible] = useState(false);
   const [watchModalVisible, setWatchModalVisible] = useState(false);
-  const [cloudModalVisible, setCloudModalVisible] = useState(false);
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
 
   const [loaded, setLoaded] = useState(false);
@@ -42,89 +36,51 @@ export default function ProfileScreen() {
   // Pulls values from DB and places into above
   useEffect(() => {
     async function loadSettings() {
-      const settings = await getSettings();
-
-      if (!settings) {
-        console.log("empty");
+      try {
+        const settings = await getSettings();
+        if (settings) {
+          setUnit(settings.units);
+          setNotifications(settings.notifications);
+          setWatch(settings.watch);
+        }
         setLoaded(true);
-        return;
+      } catch (error) {
+        console.error("Failed to load profile settings:", error);
+        Alert.alert("Unable to load settings", "Please try again.");
       }
-
-      if (settings.units === "metric" || settings.units === "imperial") {
-        setUnit(settings.units);
-      }
-
-      if (settings.notifications !== null) {
-        setNotifications(settings.notifications);
-      }
-
-      if (settings.watch === 0 || settings.watch === 1) {
-        setWatch(settings.watch);
-      }
-
-      if (settings.cloud === 0 || settings.cloud === 1) {
-        setCloud(settings.cloud);
-      }
-
-      setLoaded(true);
     }
-    loadSettings();
+
+    void loadSettings();
   }, []);
 
   // Sends user back to settings page AND saves SQL table
-  const handleSave = async () => {
-    await updateSettingsBasic(unit, theme, watch, cloud);
+  const handleSave = async (): Promise<boolean> => {
+    try {
+      await updateSettingsBasic(unit, theme, watch);
+      return true;
+    } catch (error) {
+      console.error("Failed to save profile settings:", error);
+      Alert.alert("Unable to save settings", "Please try again.");
+      return false;
+    }
   };
 
   // Saves settings to SQL whenever a setting is changed
   useEffect(() => {
     if (!loaded) return;
-    handleSave();
-  }, [unit, theme, watch, cloud, loaded]);
+    void handleSave();
+  }, [unit, theme, watch, loaded]);
   /*================================================================================================*/
 
-  const handleBack = async () => {
-    await handleSave();
-    router.back();
-  };
-
-  // Navigation bar functions
-  // Navigate to the home page.
-  const handlesHome = async () => {
-    await handleSave();
-    router.push("/home");
-  };
-
-  // Navigate to the workout screen.
-  const handleWorkouts = async () => {
-    await handleSave();
-    router.push("/workouts");
-  };
-
-  // Navigate to the user chat screen.
-  const handleCoach = async () => {
-    await handleSave();
-    router.push("/coach");
-  };
-
-  // Navigate to the user profile screen.
-  const handleProfile = () => {
-    router.push("/profile");
-  };
-
-  // Navigate to the history screen.
-  const handleHistory = async () => {
-    await handleSave();
-    router.push("/history");
-  };
   //------------------------------------------------------------
 
   // Functions bring up selection screens and update variables using alert.
 
   // Choose between Metric and Imperial units
   const handleAttributeMenu = async () => {
-    await handleSave();
-    router.push("/profile_attribute");
+    if (await handleSave()) {
+      router.push("/profile_attribute");
+    }
   }
 
   const showUnitsMenu = () => {
@@ -134,11 +90,6 @@ export default function ProfileScreen() {
   // Choose app color theme
   const showThemesMenu = () => {
     setThemeModalVisible(true);
-  };
-
-  // Turn cloud backups on and off
-  const showCloudMenu = () => {
-    setCloudModalVisible(true);
   };
 
   // Turn watch data collection on and off
@@ -167,24 +118,6 @@ export default function ProfileScreen() {
     );
   };
 
-  const handleLogOut = async () => {
-    try {
-      // remove session first so a failure below can't leave you "logged in" with a wiped DB
-      await SecureStore.deleteItemAsync("fitness_session_token");
-      await SecureStore.deleteItemAsync("fitness_user");
-      clearUser();
-
-      // wipe local db
-      await resetDatabase();
-      await initializeDatabase();
-
-      // go back to login
-      router.replace("/");
-    } catch (error) {
-      console.error("Error during logout:", error);
-    }
-  };
-
   /*=======================================================================================================
   A set of buttons split into categories. Each has an icon, title, description, and descriptor to show current choice. 
   
@@ -197,127 +130,108 @@ export default function ProfileScreen() {
 
   return (
     <View style={styles.container}>
-      {/* Back button and title */}
-      <View style={styles.titleBar}>
-        <Text style={styles.title}>Settings</Text>
-      </View>
+      <ScrollView
+        style={styles.settingsScrollView}
+        contentContainerStyle={styles.settingsScrollContent}
+      >
+        {/* Back button and title */}
+        <View style={styles.titleBar}>
+          <Text style={styles.title}>Settings</Text>
+        </View>
 
-      {/* Leads to screen to modify user's attributes (eg. height, birthdate, neck circumferance, waist circumferance) */}
-      <View style={styles.category}>
-        <Text style={styles.categoryTitle}>PROFILE</Text>
-        <Button
-          title={
-            <View
-              style={{
-                flex: 1,
-                marginLeft: 40,
-                flexDirection: "row",
-                alignItems: "center",
-              }}
-            >
-              <View style={{ flex: 1 }}>
-                <Text style={styles.buttonText}>Physical Attributes</Text>
-                <Text style={styles.buttonSubtext}>
-                  height, age, neck circumference, etc
-                </Text>
+        {/* Leads to screen to modify user's attributes (eg. height, birthdate, neck circumferance, waist circumferance) */}
+        <View style={styles.category}>
+          <Text style={styles.categoryTitle}>PROFILE</Text>
+          <Button
+            title={
+              <View
+                style={{
+                  flex: 1,
+                  marginLeft: 40,
+                  flexDirection: "row",
+                  alignItems: "center",
+                }}
+              >
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.buttonText}>Physical Attributes</Text>
+                  <Text style={styles.buttonSubtext}>
+                    height, age, neck circumference, etc
+                  </Text>
+                </View>
+
+                <View style={{ flexDirection: "row", alignItems: "center" }}>
+                  <Ionicons
+                    name="chevron-forward-outline"
+                    color={Colors.primaryText}
+                    size={20}
+                  />
+                </View>
               </View>
+            }
+            icon={
+              <Ionicons
+                name="person-outline"
+                size={20}
+                color={Colors.primaryText}
+              />
+            }
+            iconPosition="left"
+            iconContainerStyle={styles.buttonIconContainer}
+            titleStyle={styles.buttonTitleStyle}
+            buttonStyle={styles.buttonStyleStd}
+            onPress={handleAttributeMenu}
+          />
+        </View>
 
-              <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <Ionicons
-                  name="chevron-forward-outline"
-                  
-                  color={Colors.primaryText}
-                  size={20}
-                />
+        {/* App Apearance category */}
+        <View style={styles.category}>
+          <Text style={styles.categoryTitle}>APPEARANCE</Text>
+
+          {/* Choose between metric and imperial units via alert menu and updates unit */}
+          <Button
+            title={
+              <View
+                style={{
+                  flex: 1,
+                  marginLeft: 40,
+                  flexDirection: "row",
+                  alignItems: "center",
+                }}
+              >
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.buttonText}>Measurement Units</Text>
+                  <Text style={styles.buttonSubtext}>imperial or metric</Text>
+                </View>
+
+                <View style={{ flexDirection: "row", alignItems: "center" }}>
+                  <Text style={styles.buttonKey}>
+                    {unit === "metric" ? "Metric" : "Imperial"}
+                  </Text>
+                  <Ionicons
+                    name="chevron-forward-outline"
+                    color={Colors.primaryText}
+                    size={20}
+                  />
+                </View>
               </View>
-            </View>
-          }
-          icon={<Ionicons name="person-outline" size={20} color={Colors.primaryText} />}
-          iconPosition="left"
-          iconContainerStyle={styles.buttonIconContainer}
-          titleStyle={styles.buttonTitleStyle}
-          buttonStyle={styles.buttonStyleStd}
-          onPress={handleAttributeMenu}
-        />
-      </View>
+            }
+            icon={
+              <Ionicons
+                name="swap-horizontal-outline"
+                size={20}
+                color={Colors.primaryText}
+              />
+            }
+            iconPosition="left"
+            iconContainerStyle={styles.buttonIconContainer}
+            titleStyle={styles.buttonTitleStyle}
+            buttonStyle={styles.buttonStyleTop}
+            onPress={showUnitsMenu}
+          />
 
-      {/* App Apearance category */}
-      <View style={styles.category}>
-        <Text style={styles.categoryTitle}>APPEARANCE</Text>
-
-        {/* 
-        Update Visible features (eg. workout screen, weight screen, AI, steps) in a seperate screen
-        <Button
-          title={
-            <View style={{ flex: 1, marginLeft: 40, flexDirection: "row", alignItems: "center" }}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.buttonText}>
-                  Widget Preferences
-                </Text>
-                <Text style={styles.buttonSubtext}>
-                  show/hide screens
-                </Text>
-              </View>
-
-              <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <Ionicons
-                  name="chevron-forward-outline"
-                  
-                  color={Colors.primaryText}
-                  size={20}
-                />
-              </View>
-            </View>
-          }
-          icon={<Ionicons name="settings-outline" size={20} color={Colors.primaryText} />}
-          iconPosition="left"
-          iconContainerStyle={styles.buttonIconContainer}
-          titleStyle={styles.buttonTitleStyle}
-          buttonStyle={styles.buttonStyleTop}
-          onPress={() => router.push("/profile_widget")}
-        />
-        */}
-
-        {/* Choose between metric and imperial units via alert menu and updates unit */}
-        <Button
-          title={
-            <View
-              style={{
-                flex: 1,
-                marginLeft: 40,
-                flexDirection: "row",
-                alignItems: "center",
-              }}
-            >
-              <View style={{ flex: 1 }}>
-                <Text style={styles.buttonText}>Measurement Units</Text>
-                <Text style={styles.buttonSubtext}>imperial or metric</Text>
-              </View>
-
-              <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <Text style={styles.buttonKey}>
-                  {unit === "metric" ? "Metric" : "Imperial"}
-                </Text>
-                <Ionicons
-                  name="chevron-forward-outline"
-                  
-                  color={Colors.primaryText}
-                  size={20}
-                />
-              </View>
-            </View>
-          }
-          icon={<Ionicons name="swap-horizontal-outline" size={20} color={Colors.primaryText} />}
-          iconPosition="left"
-          iconContainerStyle={styles.buttonIconContainer}
-          titleStyle={styles.buttonTitleStyle}
-          buttonStyle={styles.buttonStyleMid}
-          onPress={showUnitsMenu}
-        />
-
-        {/* Choose between dark, light, and default theme via alert menu and update theme */}
-        <Button
-          title={
+          {/* Choose between dark, light, and default theme via alert menu and update theme */}
+          <Button
+            title={
             <View
               style={{
                 flex: 1,
@@ -347,18 +261,24 @@ export default function ProfileScreen() {
                 />
               </View>
             </View>
-          }
-          icon={<Ionicons name="contrast-outline" size={20} color={Colors.primaryText} />}
-          iconPosition="left"
-          iconContainerStyle={styles.buttonIconContainer}
-          titleStyle={styles.buttonTitleStyle}
-          buttonStyle={styles.buttonStyleMid}
-          onPress={showThemesMenu}
-        />
+            }
+            icon={
+              <Ionicons
+                name="contrast-outline"
+                size={20}
+                color={Colors.primaryText}
+              />
+            }
+            iconPosition="left"
+            iconContainerStyle={styles.buttonIconContainer}
+            titleStyle={styles.buttonTitleStyle}
+            buttonStyle={styles.buttonStyleMid}
+            onPress={showThemesMenu}
+          />
 
-        {/* Leads to a screen to choose notification settings in a seperate screen */}
-        <Button
-          title={
+          {/* Leads to a screen to choose notification settings in a seperate screen */}
+          <Button
+            title={
             <View
               style={{
                 flex: 1,
@@ -389,15 +309,21 @@ export default function ProfileScreen() {
                 />
               </View>
             </View>
-          }
-          icon={<Ionicons name="notifications-outline" size={20} color={Colors.primaryText} />}
-          iconPosition="left"
-          iconContainerStyle={styles.buttonIconContainer}
-          titleStyle={styles.buttonTitleStyle}
-          buttonStyle={styles.buttonStyleBot}
-          onPress={() => router.push("/profile_notification")}
-        />
-      </View>
+            }
+            icon={
+              <Ionicons
+                name="notifications-outline"
+                size={20}
+                color={Colors.primaryText}
+              />
+            }
+            iconPosition="left"
+            iconContainerStyle={styles.buttonIconContainer}
+            titleStyle={styles.buttonTitleStyle}
+            buttonStyle={styles.buttonStyleBot}
+            onPress={() => router.push("/profile_notification")}
+          />
+        </View>
 
       {/* Permissions category
       <View  style={styles.category}>
@@ -437,106 +363,7 @@ export default function ProfileScreen() {
         />
         */}
 
-      {/* Brings up on/off dialog for cloud backup of health data (weight, measurements, excercises) via alert menu and update cloud
-        <Button
-                    title={
-            <View style={{ flex: 1, marginLeft: 40, flexDirection: "row", alignItems: "center" }}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.buttonText}>
-                  Cloud Backup
-                </Text>
-                <Text style={styles.buttonSubtext}>
-                  save workouts and user data to the cloud
-                </Text>
-              </View>
-
-              <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <Text style={styles.buttonKey}>{cloud ? "On" : "Off"}</Text>
-                <Ionicons
-                  name="chevron-forward-outline"
-                  
-                  color={Colors.primaryText}
-                  size={20}
-                />
-              </View>
-            </View>
-          }
-          icon={<Ionicons name="cloud-outline" size={20} color={Colors.primaryText} />}
-          iconPosition="left"
-          iconContainerStyle={styles.buttonIconContainer}
-          titleStyle={styles.buttonTitleStyle}
-          buttonStyle={styles.buttonStyleBot}
-          onPress={showCloudMenu}
-        />
-
-      </View>
-      */}
-
-      {/* Logs out user and deletes their account from the cloud (with confirmation dialog) via alert menu and update description.delete
-      <Button
-          title={
-            <View style={{ flex: 1, marginLeft: 40, flexDirection: "row", alignItems: "center" }}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.buttonText}>
-                  Delete Account
-                </Text>
-                <Text style={styles.buttonSubtext}>
-                  permanently deletes your account and data
-                </Text>
-              </View>
-
-              <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <Ionicons
-                  name="chevron-forward-outline"
-                  
-                  color={Colors.primaryText}
-                  size={20}
-                />
-              </View>
-            </View>
-          }
-          icon={<Ionicons name="trash-outline" size={20} color={Colors.primaryText} />}
-          iconPosition="left"
-          iconContainerStyle={styles.buttonIconContainer}
-          titleStyle={styles.buttonTitleStyle}
-          buttonStyle={styles.buttonStyleStd}
-          onPress={showDeleteMenu}
-        />
-        */}
-
-      {/* log out btn */}
-      <Button
-        title={
-          <View
-            style={{
-              flex: 1,
-              marginLeft: 40,
-              flexDirection: "row",
-              alignItems: "center",
-            }}
-          >
-            <View style={{ flex: 1 }}>
-              <Text style={styles.buttonText}>Log Out</Text>
-              <Text style={styles.buttonSubtext}>Sign out of account</Text>
-            </View>
-
-            <View style={{ flexDirection: "row", alignItems: "center" }}>
-              <Ionicons
-                name="chevron-forward-outline"
-                
-                color={Colors.primaryText}
-                size={20}
-              />
-            </View>
-          </View>
-        }
-        icon={<Ionicons name="log-out-outline" size={20} color={Colors.primaryText} />}
-        iconPosition="left"
-        iconContainerStyle={styles.buttonIconContainer}
-        titleStyle={styles.buttonTitleStyle}
-        buttonStyle={styles.buttonStyleStd}
-        onPress={handleLogOut}
-      />
+      </ScrollView>
 
       {/* =============== Modal Dropdowns ================================*/}
 
@@ -585,69 +412,9 @@ export default function ProfileScreen() {
         }}
       />
 
-      {/* cloud dropdown */}
-      <ModalDropdown
-        data={["On", "Off"]}
-        visible={cloudModalVisible}
-        onClose={() => setCloudModalVisible(false)}
-        onSelect={(selectedCloud) => {
-          if (selectedCloud === "On") {
-            setCloud(1);
-          } else if (selectedCloud === "Off") {
-            setCloud(0);
-          }
-        }}
-      />
       {/* --------------------------------------------------------------------------- */}
       {/* Bottom Navigation */}
-
-      <View style={styles.bottomNavigation}>
-        <Pressable style={styles.navItem} onPress={handlesHome}>
-          <Image
-            source={require("@/assets/images/house.png")}
-            style={styles.navIcon}
-            resizeMode="contain"
-          />
-          <Text style={styles.navText}>Home</Text>
-        </Pressable>
-
-        <Pressable style={styles.navItem} onPress={handleWorkouts}>
-          <Image
-            source={require("@/assets/images/dumbbell.png")}
-            style={styles.navIcon}
-            resizeMode="contain"
-          />
-          <Text style={styles.navText}>Workouts</Text>
-        </Pressable>
-
-        <Pressable style={styles.navItem} onPress={handleCoach}>
-          <Image
-            source={require("@/assets/images/sparkles.png")}
-            style={styles.navIcon}
-            resizeMode="contain"
-          />
-          <Text style={styles.navText}>Coach</Text>
-        </Pressable>
-
-        {/* History is the currently active screen. */}
-        <Pressable style={styles.navItem} onPress={handleHistory}>
-          <Image
-            source={require("@/assets/images/chart.png")}
-            style={styles.navIcon}
-            resizeMode="contain"
-          />
-          <Text style={styles.navText}>History</Text>
-        </Pressable>
-
-        <Pressable style={styles.navItem}>
-          <Image
-            source={require("@/assets/images/user.png")}
-            style={styles.activeNavIcon}
-            resizeMode="contain"
-          />
-          <Text style={styles.activeNavText}>Profile</Text>
-        </Pressable>
-      </View>
+      <BottomNavigation />
     </View>
   );
 }

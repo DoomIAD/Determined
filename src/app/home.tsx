@@ -3,7 +3,6 @@ import { router } from "expo-router";
 
 // React Native components used to build and style the Home screen.
 import {
-    Image,
     Pressable,
     ScrollView,
     Text,
@@ -14,43 +13,33 @@ import {
 // Shared color and layout constants keep the UI consistent
 // across the entire application.
 
-import { useTheme } from "@/components/theme/GetTheme";
+import BottomNavigation from "@/components/navigation/BottomNavigation";
 import { useHomeStyles } from "@/components/theme/homeThemes";
 import useWeightUnits from "@/components/unitLocalization/useWeightUnits";
-import { getMostRecentWeight, getWeightHistory, WeightEntry } from "@/db/weight_entries";
-import { getActiveSchedule, getExercisesForWorkout, getWorkoutsForSchedule } from "@/db/workouts_main";
-import { getExerciseSets } from "@/db/workoutSets";
+import { getUserId } from "@/db/userAttributes";
+import {
+  getMostRecentWeight,
+  getWeightHistory,
+  type WeightEntry,
+} from "@/db/weight_entries";
+import {
+  getExercisesForWorkout,
+  getWorkoutsForDay,
+  type WorkoutRow,
+} from "@/db/workouts_main";
+import { getExerciseSets, type WorkoutSet } from "@/db/workoutSets";
 import { useEffect, useState } from "react";
-import { useUser } from "../context/UserContext";
 
 
 // --------------------------------------------------------------------------
 
 // HomeScreen is the main dashboard users see after completing onboarding.
 export default function HomeScreen() {
-  const { colors: Colors } = useTheme();
-
   const styles = useHomeStyles(); // shared styles from GlobalStyles.ts
   
-  // Get the account returned by the login endpoint.
-  const { user } = useUser();
-
-  // Navigate to the workout section.
-  const handlesHome = () => {
-    router.push("/home");
-  };
   // Navigate to the workouts screen.
   const handleWorkouts = () => {
     router.push("/workouts");
-  };
-  // Navigate to the AI coaching section.
-  const handleCoach = () => {
-    router.push("/coach");
-  };
-
-  // Navigate to the user profile screen.
-  const handleProfile = () => {
-    router.push("/profile");
   };
 
   // Navigate to the history screen.
@@ -60,111 +49,109 @@ export default function HomeScreen() {
 
 
   const [currentWeight, setCurrentWeight] = useState<WeightEntry | null>(null);
-  const { unit, fromKg, toKg } = useWeightUnits();
+  const { unit, fromKg } = useWeightUnits();
   const [weightHistory, setWeightHistory] = useState<WeightEntry[]>([]);
-  const [scheduleRecurrenceType, setScheduleRecurrenceType] = useState<number | null>(null);
-  const [workouts, setWorkouts] = useState<any[]>([]);
-  const [todaysExercises, setTodaysExercises] = useState<{ name: string; sets_target: number }[]>([]);
-  const [liftChange, setLiftChange] = useState<any>(null);
-  const [mostRecentWeight, setMostRecentWeight] = useState<any>(null);
-  const [randomExercise, setRandomExercise] = useState<any>(null);
+  const [todaysWorkout, setTodaysWorkout] = useState<WorkoutRow | null>(null);
+  const [todaysExercises, setTodaysExercises] = useState<
+    { exercise_id: number; name: string }[]
+  >([]);
+  const [liftChange, setLiftChange] = useState<number | null>(null);
+  const [mostRecentWeight, setMostRecentWeight] = useState<WorkoutSet | null>(
+    null,
+  );
+  const [randomExercise, setRandomExercise] = useState<string | null>(null);
   const [needsWeightLog, setNeedsWeightLog] = useState(false);
 
   //--------------------------------------------------------------------
   // Pulls values from DB and places into above
   useEffect(() => {
-    async function loadHistory() {
-      // Gets user_id, unless none available
-      // const userId = await getUserId();
-      const userId = user?.userId;
-      if (typeof userId !== "number") {
-        console.log("No valid user ID available yet.");
-        return;
-      }
+    async function loadHome() {
+      try {
+        const userId = await getUserId();
+        if (userId === null) {
+          setCurrentWeight(null);
+          setWeightHistory([]);
+          setNeedsWeightLog(true);
+          console.log("No valid user ID available yet.");
+        } else {
+          const [history, current] = await Promise.all([
+            getWeightHistory(userId),
+            getMostRecentWeight(userId),
+          ]);
+          setWeightHistory(history);
+          setCurrentWeight(current);
 
-      //------------------------------------------------------------
-      // Weight widget imports
+          if (current) {
+            const lastLogged = parseDate(current.entryDate ?? "");
+            const today = new Date();
+            setNeedsWeightLog(
+              !(
+                lastLogged.getDate() === today.getDate() &&
+                lastLogged.getMonth() === today.getMonth() &&
+                lastLogged.getFullYear() === today.getFullYear()
+              ),
+            );
+          } else {
+            setNeedsWeightLog(true);
+          }
+        }
 
-      const history = await getWeightHistory(userId);
-      setWeightHistory(history);
+        const todaysWorkouts = await getWorkoutsForDay(new Date().getDay());
+        const todayWorkout = todaysWorkouts[0] ?? null;
+        setTodaysWorkout(todayWorkout);
 
-      const current = await getMostRecentWeight(userId);
-      setCurrentWeight(current);
+        if (!todayWorkout) {
+          setTodaysExercises([]);
+          setLiftChange(null);
+          setMostRecentWeight(null);
+          setRandomExercise(null);
+          return;
+        }
 
-      if (current) {
-        const lastLogged = parseDate(current.entryDate ?? "");
-        const today = new Date();
-        setNeedsWeightLog(
-          !(
-            lastLogged.getDate() === today.getDate() &&
-            lastLogged.getMonth() === today.getMonth() &&
-            lastLogged.getFullYear() === today.getFullYear()
-          )
+        const exercises = await getExercisesForWorkout(todayWorkout.workout_id);
+        setTodaysExercises(
+          exercises.map((exercise) => ({
+            exercise_id: exercise.exercise_id,
+            name: exercise.name,
+          })),
         );
-      } else {
-        setNeedsWeightLog(true);
+
+        if (exercises.length === 0) {
+          setLiftChange(null);
+          setMostRecentWeight(null);
+          setRandomExercise(null);
+          return;
+        }
+
+        const selected = exercises[Math.floor(Math.random() * exercises.length)];
+        setRandomExercise(selected.name);
+
+        const exerciseSets = await getExerciseSets(selected.exercise_id);
+        const oneMonthAgo = new Date();
+        oneMonthAgo.setDate(oneMonthAgo.getDate() - 30);
+
+        const setsWithinMonth = exerciseSets.filter(
+          (set) =>
+            set.completed_at != null &&
+            new Date(set.completed_at) >= oneMonthAgo,
+        );
+
+        const oldestSet = setsWithinMonth[0] ?? null;
+        const latestSet = setsWithinMonth[setsWithinMonth.length - 1] ?? null;
+
+        setMostRecentWeight(latestSet);
+        setLiftChange(
+          latestSet?.weight_kg != null && oldestSet?.weight_kg != null
+            ? latestSet.weight_kg - oldestSet.weight_kg
+            : null,
+        );
+      } catch (error) {
+        console.error("Failed to load home data:", error);
       }
-
-      // Workout widget
-      const schedule = await getActiveSchedule();
-      if (!schedule?.schedule_id) return;
-
-      const recurrence = schedule.recurrence_type ?? null;
-      setScheduleRecurrenceType(recurrence);
-
-      const scheduleWorkouts = await getWorkoutsForSchedule(schedule.schedule_id);
-      setWorkouts(scheduleWorkouts);
-
-      // Compute today's workout from the fresh data, not stale state
-      const today = scheduleWorkouts.find(
-        (w) => w.day_of_week != null && daysFromToday(w.day_of_week, recurrence) === 0
-      );
-
-      if (!today) {
-        setTodaysExercises([]);
-        setLiftChange(null);
-        setMostRecentWeight(null);
-        return;
-      }
-
-      const exercises = await getExercisesForWorkout(today.workout_id);
-      setTodaysExercises(
-        exercises.map((e) => ({ name: e.name, sets_target: e.sets_target }))
-      );
-
-      //----------------------------------------------------------
-      // Past workout improvement widget imports
-
-      if (exercises.length === 0) {
-        setLiftChange(null);
-        setMostRecentWeight(null);
-        return;
-      }
-
-      const selected = exercises[Math.floor(Math.random() * exercises.length)];
-      setRandomExercise(selected.name);
-
-      const exerciseSets = await getExerciseSets(selected.exercise_id);
-
-      const oneMonthAgo = new Date();
-      oneMonthAgo.setDate(oneMonthAgo.getDate() - 30);
-
-      const setsWithinMonth = exerciseSets.filter(
-        (s) => s.completed_at != null && new Date(s.completed_at) >= oneMonthAgo
-      );
-
-      const oldestSet = setsWithinMonth[0] ?? null;
-      const latestSet = setsWithinMonth[setsWithinMonth.length - 1] ?? null;
-      //const latestSet = 500;
-
-      setMostRecentWeight(latestSet);
-      setLiftChange(
-        latestSet?.weight != null && oldestSet?.weight != null ? latestSet.weight - oldestSet.weight : null
-      );
     }
 
-    loadHistory();
-  }, [user?.userId]);
+    loadHome();
+  }, []);
   //--------------------------------------------------------------------
   // Weight widget calculations
 
@@ -184,32 +171,6 @@ export default function HomeScreen() {
     .filter((entry) => parseDate(entry.entryDate ?? "") <= cutoff)
     .at(-1) ?? null;
 
-  // --------------------------------------------------------------------------
-  // Workout widget calculations
-
-  //------------------------------------------------------------------------
-
-  // How many days from today a workout falls (0 = today).
-  function daysFromToday(
-    dayIndex: number,
-    recurrenceType: number | null,
-  ): number {
-    if (recurrenceType == 0 || recurrenceType == null) {
-      // Fixed schedule: day_of_week is a real weekday (0 = Sunday).
-      return (dayIndex - new Date().getDay() + 7) % 7;
-    }
-    // Order-based schedule: day_of_week is already an offset from today.
-    return dayIndex;
-  }
-
-  const todaysWorkout = workouts.find((workout) => {
-    return daysFromToday(
-      workout.day_of_week,
-      scheduleRecurrenceType
-    ) === 0;
-  });
-  //--------------------------------------------------------------------------
-
   return (
     <View style={styles.screen}>
       {/* Main page content.
@@ -225,7 +186,7 @@ export default function HomeScreen() {
         <View style={styles.header}>
           <View>
             <Text style={styles.title}>
-              Welcome Back{user ? `, ${user.displayName}` : ""}
+              Welcome Back
             </Text>
             {/*Today's date*/}
             <Text style={styles.subtitle}>
@@ -269,7 +230,7 @@ export default function HomeScreen() {
               </Text>
 
                 <Text style={styles.cardMainText}>
-                {mostRecentWeight?.weight != null ? `${fromKg(mostRecentWeight.weight)} ${unit}` : "--"}
+                {mostRecentWeight?.weight_kg != null ? `${fromKg(mostRecentWeight.weight_kg)} ${unit}` : "--"}
                 </Text>
                 <Text style={styles.cardSubtext}>
                   {liftChange !== null
@@ -335,40 +296,11 @@ export default function HomeScreen() {
                 </Text>
 
                 <Text style={styles.cardText}>
-                  No workouts scheduled today
+                  No workout planned for today
                 </Text>
               </View>
             )}
           </View>
-        </View>
-        {/* -------------------------------------------------------------- */}
-        {/* AI Coach */}
-
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>AI Form Coach</Text>
-
-          <Pressable
-            style={styles.coachCard}
-            onPress={handleCoach}
-          >
-            <View style={styles.coachIconContainer}>
-              <Text style={styles.coachIcon}>✨</Text>
-            </View>
-
-            <View style={styles.coachContent}>
-              <Text style={styles.coachTitle}>
-                Analyze Your Form
-              </Text>
-
-              <Text style={styles.coachDescription}>
-                Get live advice from your AI coach to improve your movement and technique.
-              </Text>
-
-              <Text style={styles.coachLink}>
-                Open AI Coach →
-              </Text>
-            </View>
-          </Pressable>
         </View>
 
         {/* -------------------------------------------------------------- */}
@@ -406,53 +338,8 @@ export default function HomeScreen() {
       {/* --------------------------------------------------------------------------- */}
       {/* Bottom Navigation */}
 
-      <View style={styles.bottomNavigation}>
-        <Pressable style={styles.navItem}>
-          <Image
-          source={require('@/assets/images/house.png')}
-          style={styles.activeNavIcon}
-          resizeMode="contain"
-          />
-          <Text style={styles.activeNavText}>Home</Text>
-        </Pressable>
+      <BottomNavigation />
 
-        <Pressable style={styles.navItem} onPress={handleWorkouts}>
-          <Image
-          source={require('@/assets/images/dumbbell.png')}
-          style={styles.navIcon}
-          resizeMode="contain"
-          />
-          <Text style={styles.navText}>Workouts</Text>
-        </Pressable>
-
-        <Pressable style={styles.navItem} onPress={handleCoach}>
-          <Image
-          source={require('@/assets/images/sparkles.png')}
-          style={styles.navIcon}
-          resizeMode="contain"
-          />
-          <Text style={styles.navText}>Coach</Text>
-        </Pressable>
-
-        {/* History is the currently active screen. */}
-        <Pressable style={styles.navItem} onPress={handleHistory}>
-          <Image
-          source={require('@/assets/images/chart.png')}
-          style={styles.navIcon}
-          resizeMode="contain"
-          />
-          <Text style={styles.navText}>History</Text>
-        </Pressable>
-
-        <Pressable style={styles.navItem} onPress={handleProfile}>
-          <Image
-          source={require('@/assets/images/user.png')}
-          style={styles.navIcon}
-          resizeMode="contain"
-          />
-          <Text style={styles.navText}>Profile</Text>
-        </Pressable>
-      </View>
     </View>
   );
 }

@@ -5,37 +5,34 @@ import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import {
-  ActivityIndicator,
-  Alert,
-  FlatList,
-  GestureResponderEvent,
-  Modal,
-  Pressable,
-  Text,
-  TouchableOpacity,
-  useWindowDimensions,
-  View,
+    ActivityIndicator,
+    Alert,
+    FlatList,
+    GestureResponderEvent,
+    Modal,
+    Pressable,
+    Text,
+    TouchableOpacity,
+    useWindowDimensions,
+    View,
 } from "react-native";
 import FormInput from "../components/forms/FormInput";
 
 import { useDetailedWorkoutStyles } from "@/components/theme/detailedworkoutThemes";
+import useWeightUnits from "@/components/unitLocalization/useWeightUnits";
 import {
-  deleteWorkout,
-  getExercisesForWorkout,
-  getLoggedSetsForWorkout,
-  getWorkoutById,
-  offlineDeleteWorkout,
+    getExercisesForWorkout,
+    getLoggedSetsForSession,
+    getWorkoutById,
+    offlineDeleteWorkout,
+    type WorkoutRow,
 } from "@/db/workouts_main";
+import {
+  getOrCreateActiveWorkoutSession,
+  insertWorkoutSetLocally,
+  type WorkoutSet,
+} from "@/db/workoutSets";
 
-import * as Network from "expo-network";
-import { addNewSetToWorkoutExercise, deleteWorkoutApi } from "@/api/workout";
-import { insertWorkoutSetLocally } from "@/db/workoutSets";
-
-interface WorkoutOptionsMenuProps {
-  workoutId: number;
-  onEdit: (workoutId: number) => void;
-  onDelete: (workoutId: number) => void;
-}
 export interface ExerciseItem {
   workout_id: number;
   exercise_id: number;
@@ -55,18 +52,10 @@ export interface ExerciseItem {
   reps_target: number | null;
 }
 
-interface WorkoutSetItem {
-  workout_set_id: number;
-  workout_id: number;
-  exercise_id: number;
-  reps: number | null;
-  weight: number | null;
-  completed_at: string | null;
-}
-
 export default function viewActiveWworkouts() {
   const { colors: Colors } = useTheme();
   const styles = useDetailedWorkoutStyles();
+  const { unit, toKg } = useWeightUnits();
   // go back to previous page
   const handleBacktrack = () => {
     if (router.canGoBack()) {
@@ -82,47 +71,73 @@ export default function viewActiveWworkouts() {
   }>();
 
   // convert workoutIdParam to number if it exists, otherwise set to null
-  const workoutId = workoutIdParam ? Number(workoutIdParam) : null;
+  const parsedWorkoutId = workoutIdParam ? Number(workoutIdParam) : null;
+  const workoutId =
+    parsedWorkoutId !== null &&
+    Number.isInteger(parsedWorkoutId) &&
+    parsedWorkoutId > 0
+      ? parsedWorkoutId
+      : null;
 
-  const [workout, setWorkout] = useState<any>(null);
+  const [workout, setWorkout] = useState<WorkoutRow | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [exercises, setExercises] = useState<any[]>([]);
-  const [loggedSets, setLoggedSets] = useState<WorkoutSetItem[]>([]);
+  const [exercises, setExercises] = useState<ExerciseItem[]>([]);
+  const [loggedSets, setLoggedSets] = useState<WorkoutSet[]>([]);
+  const [sessionId, setSessionId] = useState<number | null>(null);
 
-  //   get workout by id and load it when refresh
+  // Load the workout template, its exercises, and the current workout session.
   useEffect(() => {
+    let isActive = true;
+    setIsLoading(true);
+    setWorkout(null);
+    setExercises([]);
+    setLoggedSets([]);
+    setSessionId(null);
+
     async function loadWorkoutDetails() {
-      if (!workoutId) {
-        setIsLoading(false);
+      if (workoutId === null) {
+        if (isActive) setIsLoading(false);
         return;
       }
 
       try {
-        const numId = Number(workoutId);
-
-        // Fetch workout metadata, exercises, and logged sets concurrently
-        const [workoutData, exercisesData, setsData] = await Promise.all([
-          getWorkoutById(numId),
-          getExercisesForWorkout(numId),
-          getLoggedSetsForWorkout(numId),
+        const [workoutData, exercisesData] = await Promise.all([
+          getWorkoutById(workoutId),
+          getExercisesForWorkout(workoutId),
         ]);
 
-        setMenuWorkoutId(Number(workoutId));
+        if (!workoutData) {
+          if (isActive) setWorkout(null);
+          return;
+        }
 
-        setWorkout(workoutData);
-        setExercises(exercisesData);
-        setLoggedSets(setsData as WorkoutSetItem[]);
+        const activeSessionId =
+          await getOrCreateActiveWorkoutSession(workoutId);
+        const setsData = await getLoggedSetsForSession(activeSessionId);
+
+        if (isActive) {
+          setMenuWorkoutId(workoutId);
+          setWorkout(workoutData);
+          setExercises(exercisesData);
+          setSessionId(activeSessionId);
+          setLoggedSets(setsData);
+        }
       } catch (error) {
         console.error(
           "Failed to load workout details, exercises, or logged sets:",
           error,
         );
+        Alert.alert("Unable to load workout", "Please try again.");
       } finally {
-        setIsLoading(false);
+        if (isActive) setIsLoading(false);
       }
     }
 
-    loadWorkoutDetails();
+    void loadWorkoutDetails();
+
+    return () => {
+      isActive = false;
+    };
   }, [workoutId]);
 
   //   modal section
@@ -133,11 +148,9 @@ export default function viewActiveWworkouts() {
 
   //   track log rep modal visibility
   const [repModalVisible, setRepModalVisible] = useState(false);
-  const [rep, setRep] = useState<number>(0);
-  const [repWeight, setRepWeight] = useState<number>(0);
-
   const [placeholderRep, setPlaceholderRep] = useState<number>(0);
   const [placeholderRepWeight, setPlaceholderRepWeight] = useState<number>(0);
+  const [isSavingSet, setIsSavingSet] = useState(false);
 
   // error msg function for log weight modal
   const [repError, setRepError] = useState<string>("");
@@ -145,109 +158,76 @@ export default function viewActiveWworkouts() {
   // state to track the selected exercise for logging
   const [selectedExerciseId, setSelectedExerciseId] = useState<number | null>(null);
 
-  // log weight with error handling
-const handleConfirmRep = async (targetExerciseId?: number) => {
+  const handleConfirmRep = async (targetExerciseId?: number) => {
+    if (isSavingSet) return;
 
-const activeExerciseId = targetExerciseId ?? selectedExerciseId;
+    const activeExerciseId = targetExerciseId ?? selectedExerciseId;
 
-    if (placeholderRep <= 0 && placeholderRepWeight <= 0) {
+    if (
+      !Number.isFinite(placeholderRep) ||
+      placeholderRep <= 0 ||
+      !Number.isFinite(placeholderRepWeight) ||
+      placeholderRepWeight <= 0
+    ) {
       setRepError("Reps and weight must be greater than 0.");
       return;
-    } else if (workoutId === null) {
+    }
+
+    if (workoutId === null) {
       setRepError("Invalid workout ID.");
       return;
-    } else if (activeExerciseId === null || activeExerciseId === undefined) {
+    }
+
+    if (sessionId === null) {
+      setRepError("Workout session is not ready.");
+      return;
+    }
+
+    if (activeExerciseId === null || activeExerciseId === undefined) {
       setRepError("Invalid exercise ID.");
       return;
-    } else {
-      setRep(placeholderRep);
-      setRepModalVisible(false);
     }
-    // update the rep and repWeight state with the placeholder values and reset the placeholders
-    setRep(placeholderRep);
-    setRepWeight(placeholderRepWeight);
-    setPlaceholderRep(0);
-    setPlaceholderRepWeight(0);
 
-    const networkState = await Network.getNetworkStateAsync();
-    const isOnline =
-      networkState.isConnected && networkState.isInternetReachable;
+    const setNumber =
+      loggedSets.filter((set) => set.exercise_id === activeExerciseId).length +
+      1;
+    const weightKg = toKg(placeholderRepWeight);
+    const completedAt = new Date().toISOString();
 
-    let finalWorkoutSetId: number | null = null;
+    setIsSavingSet(true);
     try {
-      if (isOnline) {
-        // post data to backend db
-        const response = await addNewSetToWorkoutExercise({
-          workoutId: workoutId,
-          exerciseId: activeExerciseId,
-          reps: placeholderRep,
-          weight: placeholderRepWeight
-        });
+      const workoutSetId = await insertWorkoutSetLocally(
+        sessionId,
+        activeExerciseId,
+        setNumber,
+        placeholderRep,
+        weightKg,
+        null,
+        completedAt,
+        0,
+      );
 
-        finalWorkoutSetId = response.workoutSetId ?? response.id;
-        
+      const newSet: WorkoutSet = {
+        workout_set_id: workoutSetId,
+        session_id: sessionId,
+        exercise_id: activeExerciseId,
+        set_number: setNumber,
+        reps: placeholderRep,
+        weight_kg: weightKg,
+        completed_at: completedAt,
+      };
 
-        if (!finalWorkoutSetId) {
-          console.error("Server did not return a valid workout set ID.");
-          throw new Error("Server did not return a valid workout set ID.");
-        }
-
-        // save local change as synced
-        await insertWorkoutSetLocally(
-          workoutId,
-          activeExerciseId,
-          placeholderRep,
-          placeholderRepWeight,
-          finalWorkoutSetId,
-          new Date().toISOString(),
-          1, // set to synced
-        );
-      } else {
-        // save local change as not synced
-        finalWorkoutSetId = Date.now();
-        await insertWorkoutSetLocally(
-          workoutId,
-          activeExerciseId,
-          placeholderRep,
-          placeholderRepWeight,
-          null, 
-          new Date().toISOString(),
-          0, // set to not sync
-        );
-
-      }
+      setLoggedSets((previousSets) => [...previousSets, newSet]);
+      setPlaceholderRep(0);
+      setPlaceholderRepWeight(0);
+      setRepError("");
+      setRepModalVisible(false);
     } catch (error) {
-      console.error("Failed to add set online", error);
-      // save local change as not synced
-      finalWorkoutSetId = Date.now();
-              await insertWorkoutSetLocally(
-          workoutId,
-          activeExerciseId,
-          placeholderRep,
-          placeholderRepWeight,
-          null, 
-          new Date().toISOString(),
-          0, // set to not sync
-        );
+      console.error("Failed to save workout set:", error);
+      setRepError("Unable to save set. Please try again.");
+    } finally {
+      setIsSavingSet(false);
     }
-
-    // Update the loggedSets state to include the new set
-    const savedRep = placeholderRep;
-    const savedWeight = placeholderRepWeight;
-    
-    
-    const newSetItem: WorkoutSetItem = {
-      workout_set_id: finalWorkoutSetId ?? Date.now(),
-      workout_id: workoutId,
-      exercise_id: activeExerciseId,
-      reps: savedRep,
-      weight: savedWeight,
-      completed_at: new Date().toISOString(),
-    };
-
-    setLoggedSets((prevSets) => [...prevSets, newSetItem]);
-
-    setRepModalVisible(false);
   };
 
   const handleOpenMenu = (event: GestureResponderEvent) => {
@@ -274,15 +254,11 @@ const activeExerciseId = targetExerciseId ?? selectedExerciseId;
     if (menuWorkoutId === null) return;
     const id = menuWorkoutId;
     closeMenu();
-    console.log("is pressed");
 
     router.push({
-      pathname: "/workouts_create", 
+      pathname: "/workouts_create",
       params: {
         workoutId: String(id),
-        scheduleId: workout?.schedule_id ? String(workout.schedule_id) : "",
-        scheduleName: workout?.schedule_name ?? workout?.name ?? "Schedule",
-        recurrenceType: workout?.recurrence_type ? String(workout.recurrence_type) : "0",
       },
     });
   };
@@ -300,30 +276,12 @@ const activeExerciseId = targetExerciseId ?? selectedExerciseId;
           style: "destructive",
           onPress: async () => {
             try {
-              const networkState = await Network.getNetworkStateAsync();
-              const isOnline =
-                networkState.isConnected && networkState.isInternetReachable;
-
-              if (isOnline) {
-                // delete from server first, then delete locally if successful
-                await deleteWorkoutApi(id);
-                await deleteWorkout(id);
-              } else {
-                console.log("[DeleteWorkout] Offline mode active.");
-
-                // delete locally and mark for sync later
-                await offlineDeleteWorkout(id);
-              }
-            } catch (error) {
-              console.error(
-                "[DeleteWorkout] ERROR CAUGHT: Failed to delete workout online",
-                error,
-              );
-
               await offlineDeleteWorkout(id);
+              router.replace("/workouts");
+            } catch (error) {
+              console.error("Failed to delete workout:", error);
+              Alert.alert("Unable to delete workout", "Please try again.");
             }
-            router.replace("/workouts");
-
           },
         },
       ]);
@@ -441,14 +399,11 @@ const activeExerciseId = targetExerciseId ?? selectedExerciseId;
         animationType="slide"
         transparent={true}
         visible={repModalVisible}
-        onRequestClose={() => {
-          Alert.alert("Modal has been closed.");
-          setRepModalVisible(!repModalVisible);
-        }}
+        onRequestClose={() => setRepModalVisible(false)}
       >
         <View style={styles.centeredView}>
           <View style={styles.modalView}>
-            <Text style={styles.modalTitle}>Log Today's Weight</Text>
+            <Text style={styles.modalTitle}>Log Set</Text>
 
             <View style={styles.inputContainer}>
               <FormInput
@@ -468,7 +423,7 @@ const activeExerciseId = targetExerciseId ?? selectedExerciseId;
 
                         <View style={styles.inputContainer}>
               <FormInput
-                label={`Enter weight`}
+                label={`Enter weight (${unit})`}
                 placeholder="Enter weight"
                 onChangeText={(text) => {
                   const num = parseFloat(text);
@@ -485,9 +440,12 @@ const activeExerciseId = targetExerciseId ?? selectedExerciseId;
             <View style={styles.modalButtonContainer}>
               <Pressable
                 style={[styles.modalButton]}
+                disabled={isSavingSet}
                 onPress={() => handleConfirmRep()}
               >
-                <Text style={styles.textStyle}>Confirm</Text>
+                <Text style={styles.textStyle}>
+                  {isSavingSet ? "Saving..." : "Confirm"}
+                </Text>
               </Pressable>
             </View>
           </View>
@@ -511,7 +469,9 @@ const activeExerciseId = targetExerciseId ?? selectedExerciseId;
         </View>
 
         <Text style={styles.workoutDescription}>
-          {"Description: " + workout.description}
+          {workout.description
+            ? `Description: ${workout.description}`
+            : "No description"}
         </Text>
       </View>
 

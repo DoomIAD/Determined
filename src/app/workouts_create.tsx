@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from "expo-router";
 // React Native components used to build this screen.
 import {
     FlatList,
-    Image,
+    Alert,
     Platform,
     Pressable,
     ScrollView,
@@ -26,39 +26,13 @@ import { useEffect, useState } from "react";
 import WorkoutDropdown, {
     DropdownOption,
 } from "../components/forms/workoutDropdown";
-import { createWorkout } from "../db/workouts_create";
+import {
+  createWorkout,
+  type ExerciseSelection,
+} from "../db/workouts_create";
 
-import { createWorkoutApi, updateWorkoutApi } from "@/api/workout";
+import BottomNavigation from "@/components/navigation/BottomNavigation";
 import { useWorkoutStyles } from "@/components/theme/workoutThemes";
-import { useUser } from "@/context/UserContext";
-import * as Network from "expo-network";
-import { ExerciseResponse } from "../api/exercise";
-import { dbPromise } from "../db/database";
-
-
-/*
-  CREATE TABLE IF NOT EXISTS schedules (
-    schedule_id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id INTEGER NOT NULL,
-    name TEXT NOT NULL,
-    recurrence_type INTEGER,
-    is_active INTEGER NOT NULL DEFAULT 1,
-  );
-
-  CREATE TABLE IF NOT EXISTS workouts (
-    workout_id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id INTEGER NOT NULL,
-    schedule_id INTEGER,
-    name TEXT NOT NULL,
-    description TEXT,
-    day_of_week INTEGER,
-    start_time TEXT,
-    estimated_time INTEGER,
-    icon_id INTEGER,
-    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  );
-*/
 
 // --------------------------------------------------------------------------
 
@@ -106,7 +80,7 @@ function makeIcon(index: number) {
   );
 }
 
-// Fixed Day Schedules: 0 = Sunday through 6 = Saturday.
+// Workout day_of_week values use 0 = Sunday through 6 = Saturday.
 const DAYS_OF_WEEK: DropdownOption[] = [
   { value: 0, label: "Sunday" },
   { value: 1, label: "Monday" },
@@ -116,12 +90,6 @@ const DAYS_OF_WEEK: DropdownOption[] = [
   { value: 5, label: "Friday" },
   { value: 6, label: "Saturday" },
 ];
-
-// Sequential schedules: 1-based offset from today, matching findDay() on the list screen.
-const SEQUENTIAL_DAYS: DropdownOption[] = Array.from({ length: 7 }, (_, i) => ({
-  value: i + 1,
-  label: `Day ${i + 1}`,
-}));
 
 // Icon dropdown options (1-6), previewing the same icons the workout card shows.
 const ICON_OPTIONS: DropdownOption[] = [1, 2, 3, 4, 5, 6].map((n) => {
@@ -150,32 +118,10 @@ function formatTimeForDisplay(date: Date): string {
 }
 
 // --------------------------------------------------------------------------
-// CreateWorkoutScreen lets the user add a workout to a schedule.
+// CreateWorkoutScreen lets the user create or update a local workout.
 export default function CreateWorkoutScreen() {
-  const { user } = useUser();
-  const userId = user?.userId;
   const { colors: Colors } = useTheme();
   const styles = useWorkoutStyles();
-  // Navigation bar functions
-  const handleHome = () => {
-    router.push("/home");
-  };
-
-  const handleWorkouts = () => {
-    router.push("/workouts");
-  };
-
-  const handleHistory = () => {
-    router.push("/history");
-  };
-
-  const handleProfile = () => {
-    router.push("/profile");
-  };
-
-  const handleCoach = () => {
-    router.push("/coach");
-  };
   const handleSelectExercises = () => {
     // go to selectExercises screen, passing the current selected exercises as a parameter
     router.push({
@@ -186,27 +132,13 @@ export default function CreateWorkoutScreen() {
     });
   };
   //------------------------------------------------------------
-  // Schedule info passed in from the workouts screen
   const params = useLocalSearchParams<{
     workoutId?: string;
-    scheduleId: string;
-    scheduleName: string;
-    recurrenceType: string;
-    dayOfWeek?: string;
     selectedExercises?: string;
   }>();
 
-  // to check if editing
-  const [workoutId, setWorkoutId] = useState<number | null>(
-    params.workoutId ? Number(params.workoutId) : null,
-  );
-  const [isEditing, setIsEditing] = useState(false);
-
-  const [scheduleId, setScheduleId] = useState<number | null>(() => {
-    return params.scheduleId ? Number(params.scheduleId) : null;
-  });
-  const scheduleName = params.scheduleName ?? null;
-  const isSequential = params.recurrenceType === "1";
+  const workoutId = params.workoutId ? Number(params.workoutId) : null;
+  const isEditing = workoutId !== null;
 
   // Form state
   const [title, setTitle] = useState("");
@@ -218,15 +150,11 @@ export default function CreateWorkoutScreen() {
   const [openDropdown, setOpenDropdown] = useState<"day" | "icon" | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
-
-  
   const canSave =
-    userId !== undefined &&
     title.trim() !== "" &&
     dayOfWeek !== null &&
     startTime !== null &&
     iconId !== null &&
-    scheduleId !== null &&
     !isSaving;
 
   //-------------------------------------------------------------
@@ -244,161 +172,48 @@ export default function CreateWorkoutScreen() {
   };
 
   const handleSaveWorkout = async () => {
-
-    const debugForeignKeys = async (userId: number, scheduleId: number) => {
-    try {
-      const db = await dbPromise; // <-- await it here, inside the async function
-
-      console.log("user:", await db.getAllAsync(
-        "SELECT * FROM user_attributes WHERE user_id = ?", [userId]));
-
-      console.log("schedule:", await db.getAllAsync(
-        "SELECT * FROM schedules WHERE schedule_id = ?", [scheduleId]));
-
-      console.log("fk violations:", await db.getAllAsync("PRAGMA foreign_key_check;"));
-
-      console.log("workout_exercises FKs:", await db.getAllAsync(
-        "PRAGMA foreign_key_list(workout_exercises);"));
-
-      console.log("exercises count:", await db.getAllAsync(
-        "SELECT COUNT(*) AS n FROM exercises;"));
-    } catch (e) {
-      console.log("debug query failed:", e);
-    }
-  };
-
-    if (
-      !userId ||
-      !canSave ||
-      dayOfWeek === null ||
-      startTime === null ||
-      iconId === null ||
-      scheduleId === null
-    ) {
+    if (!canSave || dayOfWeek === null || startTime === null || iconId === null) {
       return;
     }
 
-    await debugForeignKeys(userId, scheduleId);
-
     setIsSaving(true);
-
     try {
-      // Check network status
-      const networkState = await Network.getNetworkStateAsync();
-      const isOnline =
-        networkState.isConnected && networkState.isInternetReachable;
-
-      // Data payload to pass
       const workoutData = {
-        userId: userId!,
-        scheduleId: scheduleId,
         name: title.trim(),
-        description: description?.trim() || undefined,
+        description: description?.trim() || null,
         dayOfWeek,
         startTime: formatTimeForDB(startTime),
         iconId,
-        exerciseIds: exercises
-          .map((ex) =>
-            Number(ex.exerciseId ?? (ex as any).id ?? (ex as any).exercise_id),
-          )
-          .filter((id) => !isNaN(id) && id > 0),
+        exerciseIds: exercises.map((exercise) => exercise.exerciseId),
       };
 
-      // Object format for local db
-      const localWorkoutData = {
-        ...workoutData,
-        description: description?.trim() || null,
-      };
-
-      // checks if it is editing or creating
-      if (isEditing && workoutId !== null) {
-        // if edit update the workout offline/online
-        if (isOnline) {
-          await updateWorkoutApi(workoutId, workoutData);
-
-          await updateWorkout({
-            ...localWorkoutData,
-            workoutId,
-            synced: 1,
-          });
-        } else {
-          await updateWorkout({
-            ...localWorkoutData,
-            workoutId,
-            synced: 0,
-          });
-        }
-      } else { // create new workout
-
-        if (isOnline) {
-
-          const serverCreatedWorkout = await createWorkoutApi(workoutData);
-
-          await createWorkout({
-            ...localWorkoutData,
-            workoutId: serverCreatedWorkout.workoutId,
-            synced: 1,
-          });
-
-        } else {
-          await createWorkout({ ...localWorkoutData, synced: 0 });
-        }
-      }
-      setIsSaving(false);
-      router.push("/workouts");
-    } catch (error) {
-
-
-      const workoutData = {
-        userId: userId!,
-        scheduleId: scheduleId,
-        name: title.trim(),
-        description: description?.trim() || undefined,
-        dayOfWeek,
-        startTime: formatTimeForDB(startTime),
-        iconId,
-        exerciseIds: exercises
-          .map((ex) =>
-            Number(ex.exerciseId ?? (ex as any).id ?? (ex as any).exercise_id),
-          )
-          .filter((id) => !isNaN(id) && id > 0),
-      };
-      const localWorkoutData = {
-        ...workoutData,
-        description: description?.trim() || null,
-      };
-
-      // checl to update or create workout 
-      if (isEditing && workoutId !== null) {
-
+      if (workoutId !== null) {
         await updateWorkout({
-          ...localWorkoutData,
+          ...workoutData,
           workoutId,
           synced: 0,
         });
       } else {
-        await createWorkout({ ...localWorkoutData, synced: 0 });
+        await createWorkout({ ...workoutData, synced: 0 });
       }
 
-      // go back to workouts
+      router.replace("/workouts");
+    } catch (error) {
+      console.error("Failed to save workout:", error);
+      Alert.alert("Unable to save workout", "Please try again.");
+    } finally {
       setIsSaving(false);
-      router.push("/workouts");
     }
   };
 
-  // revieved selected exercises from the selectExercises screen
-  const [exercises, setExercises] = useState<ExerciseResponse[]>([]);
+  const [exercises, setExercises] = useState<ExerciseSelection[]>([]);
   useEffect(() => {
     const selectedExercisesParam = params.selectedExercises;
     if (!selectedExercisesParam) return;
 
     try {
-      const parsed: ExerciseResponse[] = JSON.parse(selectedExercisesParam);
-
-      // Replace the previous exercise list entirely with the new parsed array
+      const parsed: ExerciseSelection[] = JSON.parse(selectedExercisesParam);
       setExercises(parsed);
-
-      // Clear parameter to avoid re-parsing on subsequent renders
       router.setParams({ selectedExercises: undefined });
     } catch (error) {
       console.error("Failed to parse selected exercises", error);
@@ -407,88 +222,64 @@ export default function CreateWorkoutScreen() {
 
   useEffect(() => {
     async function initScreen() {
-      // init workout by wokourt id params
-      const passedWorkoutId = params.workoutId
-        ? Number(params.workoutId)
-        : null;
+      if (workoutId === null || !Number.isInteger(workoutId) || workoutId <= 0) {
+        return;
+      }
 
-      if (passedWorkoutId) {
-        setIsEditing(true);
+      try {
+        const [workout, associatedExercises] = await Promise.all([
+          getWorkoutById(workoutId),
+          getExercisesForWorkout(workoutId),
+        ]);
 
-        if (params.dayOfWeek !== undefined && params.dayOfWeek !== "") {
-          const paramDay = Number(params.dayOfWeek);
-          if (!Number.isNaN(paramDay)) {
-            setDayOfWeek(paramDay);
-          }
+        if (!workout) {
+          Alert.alert("Workout not found", "It may have been deleted.");
+          return;
         }
-        try {
-          const workout = await getWorkoutById(passedWorkoutId);
-          if (workout != null) {
-            setTitle(workout.name);
-            setDescription(workout.description);
-            if (workout.day_of_week != null) {
-              setDayOfWeek(Number(workout.day_of_week));
-            }
-            setIconId(workout.icon_id);
-            if (workout.start_time) {
-              const [hours, minutes, seconds] = workout.start_time
-                .split(":")
-                .map(Number);
-              const date = new Date();
-              date.setHours(hours || 0, minutes || 0, seconds || 0, 0);
-              setStartTime(date);
-            }
-          }
 
-          // Fetch associated exercises for this workout ID
-          const associatedExercises =
-            await getExercisesForWorkout(passedWorkoutId);
-          setExercises(
-            associatedExercises.map((ex: any) => ({
-              ...ex,
-              exerciseId: Number(ex.exerciseId ?? ex.id ?? ex.exercise_id),
-            })),
-          );
-        } catch (error) {
-          console.error("Error", error);
+        setTitle(workout.name);
+        setDescription(workout.description);
+        setDayOfWeek(workout.day_of_week);
+        setIconId(workout.icon_id);
+        if (workout.start_time) {
+          const [hours, minutes] = workout.start_time.split(":").map(Number);
+          const date = new Date();
+          date.setHours(hours || 0, minutes || 0, 0, 0);
+          setStartTime(date);
         }
+
+        setExercises(
+          associatedExercises.map((exercise) => ({
+            exerciseId: Number(exercise.exercise_id),
+            name: exercise.name,
+            force: exercise.force,
+            level: exercise.level,
+            mechanic: exercise.mechanic,
+            equipment: exercise.equipment,
+            category: exercise.category,
+            metValue: exercise.met_value,
+            primaryMuscles: exercise.primary_muscles,
+            secondaryMuscles: exercise.secondary_muscles,
+            instructions: exercise.instructions,
+            images: exercise.images,
+          })),
+        );
+      } catch (error) {
+        console.error("Failed to load workout for editing:", error);
+        Alert.alert("Unable to load workout", "Please try again.");
       }
     }
 
-    initScreen();
-  }, [params.workoutId]);
-
-  // init selected exercise base on params passed
-  useEffect(() => {
-    const selectedExercisesParam = params.selectedExercises;
-    if (!selectedExercisesParam) return;
-
-    try {
-      const parsed: ExerciseResponse[] = JSON.parse(selectedExercisesParam);
-      setExercises(parsed);
-      router.setParams({ selectedExercises: undefined });
-    } catch (error) {
-      console.error("Error", error);
-    }
-  }, [params.selectedExercises]);
-
-
-  // set schedule by param
-  useEffect(() => {
-    if (params.scheduleId) {
-      setScheduleId(Number(params.scheduleId));
-    }
-  }, [params.scheduleId]);
+    void initScreen();
+  }, [workoutId]);
 
   const handleDeleteExercise = (targetId: number | string | undefined) => {
     if (targetId === undefined || targetId === null) return;
 
     setExercises((prevExercises) =>
-      prevExercises.filter((ex) => {
-        const currentId =
-          ex.exerciseId ?? (ex as any).id ?? (ex as any).exercise_id;
-        return Number(currentId) !== Number(targetId);
-      }),
+      prevExercises.filter(
+        (exercise) => exercise.exerciseId !== Number(targetId),
+      ),
     );
   };
 
@@ -502,9 +293,11 @@ export default function CreateWorkoutScreen() {
       {/* Header */}
       <View style={styles.header}>
         <View>
-          <Text style={styles.title}>New Workout</Text>
+          <Text style={styles.title}>
+            {isEditing ? "Edit Workout" : "New Workout"}
+          </Text>
           <Text style={styles.subtitle}>
-            Creating a workout for {scheduleName}
+            {isEditing ? "Update your workout details" : "Create a workout"}
           </Text>
         </View>
       </View>
@@ -538,13 +331,11 @@ export default function CreateWorkoutScreen() {
           multiline
         />
 
-        {/* Day of week (fixed schedules) or day in cycle (sequential schedules) */}
-        <Text style={styles.fieldLabel}>
-          {isSequential ? "Day in Cycle" : "Day of the Week"}
-        </Text>
+        {/* Day of week: 0 = Sunday through 6 = Saturday. */}
+        <Text style={styles.fieldLabel}>Day of the Week</Text>
         <WorkoutDropdown
           placeholder="Select a day"
-          options={isSequential ? SEQUENTIAL_DAYS : DAYS_OF_WEEK}
+          options={DAYS_OF_WEEK}
           value={dayOfWeek}
           isOpen={openDropdown === "day"}
           onToggle={() =>
@@ -615,17 +406,10 @@ export default function CreateWorkoutScreen() {
         </View>
         <FlatList
           data={exercises}
-          keyExtractor={(item, index) => {
-            const id =
-              item.exerciseId ?? (item as any).id ?? (item as any).exercise_id;
-            return String(id ?? index);
-          }}
+          keyExtractor={(item) => item.exerciseId.toString()}
           scrollEnabled={false}
           contentContainerStyle={styles.exerciseListContainer}
           renderItem={({ item }) => {
-            const currentExerciseId =
-              item.exerciseId ?? (item as any).id ?? (item as any).exercise_id;
-
             return (
               <View style={styles.exerciseItem}>
                 {/* Top Row: Name on the left, Trash button on the top right */}
@@ -637,7 +421,7 @@ export default function CreateWorkoutScreen() {
                       styles.deleteButton,
                       pressed && styles.deleteButtonPressed,
                     ]}
-                    onPress={() => handleDeleteExercise(currentExerciseId)}
+                    onPress={() => handleDeleteExercise(item.exerciseId)}
                   >
                     <Ionicons name="trash-outline" size={18} color="#FF3B30" />
                   </Pressable>
@@ -669,53 +453,7 @@ export default function CreateWorkoutScreen() {
 
       {/* -------------------------------------------------------------- */}
       {/* Bottom Navigation */}
-      <View style={styles.bottomNavigation}>
-        <Pressable style={styles.navItem} onPress={handleHome}>
-          <Image
-            source={require("@/assets/images/house.png")}
-            style={styles.navIcon}
-            resizeMode="contain"
-          />
-          <Text style={styles.navText}>Home</Text>
-        </Pressable>
-
-        {/* Workouts is the active section. */}
-        <Pressable style={styles.navItem} onPress={handleWorkouts}>
-          <Image
-            source={require("@/assets/images/dumbbell.png")}
-            style={styles.activeNavIcon}
-            resizeMode="contain"
-          />
-          <Text style={styles.activeNavText}>Workouts</Text>
-        </Pressable>
-
-        <Pressable style={styles.navItem} onPress={handleCoach}>
-          <Image
-            source={require("@/assets/images/sparkles.png")}
-            style={styles.navIcon}
-            resizeMode="contain"
-          />
-          <Text style={styles.navText}>Coach</Text>
-        </Pressable>
-
-        <Pressable style={styles.navItem} onPress={handleHistory}>
-          <Image
-            source={require("@/assets/images/chart.png")}
-            style={styles.navIcon}
-            resizeMode="contain"
-          />
-          <Text style={styles.navText}>History</Text>
-        </Pressable>
-
-        <Pressable style={styles.navItem} onPress={handleProfile}>
-          <Image
-            source={require("@/assets/images/user.png")}
-            style={styles.navIcon}
-            resizeMode="contain"
-          />
-          <Text style={styles.navText}>Profile</Text>
-        </Pressable>
-      </View>
+      <BottomNavigation />
     </View>
   );
 }

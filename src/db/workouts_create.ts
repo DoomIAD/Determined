@@ -1,64 +1,82 @@
-import { ExerciseResponse } from "@/api/exercise";
 import { dbPromise } from "./database";
 
+type Flag = 0 | 1;
+
+export type ExerciseSelection = {
+  exerciseId: number;
+  name: string;
+  force: string | null;
+  level: string | null;
+  mechanic: string | null;
+  equipment: string | null;
+  category: string | null;
+  metValue: number | null;
+  primaryMuscles: string[];
+  secondaryMuscles: string[];
+  instructions: string[];
+  images: string[];
+};
+
+// Creates a workout template and links its exercises in one transaction.
+// Pass workoutId when the workout already has an ID from the server;
+// otherwise SQLite assigns one.
+//
+// Every ID in exerciseIds must already exist in the exercises table.
 export async function createWorkout({
-  userId,
   workoutId: serverWorkoutId,
-  scheduleId,
   name,
-  description,
-  dayOfWeek,
-  startTime,
-  iconId,
+  description = null,
+  dayOfWeek = null,
+  startTime = null,
+  estimatedTime = null,
+  iconId = null,
   exerciseIds = [],
   synced = 0,
 }: {
-  userId: number | null;
   workoutId?: number;
-  scheduleId: number;
   name: string;
-  description: string | null;
-  dayOfWeek: number;
-  startTime: string;
-  iconId: number;
+  description?: string | null;
+  dayOfWeek?: number | null;
+  startTime?: string | null;
+  estimatedTime?: number | null;
+  iconId?: number | null;
   exerciseIds?: number[];
-  synced?: number;
-}) {
+  synced?: Flag;
+}): Promise<number> {
   const db = await dbPromise;
-
-  if (userId == null) {
-    throw new Error("createWorkout: no user ID available");
-  }
 
   let finalWorkoutId = 0;
 
   await db.withTransactionAsync(async () => {
-    if (serverWorkoutId) {
-      // if a workout id is provided insert into workout with id
-      await db.runAsync(
-        `INSERT INTO workouts (user_id, workout_id, schedule_id, name, description, day_of_week, start_time, icon_id, synced) 
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);`,
-        [userId, serverWorkoutId, scheduleId, name, description, dayOfWeek, startTime, iconId, synced]
-      );
-      finalWorkoutId = serverWorkoutId;
-    } else {
-      const result = await db.runAsync(
-        `INSERT INTO workouts (user_id, schedule_id, name, description, day_of_week, start_time, icon_id, synced) 
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?);`,
-        [userId, scheduleId, name, description, dayOfWeek, startTime, iconId, synced]
-      );
-      finalWorkoutId = result.lastInsertRowId;
-    }
+    const result = await db.runAsync(
+      `INSERT INTO workouts
+         (workout_id, name, description, day_of_week, start_time,
+          estimated_time, icon_id, synced)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        serverWorkoutId ?? null,
+        name,
+        description,
+        dayOfWeek,
+        startTime,
+        estimatedTime,
+        iconId,
+        synced,
+      ]
+    );
 
-    // add corresponding exercises to workout exercise table
-    for (let i = 0; i < exerciseIds.length; i++) {
-      const exerciseId = exerciseIds[i];
-      const sortOrder = i + 1;
+    finalWorkoutId = result.lastInsertRowId;
 
+    // An exercise can only appear once in a workout.
+    const uniqueExerciseIds = [...new Set(exerciseIds)];
+
+    for (let i = 0; i < uniqueExerciseIds.length; i++) {
       await db.runAsync(
-        `INSERT INTO workout_exercises (workout_id, exercise_id, sort_order, sets_target, reps_target, synced)
-         VALUES (?, ?, ?, 0, 0, ?)`,
-        [finalWorkoutId, exerciseId, sortOrder, synced]
+        `INSERT INTO workout_exercises
+           (workout_id, exercise_id, sort_order, sets_target,
+            reps_target, synced, is_deleted)
+         VALUES (?, ?, ?, NULL, NULL, ?, 0)`,
+        [finalWorkoutId, uniqueExerciseIds[i], i + 1, synced]
       );
     }
   });
@@ -66,56 +84,43 @@ export async function createWorkout({
   return finalWorkoutId;
 }
 
-// arrays are stored as JSON text; undefined becomes NULL
-const toJson = (value: unknown) =>
-  value === undefined || value === null ? null : JSON.stringify(value);
+// Exercise data is already populated in the exercises table.
+// This function only retrieves existing local exercises.
 
-export async function saveExercisesLocally(list: ExerciseResponse[]) {
-  const db = await dbPromise;
-
-  await db.withTransactionAsync(async () => {
-    for (const ex of list) {
-      await db.runAsync(
-        `INSERT INTO exercises
-           (exercise_id, name, force, level, mechanic, equipment, category,
-            met_value, primary_muscles, secondary_muscles, instructions, images)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-         ON CONFLICT(exercise_id) DO UPDATE SET
-           name              = excluded.name,
-           force             = COALESCE(excluded.force, force),
-           level             = COALESCE(excluded.level, level),
-           mechanic          = COALESCE(excluded.mechanic, mechanic),
-           equipment         = COALESCE(excluded.equipment, equipment),
-           category          = COALESCE(excluded.category, category),
-           met_value         = COALESCE(excluded.met_value, met_value),
-           primary_muscles   = COALESCE(excluded.primary_muscles, primary_muscles),
-           secondary_muscles = COALESCE(excluded.secondary_muscles, secondary_muscles),
-           instructions      = COALESCE(excluded.instructions, instructions),
-           images            = COALESCE(excluded.images, images)`,
-        [
-          ex.exerciseId,
-          ex.name,
-          ex.force ?? null,
-          ex.level ?? null,
-          ex.mechanic ?? null,
-          ex.equipment ?? null,
-          ex.category ?? null,
-          ex.metValue ?? null,
-          toJson(ex.primaryMuscles),
-          toJson(ex.secondaryMuscles),
-          toJson(ex.instructions),
-          toJson(ex.images),
-        ],
-      );
-    }
-  });
+type ExerciseRow = {
+  exercise_id: number;
+  name: string;
+  force: string | null;
+  level: string | null;
+  mechanic: string | null;
+  equipment: string | null;
+  category: string | null;
+  met_value: number | null;
+  primary_muscles: string | null;
+  secondary_muscles: string | null;
+  instructions: string | null;
+  images: string | null;
 };
 
-export async function getLocalExercises() {
+export async function getLocalExercises(): Promise<ExerciseSelection[]> {
   const db = await dbPromise;
 
-  const result = await db.getAllAsync<any>(
-    `SELECT * FROM exercises ORDER BY name ASC`
+  const result = await db.getAllAsync<ExerciseRow>(
+    `SELECT
+       exercise_id,
+       name,
+       force,
+       level,
+       mechanic,
+       equipment,
+       category,
+       met_value,
+       primary_muscles,
+       secondary_muscles,
+       instructions,
+       images
+     FROM exercises
+     ORDER BY name COLLATE NOCASE ASC`
   );
 
   return result.map((ex) => ({

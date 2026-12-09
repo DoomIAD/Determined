@@ -5,96 +5,35 @@ import { router } from "expo-router";
 // Expo Router is used to move between screens in the app.
 // React Native components used to build this screen.
 import {
-  Alert,
-  FlatList,
-  GestureResponderEvent,
-  Image,
-  Modal,
-  Pressable,
-  Text,
-  useWindowDimensions,
-  View,
-  TouchableOpacity,
+    Alert,
+    FlatList,
+    GestureResponderEvent,
+    Modal,
+    Pressable,
+    Text,
+    useWindowDimensions,
+    View
 } from "react-native";
 
 // Shared design constants used throughout the app.
+import BottomNavigation from "@/components/navigation/BottomNavigation";
 import { useWorkoutStyles } from "@/components/theme/workoutThemes";
 import {
-  deleteWorkout,
-  getActiveSchedule,
-  getWorkoutsForSchedule,
-  offlineDeleteWorkout,
+    getAllWorkouts,
+    offlineDeleteWorkout,
+    type WorkoutRow,
 } from "@/db/workouts_main";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { useEffect, useState } from "react";
-import * as Network from "expo-network";
-import { deleteWorkoutApi } from "@/api/workout";
 
 // --------------------------------------------------------------------------
 // WorkoutsScreen is the main landing page for workout management.
 export default function WorkoutsScreen() {
   const { colors: Colors } = useTheme();
   const styles = useWorkoutStyles();
-  // Navigation bar functions
-  // Navigate to the home page.
-  // Navigate to the workout section.
-  const handlesHome = () => {
-    router.push("/home");
-  };
-  // Navigate to the workouts screen.
-  const handleWorkouts = () => {
-    router.push("/workouts");
-  };
-  // Navigate to the AI coaching section.
-  const handleCoach = () => {
-    router.push("/coach");
-  };
 
-  // Navigate to the user profile screen.
-  const handleProfile = () => {
-    router.push("/profile");
-  };
-
-  // Navigate to the history screen.
-  const handleHistory = () => {
-    router.push("/history");
-  };
   //------------------------------------------------------------
-  /* 
-  CREATE TABLE IF NOT EXISTS schedules (
-    schedule_id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id INTEGER NOT NULL,
-
-    name TEXT NOT NULL,
-    recurrence_type INTEGER,
-    is_active INTEGER NOT NULL DEFAULT 1,
-  );
-
-  CREATE TABLE IF NOT EXISTS workouts (
-    workout_id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id INTEGER NOT NULL,
-    schedule_id INTEGER,
-    
-    name TEXT NOT NULL,
-    description TEXT,
-
-    day_of_week INTEGER,
-    start_time TEXT,
-    estimated_time INTEGER,
-    icon_id INTEGER,
-
-    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  );
-  */
-  // Schedule and workout state management
-  const [scheduleID, setScheduleID] = useState<number | null>(null);
-  const [scheduleName, setScheduleName] = useState<string | null>(null);
-  const [scheduleRecurrenceType, setScheduleRecurrenceType] = useState<
-    number | null
-  >(null);
-
-  const [workouts, setWorkouts] = useState<any[]>([]);
+  const [workouts, setWorkouts] = useState<WorkoutRow[]>([]);
 
   // Elipse button state management
   const { height: screenHeight } = useWindowDimensions();
@@ -103,21 +42,15 @@ export default function WorkoutsScreen() {
 
   //------------------------------------------------------------------------
 
-  // Take the day index and recurrence type to determine the correct day label.
-  // reccurance=0 is fixed; recurrence=1 is based on an order rather than day
-  function findDay(dayIndex: number, reccuranceType: number | null): string {
-    const dayOfWeek = new Date().getDay();
+  // Workout day_of_week uses 0 = Sunday through 6 = Saturday.
+  function findDay(dayIndex: number | null): string {
+    if (dayIndex === null) return "Unscheduled";
     const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-    if (reccuranceType == 0 || reccuranceType == null) {
-      return days[dayIndex];
-    } else {
-      // Day 1 = today, day 2 = tomorrow, etc.
-      return days[(dayOfWeek + dayIndex - 1 + 7) % 7];
-    }
+    return days[dayIndex] ?? "Unscheduled";
   }
 
   // Takes the icon index to choose icon, FG, and BG
-  function makeIcon(index: number) {
+  function makeIcon(index: number | null) {
     const workoutStyles = {
       1: {
         workoutIcon: "bicycle-outline",
@@ -162,7 +95,7 @@ export default function WorkoutsScreen() {
   }
 
   // Formats from military time to 12hr time
-  function formatTime(time: string): string {
+  function formatTime(time: string | null): string {
     if (!time) return "";
     const [hour, minute] = time.split(":").map(Number);
     const ampm = hour >= 12 ? "PM" : "AM";
@@ -171,20 +104,12 @@ export default function WorkoutsScreen() {
   }
 
   // How many days from today a workout falls (0 = today).
-  function daysFromToday(
-    dayIndex: number,
-    recurrenceType: number | null,
-  ): number {
-    if (recurrenceType == 0 || recurrenceType == null) {
-      // Fixed schedule: day_of_week is a real weekday (0 = Sunday).
-      return (dayIndex - new Date().getDay() + 7) % 7;
-    }
-    // Order-based schedule: day_of_week is already an offset from today.
-    return dayIndex;
+  function daysFromToday(dayIndex: number): number {
+    return (dayIndex - new Date().getDay() + 7) % 7;
   }
 
   // Converts "HH:MM" to minutes so same-day workouts sort by start time.
-  function timeToMinutes(time: string): number {
+  function timeToMinutes(time: string | null): number {
     const [hour, minute] = (time ?? "").split(":").map(Number);
     return (hour || 0) * 60 + (minute || 0);
   }
@@ -192,44 +117,28 @@ export default function WorkoutsScreen() {
   //--------------------------------------------------------------------------------------
   // Pulls values from DB and places into above variables
   useEffect(() => {
+    let isActive = true;
+
     async function loadWorkouts() {
-      // If there is an active schedule, load it in
-      const schedule = await getActiveSchedule();
-
-      if (!schedule) {
-        return;
-      }
-
-      // define var first
-      const activeId = schedule.schedule_id;
-      const activeName = schedule.name;
-      const activeRecurrence = schedule.recurrence_type;
-
-      if (activeId) {
-        setScheduleID(activeId);
-      }
-
-      if (activeName) {
-        setScheduleName(activeName);
-      }
-
-      if (activeRecurrence != null) {
-        setScheduleRecurrenceType(activeRecurrence);
-      }
-
-      // If there is an active schedule, load its workouts
-      if (schedule.schedule_id) {
-        const workouts = await getWorkoutsForSchedule(schedule.schedule_id);
-        // console.log(`Loaded workouts for schedule "${schedule.name}":`, schedule);
-        setWorkouts(workouts);
+      try {
+        const workouts = await getAllWorkouts();
+        if (isActive) {
+          setWorkouts(workouts);
+        }
+      } catch (error) {
+        console.error("Failed to load workouts:", error);
+        Alert.alert("Unable to load workouts", "Please try again.");
       }
     }
 
-    loadWorkouts();
+    void loadWorkouts();
+
+    return () => {
+      isActive = false;
+    };
   }, []);
 
   //-------------------------------------------------------------
-  // old handlers
   const handleWorkoutPress = (workoutId: number) => {
     console.log("Selected workout:", workoutId);
     router.push({
@@ -239,21 +148,7 @@ export default function WorkoutsScreen() {
   };
 
   const handleCreateWorkout = () => {
-    console.log("Creating new workout for schedule:", scheduleID, scheduleName);
-    if (scheduleID === null || scheduleName === null) return;
-
-    router.push({
-      pathname: "/workouts_create",
-      params: {
-        scheduleId: String(scheduleID),
-        scheduleName,
-        recurrenceType: String(scheduleRecurrenceType ?? 0),
-      },
-    });
-  };
-
-  const handleSchedulePress = () => {
-    router.push("/workouts_schedules");
+    router.push("/workouts_create");
   };
 
   // Handles the press on the ellipsis menu for a workout
@@ -280,10 +175,10 @@ export default function WorkoutsScreen() {
       pathname: "/workouts_create",
       params: {
         workoutId: String(id),
-        scheduleId: String(scheduleID ?? targetWorkout?.schedule_id ?? ""),
-        scheduleName: scheduleName ?? "Schedule",
-        recurrenceType: String(scheduleRecurrenceType ?? 0),
-        dayOfWeek: String(targetWorkout?.day_of_week ?? 0),
+        dayOfWeek:
+          targetWorkout?.day_of_week == null
+            ? ""
+            : String(targetWorkout.day_of_week),
       },
     });
   };
@@ -302,33 +197,13 @@ export default function WorkoutsScreen() {
           style: "destructive",
           onPress: async () => {
             try {
-              const networkState = await Network.getNetworkStateAsync();
-              const isOnline =
-                networkState.isConnected && networkState.isInternetReachable;
-
-              if (isOnline) {
-                // delete from server first, then delete locally if successful
-                await deleteWorkoutApi(id);
-                await deleteWorkout(id);
-
-                // Takes it out of the list immediatley
-                setWorkouts((prev) => prev.filter((w) => w.workout_id !== id));
-              } else {
-                console.log("[DeleteWorkout] Offline mode active.");
-
-                // delete locally and mark for sync later
-                await offlineDeleteWorkout(id);
-                // Takes it out of the list immediatley
-                setWorkouts((prev) => prev.filter((w) => w.workout_id !== id));
-              }
-            } catch (error) {
-              console.error(
-                "[DeleteWorkout] ERROR CAUGHT: Failed to delete workout online",
-                error,
-              );
-
               await offlineDeleteWorkout(id);
-              setWorkouts((prev) => prev.filter((w) => w.workout_id !== id));
+              setWorkouts((prev) =>
+                prev.filter((workout) => workout.workout_id !== id),
+              );
+            } catch (error) {
+              console.error("Failed to delete workout:", error);
+              Alert.alert("Unable to delete workout", "Please try again.");
             }
           },
         },
@@ -338,11 +213,13 @@ export default function WorkoutsScreen() {
   //------------------------------------------------------------
   // Prepares the ordering of the workouts based on day and start time
   const sortedWorkouts = [...workouts].sort((a, b) => {
-    const dayDiff =
-      daysFromToday(a.day_of_week ?? 0, scheduleRecurrenceType) -
-      daysFromToday(b.day_of_week ?? 0, scheduleRecurrenceType);
+    if (a.day_of_week === null && b.day_of_week !== null) return 1;
+    if (a.day_of_week !== null && b.day_of_week === null) return -1;
+    if (a.day_of_week !== null && b.day_of_week !== null) {
+      const dayDiff = daysFromToday(a.day_of_week) - daysFromToday(b.day_of_week);
+      if (dayDiff !== 0) return dayDiff;
+    }
 
-    if (dayDiff !== 0) return dayDiff;
     return timeToMinutes(a.start_time) - timeToMinutes(b.start_time);
   });
 
@@ -352,46 +229,11 @@ export default function WorkoutsScreen() {
       <View style={styles.header}>
         <View>
           <Text style={styles.title}>Workouts</Text>
-          <Text style={styles.subtitle}>This week's scheduled workouts</Text>
+          <Text style={styles.subtitle}>Your workouts</Text>
         </View>
-
-        {/* Allows user to switch between created schedules */}
-        <Pressable
-          style={styles.calendarButton}
-          onPress={() => {
-            handleSchedulePress();
-          }}
-        >
-          <Ionicons
-            name="calendar-outline"
-            color={Colors.primaryText}
-            size={30}
-          />
-        </Pressable>
       </View>
 
-      {scheduleName ? (
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>{scheduleName}</Text>
-        </View>
-      ) : null}
-
       {/* Workout cards */}
-      {scheduleID == null ? (
-        <View style={styles.emptyScheduleContainer}>
-          <Text style={styles.emptyScheduleText}>
-            You need to Select a schedule before adding a workout.
-          </Text>
-          <TouchableOpacity
-            style={styles.emptyScheduleButton}
-            onPress={() => {
-              handleSchedulePress();
-            }}
-          >
-            <Text style={styles.emptyScheduleButtonText}>Select Schedule</Text>
-          </TouchableOpacity>
-        </View>
-      ) : null}
 
       <FlatList
         data={sortedWorkouts}
@@ -404,7 +246,7 @@ export default function WorkoutsScreen() {
             iconColor,
             backgroundColor: iconBackground,
           } = makeIcon(item.icon_id);
-          const day = findDay(item.day_of_week ?? 0, scheduleRecurrenceType);
+          const day = findDay(item.day_of_week);
           const formattedStartTime = formatTime(item.start_time);
           return (
             <Pressable
@@ -469,67 +311,18 @@ export default function WorkoutsScreen() {
       />
 
       {/* Create new workouts */}
-      {scheduleID == null ? null : (
-        <Pressable
-          style={styles.newWorkoutButton}
-          onPress={handleCreateWorkout}
-        >
-          <Ionicons name="add" color={Colors.primaryContainer} size={39} />
+      <Pressable
+        style={styles.newWorkoutButton}
+        onPress={handleCreateWorkout}
+      >
+        <Ionicons name="add" color={Colors.primaryContainer} size={39} />
 
-          <Text style={styles.newWorkoutText}>New Workout</Text>
-        </Pressable>
-      ) }
+        <Text style={styles.newWorkoutText}>New Workout</Text>
+      </Pressable>
 
       {/* --------------------------------------------------------------------------- */}
       {/* Bottom Navigation */}
-      <Text style={styles.newWorkoutText}>test</Text>
-      <View style={styles.bottomNavigation}>
-        <Pressable style={styles.navItem} onPress={handlesHome}>
-          <Image
-            source={require("@/assets/images/house.png")}
-            style={styles.navIcon}
-            resizeMode="contain"
-          />
-          <Text style={styles.navText}>Home</Text>
-        </Pressable>
-
-        <Pressable style={styles.navItem}>
-          <Image
-            source={require("@/assets/images/dumbbell.png")}
-            style={styles.activeNavIcon}
-            resizeMode="contain"
-          />
-          <Text style={styles.activeNavText}>Workouts</Text>
-        </Pressable>
-
-        <Pressable style={styles.navItem} onPress={handleCoach}>
-          <Image
-            source={require("@/assets/images/sparkles.png")}
-            style={styles.navIcon}
-            resizeMode="contain"
-          />
-          <Text style={styles.navText}>Coach</Text>
-        </Pressable>
-
-        {/* History is the currently active screen. */}
-        <Pressable style={styles.navItem} onPress={handleHistory}>
-          <Image
-            source={require("@/assets/images/chart.png")}
-            style={styles.navIcon}
-            resizeMode="contain"
-          />
-          <Text style={styles.navText}>History</Text>
-        </Pressable>
-
-        <Pressable style={styles.navItem} onPress={handleProfile}>
-          <Image
-            source={require("@/assets/images/user.png")}
-            style={styles.navIcon}
-            resizeMode="contain"
-          />
-          <Text style={styles.navText}>Profile</Text>
-        </Pressable>
-      </View>
+      <BottomNavigation />
 
       {/* -------------------------------------------------------------- */}
       {/* Modals */}

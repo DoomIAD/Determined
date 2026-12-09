@@ -1,5 +1,9 @@
 import { useTheme } from "@/components/theme/GetTheme";
-import { getLocalExercises } from "@/db/workouts_create";
+import { useWorkoutStyles } from "@/components/theme/workoutThemes";
+import {
+  getLocalExercises,
+  type ExerciseSelection,
+} from "@/db/workouts_create";
 import { faCircleArrowLeft } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
@@ -17,12 +21,46 @@ import {
     TouchableOpacity,
     View,
 } from "react-native";
-import { ExerciseResponse } from "../api/exercise";
-
-import { useWorkoutStyles } from "@/components/theme/workoutThemes";
 import WorkoutDropdown, {
-    DropdownOption,
+  DropdownOption,
 } from "../components/forms/workoutDropdown";
+
+function isExerciseSelection(value: unknown): value is ExerciseSelection {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return false;
+  }
+
+  const exercise = value as Record<string, unknown>;
+  const nullableStrings = [
+    exercise.force,
+    exercise.level,
+    exercise.mechanic,
+    exercise.equipment,
+    exercise.category,
+  ];
+  const stringArrays = [
+    exercise.primaryMuscles,
+    exercise.secondaryMuscles,
+    exercise.instructions,
+    exercise.images,
+  ];
+
+  return (
+    typeof exercise.exerciseId === "number" &&
+    Number.isInteger(exercise.exerciseId) &&
+    exercise.exerciseId > 0 &&
+    typeof exercise.name === "string" &&
+    nullableStrings.every(
+      (item) => item === null || typeof item === "string",
+    ) &&
+    (exercise.metValue === null || typeof exercise.metValue === "number") &&
+    stringArrays.every(
+      (items) =>
+        Array.isArray(items) &&
+        items.every((item) => typeof item === "string"),
+    )
+  );
+}
 
 export default function SelectExercisesScreen() {
   const { colors: Colors } = useTheme();
@@ -34,8 +72,9 @@ export default function SelectExercisesScreen() {
   }>();
 
   // State for fetched exercises and UI loading status
-  const [exercises, setExercises] = useState<ExerciseResponse[]>([]);
+  const [exercises, setExercises] = useState<ExerciseSelection[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>("");
 
   //   go back to the previous screen without saving any changes
@@ -89,15 +128,9 @@ export default function SelectExercisesScreen() {
   const isLastPage =
     pageData.totalPages === 0 || page >= pageData.totalPages - 1;
 
-  // set exercise id on whichever thats not empty
-  const getExerciseId = (ex: any): number | null => {
-    const id = Number(ex?.exerciseId ?? ex?.id ?? ex?.exercise_id);
-    return Number.isFinite(id) && id > 0 ? id : null;
-  };
-
   //   function to toggle the selected state of an exercise
   const [selectedMap, setSelectedMap] = useState<
-    Record<number, ExerciseResponse>
+    Record<number, ExerciseSelection>
   >(() => {
     // check params and set data
     const rawData = params.selectedExercises ?? params.initialSelected;
@@ -106,12 +139,14 @@ export default function SelectExercisesScreen() {
 
     // parse and build map of exercises
     try {
-      const parsed: any[] = JSON.parse(rawData);
-      const map: Record<number, ExerciseResponse> = {};
-      // loop through and get id
+      const parsed: unknown = JSON.parse(rawData);
+      if (!Array.isArray(parsed) || !parsed.every(isExerciseSelection)) {
+        throw new Error("Selected exercises have an invalid format.");
+      }
+
+      const map: Record<number, ExerciseSelection> = {};
       for (const ex of parsed) {
-        const id = getExerciseId(ex);
-        if (id !== null) map[id] = { ...ex, exerciseId: id };
+        map[ex.exerciseId] = ex;
       }
       return map;
     } catch (e) {
@@ -124,7 +159,7 @@ export default function SelectExercisesScreen() {
   const [expandedIds, setExpandedIds] = useState<Record<number, boolean>>({});
 
   // toggle selection state for an exercise
-  const toggleSelect = (exercise: ExerciseResponse) => {
+  const toggleSelect = (exercise: ExerciseSelection) => {
     setSelectedMap((prev) => {
       const next = { ...prev };
       if (next[exercise.exerciseId]) {
@@ -146,6 +181,7 @@ export default function SelectExercisesScreen() {
 
   const fetchExercises = async () => {
     setLoading(true);
+    setLoadError(null);
 
     try {
       // Get all exercises from SQLite
@@ -217,6 +253,7 @@ export default function SelectExercisesScreen() {
     } catch (error) {
       console.error("Failed to load local exercises:", error);
       setExercises([]);
+      setLoadError("Unable to load exercises. Please try again.");
       setPageData({
         totalPages: 0,
         totalElements: 0,
@@ -254,7 +291,7 @@ export default function SelectExercisesScreen() {
     selectedCategoryId,
   ]);
 
-  const handleSelectExercises = (): ExerciseResponse[] => {
+  const handleSelectExercises = (): ExerciseSelection[] => {
     const selectedList = Object.values(selectedMap);
     router.back();
 
@@ -430,6 +467,13 @@ export default function SelectExercisesScreen() {
           color={Colors.primary}
           style={{ flex: 1, marginTop: 40 }}
         />
+      ) : loadError ? (
+        <View style={styles.emptyContainer}>
+          <Text style={styles.emptyText}>{loadError}</Text>
+          <Pressable onPress={fetchExercises} style={{ padding: 12 }}>
+            <Text style={{ color: Colors.primary }}>Retry</Text>
+          </Pressable>
+        </View>
       ) : (
         // turn list of exercises into a flatlist
         <FlatList

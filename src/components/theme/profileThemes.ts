@@ -8,9 +8,15 @@ export const createProfileStyles = (Colors: ThemeColors) =>
   StyleSheet.create({
 
     container: {
+      flex: 1,
+      backgroundColor: Colors.background,
+    },
+  settingsScrollView: {
     flex: 1,
-    backgroundColor: Colors.background,
+  },
+  settingsScrollContent: {
     padding: 20,
+    paddingBottom: 110,
   },
   title: {
     color: Colors.primaryText,

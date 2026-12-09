@@ -10,10 +10,10 @@ import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import {
-    Pressable,
-    ScrollView,
-    Text,
-    View
+  Pressable,
+  ScrollView,
+  Text,
+  View,
 } from "react-native";
 import { LineChart } from "react-native-gifted-charts";
 import {
@@ -26,9 +26,14 @@ import {
 // One point per set done in THIS workout, labelled with the set number
 const buildSetData = (sets: WorkoutExerciseDetail[]) =>
   sets.flatMap((set, index) =>
-    set.weight !== null
-      ? [{ value: set.weight, label: String(index + 1) }]
-      : []
+    set.weight_kg !== null
+      ? [
+          {
+            value: set.weight_kg,
+            label: String(set.set_number ?? index + 1),
+          },
+        ]
+      : [],
   );
 
 // Sets graph to be 2+/- the min/max
@@ -52,7 +57,7 @@ type ExerciseCardProps = {
 };
 
 function ExerciseCard({ sets }: ExerciseCardProps) {
-  const styles = useDetailedWorkoutStyles(); 
+  const styles = useDetailedWorkoutStyles();
   const { colors: Colors } = useTheme();
   const firstSet = sets[0];
 
@@ -70,8 +75,11 @@ function ExerciseCard({ sets }: ExerciseCardProps) {
           loggedSets.map((set, index) => (
             <View key={set.workout_set_id} style={styles.setRow}>
               <Text style={styles.exerciseText}>
-                {index + 1}:{" "}
-                {set.weight !== null ? `${set.weight} kg` : "Bodyweight"} ×{" "}
+                {set.set_number ?? index + 1}:{" "}
+                {set.weight_kg !== null
+                  ? `${set.weight_kg} kg`
+                  : "Bodyweight"}{" "}
+                ×{" "}
                 {set.reps ?? "-"} reps
               </Text>
             </View>
@@ -103,10 +111,7 @@ function ExerciseCard({ sets }: ExerciseCardProps) {
               color={Colors.primary}
               dataPointsColor={Colors.primary}
               dataPointsRadius={2}
-
-              yAxisTextStyle={{color: Colors.secondaryText,}}
-
-
+              yAxisTextStyle={{ color: Colors.secondaryText }}
             />
           ) : (
             <Text style={styles.emptyChartText}>
@@ -123,46 +128,78 @@ function ExerciseCard({ sets }: ExerciseCardProps) {
 
 export default function ShowDetailedWorkoutScreen() {
   const styles = useDetailedWorkoutStyles(); // shared styles from GlobalStyles.ts
-  const { workoutId } = useLocalSearchParams<{
+  const { workoutId, sessionId } = useLocalSearchParams<{
     workoutId?: string;
+    sessionId?: string;
   }>();
 
   const [exercises, setExercises] = useState<WorkoutExerciseDetail[]>([]);
   const [workoutName, setWorkoutName] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!workoutId) {
+    let isActive = true;
+    setLoading(true);
+    setErrorMessage(null);
+    setExercises([]);
+    setWorkoutName(null);
+
+    if (!workoutId || !sessionId) {
+      setErrorMessage("No workout session was selected.");
       setLoading(false);
-      return;
+      return () => {
+        isActive = false;
+      };
+    }
+
+    const id = Number(workoutId);
+    const activeSessionId = Number(sessionId);
+    if (
+      !Number.isInteger(id) ||
+      id <= 0 ||
+      !Number.isInteger(activeSessionId) ||
+      activeSessionId <= 0
+    ) {
+      setErrorMessage("Invalid workout session selection.");
+      setLoading(false);
+      return () => {
+        isActive = false;
+      };
     }
 
     async function loadWorkout() {
       try {
-        const id = Number(workoutId);
-
-        if (!Number.isFinite(id)) {
-          console.error("Invalid workout ID:", workoutId);
-          setLoading(false);
-          return;
-        }
-
         const [data, name] = await Promise.all([
-          getWorkoutExerciseDetails(id),
+          getWorkoutExerciseDetails(id, activeSessionId),
           getWorkoutName(id),
         ]);
+
+        if (!isActive) return;
+
+        if (name === null) {
+          setErrorMessage("Workout not found.");
+          return;
+        }
 
         setExercises(data);
         setWorkoutName(name);
       } catch (error) {
-        console.error("Failed to load workout:", error);
+        console.error("Failed to load workout details:", error);
+        if (isActive) {
+          setErrorMessage("Unable to load workout details. Please try again.");
+        }
       } finally {
-        setLoading(false);
+        if (isActive) setLoading(false);
       }
     }
 
-    loadWorkout();
-  }, [workoutId]);
+    void loadWorkout();
+
+    return () => {
+      isActive = false;
+    };
+  }, [workoutId, sessionId]);
 
   const groupedExercises = exercises.reduce<
     Record<number, WorkoutExerciseDetail[]>
@@ -215,24 +252,27 @@ export default function ShowDetailedWorkoutScreen() {
           </View>
         )}
 
-        {/* No workout ID */}
-        {!loading && !workoutId && (
+        {/* Loading or lookup error */}
+        {!loading && errorMessage && (
           <View style={styles.messageContainer}>
-            <Text style={styles.messageText}>No workout was selected.</Text>
+            <Text style={styles.messageText}>{errorMessage}</Text>
           </View>
         )}
 
         {/* No exercises */}
-        {!loading && workoutId && exerciseGroups.length === 0 && (
-          <View style={styles.messageContainer}>
-            <Text style={styles.messageText}>
-              No exercises found for this workout.
-            </Text>
-          </View>
-        )}
+        {!loading &&
+          !errorMessage &&
+          workoutName !== null &&
+          exerciseGroups.length === 0 && (
+            <View style={styles.messageContainer}>
+              <Text style={styles.messageText}>
+                No exercises found for this workout.
+              </Text>
+            </View>
+          )}
 
         {/* Exercises */}
-        {!loading && exerciseGroups.length > 0 && (
+        {!loading && !errorMessage && exerciseGroups.length > 0 && (
           <View style={styles.exerciseList}>
             {exerciseGroups.map((exerciseSets) => (
               <ExerciseCard
