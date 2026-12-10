@@ -4,7 +4,7 @@ import { Layout } from "@/constants/Layout";
 import { useMemo } from "react";
 import { StyleSheet } from "react-native";
 
-export const createLoginStyles = (Colors: ThemeColors) =>
+const createLoginStyles = (Colors: ThemeColors) =>
   StyleSheet.create({
 
     errorText: {

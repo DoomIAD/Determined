@@ -204,7 +204,7 @@ export async function markWeightLoggedToday(): Promise<void> {
 }
 
 // Call on app launch or when returning to the foreground
-export async function refreshWeightReminder(): Promise<void> {
+async function refreshWeightReminder(): Promise<void> {
   try {
     await setupNotifications();
     await serialize(async () => {
@@ -216,7 +216,7 @@ export async function refreshWeightReminder(): Promise<void> {
   }
 }
 
-export async function isWeightReminderEnabled(): Promise<boolean> {
+async function isWeightReminderEnabled(): Promise<boolean> {
   const db = await getDb();
   const state = await getState(db);
   return state?.enabled === 1;

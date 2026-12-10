@@ -1,7 +1,7 @@
 import { dbPromise } from "./database";
 
 // Wipes all of the tables on app startup
-export async function resetDatabase() {
+async function resetDatabase() {
     const db = await dbPromise;
     await db.execAsync(`
         PRAGMA foreign_keys = OFF;

@@ -103,7 +103,7 @@ export async function updateUserAttributes(
 }
 
 // Updates goal weight (kg) and marks the row's sync state
-export async function updateGoalWeight(
+async function updateGoalWeight(
     goalWeightKg: number,
     synced: Flag = 0
 ): Promise<void> {

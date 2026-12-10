@@ -29,7 +29,7 @@ export async function getSettings(): Promise<settings | null> {
     return row ?? null;
 }
 
-export async function setSettings(
+async function setSettings(
     units: Units,
     theme: Theme,
     watch: Flag,

@@ -420,7 +420,7 @@ export async function scheduleNotification(
 }
 
 // Changes an existing rule (cancels its notifications and schedules new ones).
-export async function updateNotification(
+async function updateNotification(
   ruleId: number,
   time: Date,
   title: string,
@@ -484,7 +484,7 @@ export async function updateNotification(
 }
 
 // Pause or resume a reminder without deleting it.
-export async function setNotificationActive(ruleId: number, active: boolean): Promise<void> {
+async function setNotificationActive(ruleId: number, active: boolean): Promise<void> {
   await serialize(async () => {
     const db = await getDb();
     await db.runAsync(
@@ -506,7 +506,7 @@ export async function cancelNotification(ruleId: number): Promise<void> {
 }
 
 // Deletes every reminder and cancels every pending notification.
-export async function cancelAllNotifications(): Promise<void> {
+async function cancelAllNotifications(): Promise<void> {
   await serialize(async () => {
     const db = await getDb();
     await Notifications.cancelAllScheduledNotificationsAsync();
@@ -522,7 +522,7 @@ export async function getNotificationRules(): Promise<NotificationRule[]> {
 }
 
 // What the OS actually has pending (useful for debugging).
-export async function getScheduledNotifications() {
+async function getScheduledNotifications() {
   return Notifications.getAllScheduledNotificationsAsync();
 }
 

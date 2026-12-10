@@ -7,7 +7,7 @@ import {
     widthPercentageToDP as wp
 } from "react-native-responsive-screen";
 
-export const createHistoryStyles = (Colors: ThemeColors) =>
+const createHistoryStyles = (Colors: ThemeColors) =>
   StyleSheet.create({
 
   container: {

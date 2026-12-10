@@ -82,7 +82,7 @@ export type WorkoutExerciseDetail = {
 // --------------------------------------------------
 
 // Gets every logged set across all sessions, newest first.
-export async function getWorkoutSetAll(): Promise<WorkoutSet[]> {
+async function getWorkoutSetAll(): Promise<WorkoutSet[]> {
     const db = await dbPromise;
 
     return await db.getAllAsync<WorkoutSet>(

@@ -95,4 +95,4 @@ export const darkColors: ThemeColors = {
   switchOff: "#2a233b",
 };
 
-export const Colors = lightColors;
+const Colors = lightColors;

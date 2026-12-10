@@ -4,7 +4,7 @@ import { Layout } from "@/constants/Layout";
 import { useMemo } from "react";
 import { StyleSheet } from "react-native";
 
-export const createFormThemes = (Colors: ThemeColors) =>
+const createFormThemes = (Colors: ThemeColors) =>
   StyleSheet.create({
     container: {
     width: "100%",

@@ -4,7 +4,7 @@ import { Layout } from "@/constants/Layout";
 import { useMemo } from "react";
 import { StyleSheet } from "react-native";
 
-export const createProfileStyles = (Colors: ThemeColors) =>
+const createProfileStyles = (Colors: ThemeColors) =>
   StyleSheet.create({
 
     container: {

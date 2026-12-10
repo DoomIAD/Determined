@@ -177,7 +177,7 @@ export type WorkoutSetRow = {
 
 // Get all logged sets for a workout template.
 // A workout can have multiple sessions over time.
-export async function getLoggedSetsForWorkout(workoutId: number) {
+async function getLoggedSetsForWorkout(workoutId: number) {
     const db = await dbPromise;
 
     return await db.getAllAsync<WorkoutSetRow>(
@@ -200,7 +200,7 @@ export async function getLoggedSetsForWorkout(workoutId: number) {
 
 // Get all logged sets for a particular exercise
 // across every session of a workout template.
-export async function getLoggedSetsForExercise(
+async function getLoggedSetsForExercise(
     workoutId: number,
     exerciseId: number
 ) {
@@ -252,7 +252,7 @@ export async function getLoggedSetsForSession(sessionId: number) {
 // Permanently delete a workout.
 // Workout exercises are deleted through ON DELETE CASCADE.
 // Workout sessions survive, with workout_id becoming NULL.
-export async function deleteWorkout(workoutId: number) {
+async function deleteWorkout(workoutId: number) {
     const db = await dbPromise;
 
     return await db.runAsync(

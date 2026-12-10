@@ -7,7 +7,7 @@ import {
     widthPercentageToDP as wp
 } from "react-native-responsive-screen";
 
-export const createDetailedWorkoutStyles = (Colors: ThemeColors) =>
+const createDetailedWorkoutStyles = (Colors: ThemeColors) =>
   StyleSheet.create({
 
     container: {
