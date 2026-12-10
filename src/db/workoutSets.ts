@@ -61,6 +61,38 @@ export async function getOrCreateActiveWorkoutSession(
     return result.lastInsertRowId;
 }
 
+export async function createWorkoutSessionLocally(
+    workoutId: number,
+    startedAt: string
+): Promise<number> {
+    const db = await dbPromise;
+    const result = await db.runAsync(
+        `INSERT INTO workout_sessions (workout_id, started_at, synced)
+         VALUES (?, ?, 0)`,
+        [workoutId, startedAt]
+    );
+
+    return result.lastInsertRowId;
+}
+
+export async function finishWorkoutSessionLocally(
+    sessionId: number,
+    endedAt: string
+): Promise<void> {
+    const db = await dbPromise;
+    const result = await db.runAsync(
+        `UPDATE workout_sessions
+         SET ended_at = ?, synced = 0
+         WHERE session_id = ?
+           AND ended_at IS NULL`,
+        [endedAt, sessionId]
+    );
+
+    if (result.changes === 0) {
+        throw new Error(`Active workout session not found: ${sessionId}`);
+    }
+}
+
 export type ExerciseProgression = {
     session_id: number;
     workout_id: number | null;

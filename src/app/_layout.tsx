@@ -16,6 +16,7 @@ import { syncWorkoutReminders } from "@/components/notis/workoutReminder";
 import { ThemeProvider, useTheme } from "@/components/theme/GetTheme";
 import { useEffect } from "react";
 import { AppState } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { initializeDatabase } from "../db/schema";
 // Lives inside ThemeProvider so it can read the current theme
 function ThemedStack() {
@@ -71,8 +72,10 @@ export default function RootLayout() {
   }, []);
 
   return (
-      <ThemeProvider>
-        <ThemedStack />
-      </ThemeProvider>
+      <GestureHandlerRootView style={{ flex: 1 }}>
+        <ThemeProvider>
+          <ThemedStack />
+        </ThemeProvider>
+      </GestureHandlerRootView>
   );
 }

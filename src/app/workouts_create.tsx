@@ -3,11 +3,9 @@ import { useTheme } from "@/components/theme/GetTheme";
 import { router, useLocalSearchParams } from "expo-router";
 // React Native components used to build this screen.
 import {
-    FlatList,
     Alert,
     Platform,
     Pressable,
-    ScrollView,
     Text,
     TextInput,
     View,
@@ -23,6 +21,11 @@ import DateTimePicker, {
 } from "@react-native-community/datetimepicker";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { useEffect, useState } from "react";
+import {
+  NestableDraggableFlatList,
+  NestableScrollContainer,
+  ScaleDecorator,
+} from "react-native-draggable-flatlist";
 import WorkoutDropdown, {
     DropdownOption,
 } from "../components/forms/workoutDropdown";
@@ -304,7 +307,7 @@ export default function CreateWorkoutScreen() {
 
       {/* -------------------------------------------------------------- */}
       {/* Form */}
-      <ScrollView
+      <NestableScrollContainer
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.formContent}
@@ -404,39 +407,67 @@ export default function CreateWorkoutScreen() {
             {exercises.length === 1 ? "exercise" : "exercises"} selected
           </Text>
         </View>
-        <FlatList
+        <NestableDraggableFlatList
           data={exercises}
           keyExtractor={(item) => item.exerciseId.toString()}
-          scrollEnabled={false}
           contentContainerStyle={styles.exerciseListContainer}
-          renderItem={({ item }) => {
+          onDragEnd={({ data }) => setExercises(data)}
+          renderItem={({ item, drag, isActive }) => {
             return (
-              <View style={styles.exerciseItem}>
-                {/* Top Row: Name on the left, Trash button on the top right */}
-                <View style={styles.exerciseHeader}>
-                  <Text style={styles.exerciseName}>{item.name}</Text>
+              <ScaleDecorator>
+                <View
+                  style={[
+                    styles.exerciseItem,
+                    isActive && { opacity: 0.9 },
+                  ]}
+                >
+                  {/* Top Row: Name on the left, drag and trash buttons on the right */}
+                  <View style={styles.exerciseHeader}>
+                    <Text style={[styles.exerciseName, { flex: 1 }]}>
+                      {item.name}
+                    </Text>
 
-                  <Pressable
-                    style={({ pressed }) => [
-                      styles.deleteButton,
-                      pressed && styles.deleteButtonPressed,
-                    ]}
-                    onPress={() => handleDeleteExercise(item.exerciseId)}
-                  >
-                    <Ionicons name="trash-outline" size={18} color="#FF3B30" />
-                  </Pressable>
+                    <Pressable
+                      onLongPress={drag}
+                      delayLongPress={150}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Reorder ${item.name}`}
+                      accessibilityHint="Press and hold, then drag to change exercise order"
+                      style={{ padding: 6 }}
+                    >
+                      <Ionicons
+                        name="reorder-three-outline"
+                        size={22}
+                        color={Colors.secondaryText}
+                      />
+                    </Pressable>
+
+                    <Pressable
+                      style={({ pressed }) => [
+                        styles.deleteButton,
+                        pressed && styles.deleteButtonPressed,
+                      ]}
+                      onPress={() => handleDeleteExercise(item.exerciseId)}
+                    >
+                      <Ionicons
+                        name="trash-outline"
+                        size={18}
+                        color="#FF3B30"
+                      />
+                    </Pressable>
+                  </View>
+
+                  {/* Details below the top row */}
+                  <Text style={styles.exerciseDetails}>
+                    {[
+                      capitalize(item.level ?? undefined),
+                      capitalize(item.category ?? undefined),
+                    ]
+                      .filter(Boolean)
+                      .join(" • ")}
+                  </Text>
                 </View>
-
-                {/* Details below the top row */}
-                <Text style={styles.exerciseDetails}>
-                  {[
-                    capitalize(item.level ?? undefined),
-                    capitalize(item.category ?? undefined),
-                  ]
-                    .filter(Boolean)
-                    .join(" • ")}
-                </Text>
-              </View>
+              </ScaleDecorator>
             );
           }}
         />
@@ -449,7 +480,7 @@ export default function CreateWorkoutScreen() {
         >
           <Text style={styles.saveButtonText}>Save Workout</Text>
         </Pressable>
-      </ScrollView>
+      </NestableScrollContainer>
 
       {/* -------------------------------------------------------------- */}
       {/* Bottom Navigation */}

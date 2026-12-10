@@ -42,6 +42,18 @@ export default function HomeScreen() {
     router.push("/workouts");
   };
 
+  const handleStartTodaysWorkout = () => {
+    if (!todaysWorkout) return;
+
+    router.push({
+      pathname: "/viewActiveWorkout",
+      params: {
+        workoutId: String(todaysWorkout.workout_id),
+        startImmediately: "true",
+      },
+    });
+  };
+
   // Navigate to the history screen.
   const handleHistory = () => {
     router.push("/history");
@@ -282,7 +294,7 @@ export default function HomeScreen() {
 
                 <Pressable
                   style={styles.primaryAction}
-                  onPress={handleWorkouts}
+                  onPress={handleStartTodaysWorkout}
                 >
                   <Text style={styles.primaryActionText}>
                     Start Workout

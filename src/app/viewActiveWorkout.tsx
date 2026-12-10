@@ -1,7 +1,7 @@
 import { useTheme } from "@/components/theme/GetTheme";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
     ActivityIndicator,
     Alert,
@@ -20,13 +20,13 @@ import { useDetailedWorkoutStyles } from "@/components/theme/globalStyles";
 import useWeightUnits from "@/components/unitLocalization/useWeightUnits";
 import {
     getExercisesForWorkout,
-    getLoggedSetsForSession,
     getWorkoutById,
     offlineDeleteWorkout,
     type WorkoutRow,
 } from "@/db/workouts_main";
 import {
-    getOrCreateActiveWorkoutSession,
+    createWorkoutSessionLocally,
+    finishWorkoutSessionLocally,
     insertWorkoutSetLocally,
     type WorkoutSet,
 } from "@/db/workoutSets";
@@ -50,7 +50,16 @@ export interface ExerciseItem {
   reps_target: number | null;
 }
 
-export default function viewActiveWworkouts() {
+function formatDuration(totalSeconds: number): string {
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  const clock = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+
+  return hours > 0 ? `${hours}:${clock}` : clock;
+}
+
+export default function ViewActiveWorkoutScreen() {
   const { colors: Colors } = useTheme();
   const styles = useDetailedWorkoutStyles();
   const { unit, toKg } = useWeightUnits();
@@ -64,8 +73,12 @@ export default function viewActiveWworkouts() {
   };
 
   // variable to store workout and exercisedata
-  const { workoutId: workoutIdParam } = useLocalSearchParams<{
+  const {
+    workoutId: workoutIdParam,
+    startImmediately: startImmediatelyParam,
+  } = useLocalSearchParams<{
     workoutId: string;
+    startImmediately?: string;
   }>();
 
   // convert workoutIdParam to number if it exists, otherwise set to null
@@ -82,17 +95,33 @@ export default function viewActiveWworkouts() {
   const [exercises, setExercises] = useState<ExerciseItem[]>([]);
   const [loggedSets, setLoggedSets] = useState<WorkoutSet[]>([]);
   const [sessionId, setSessionId] = useState<number | null>(null);
+  const [workoutStarted, setWorkoutStarted] = useState(false);
+  const [workoutStartedAt, setWorkoutStartedAt] = useState<number | null>(null);
+  const [workoutElapsedSeconds, setWorkoutElapsedSeconds] = useState(0);
+  const [activeExerciseIndex, setActiveExerciseIndex] = useState(0);
+  const [isResting, setIsResting] = useState(false);
+  const [restStartedAt, setRestStartedAt] = useState<number | null>(null);
+  const [restElapsedSeconds, setRestElapsedSeconds] = useState(0);
+  const [isCompleted, setIsCompleted] = useState(false);
+  const [isStartingWorkout, setIsStartingWorkout] = useState(false);
+  const [isFinishingWorkout, setIsFinishingWorkout] = useState(false);
+  const [plannedReps, setPlannedReps] = useState(0);
+  const [plannedWeight, setPlannedWeight] = useState(0);
+  const [planConfirmed, setPlanConfirmed] = useState(false);
+  const [menuWorkoutId, setMenuWorkoutId] = useState<number | null>(null);
+  const autoStartAttempted = useRef(false);
 
-  // Load the workout template, its exercises, and the current workout session.
+  // Load the workout template and its exercises before a session is started.
   useEffect(() => {
     let isActive = true;
-    setIsLoading(true);
-    setWorkout(null);
-    setExercises([]);
-    setLoggedSets([]);
-    setSessionId(null);
 
     async function loadWorkoutDetails() {
+      setIsLoading(true);
+      setWorkout(null);
+      setExercises([]);
+      setLoggedSets([]);
+      setSessionId(null);
+
       if (workoutId === null) {
         if (isActive) setIsLoading(false);
         return;
@@ -109,20 +138,16 @@ export default function viewActiveWworkouts() {
           return;
         }
 
-        const activeSessionId =
-          await getOrCreateActiveWorkoutSession(workoutId);
-        const setsData = await getLoggedSetsForSession(activeSessionId);
-
         if (isActive) {
           setMenuWorkoutId(workoutId);
           setWorkout(workoutData);
           setExercises(exercisesData);
-          setSessionId(activeSessionId);
-          setLoggedSets(setsData);
+          setSessionId(null);
+          setLoggedSets([]);
         }
       } catch (error) {
         console.error(
-          "Failed to load workout details, exercises, or logged sets:",
+          "Failed to load workout details or exercises:",
           error,
         );
         Alert.alert("Unable to load workout", "Please try again.");
@@ -138,93 +163,202 @@ export default function viewActiveWworkouts() {
     };
   }, [workoutId]);
 
-  //   modal section
-  //   var for modal
+  useEffect(() => {
+    if (!workoutStarted || workoutStartedAt === null || isCompleted) return;
+
+    const timer = setInterval(() => {
+      const now = Date.now();
+      setWorkoutElapsedSeconds(Math.floor((now - workoutStartedAt) / 1000));
+      if (restStartedAt !== null) {
+        setRestElapsedSeconds(Math.floor((now - restStartedAt) / 1000));
+      }
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [isCompleted, restStartedAt, workoutStarted, workoutStartedAt]);
+
   const { height: screenHeight } = useWindowDimensions();
   const [isMenuVisible, setIsMenuVisible] = useState(false);
   const [menuTop, setMenuTop] = useState(0);
 
-  //   track log rep modal visibility
-  const [repModalVisible, setRepModalVisible] = useState(false);
-  const [placeholderRep, setPlaceholderRep] = useState<number>(0);
-  const [placeholderRepWeight, setPlaceholderRepWeight] = useState<number>(0);
   const [isSavingSet, setIsSavingSet] = useState(false);
-
-  // error msg function for log weight modal
   const [repError, setRepError] = useState<string>("");
 
-  // state to track the selected exercise for logging
-  const [selectedExerciseId, setSelectedExerciseId] = useState<number | null>(null);
+  const handleStartWorkout = useCallback(async () => {
+    if (isStartingWorkout || workoutId === null || exercises.length === 0) return;
 
-  const handleConfirmRep = async (targetExerciseId?: number) => {
+    setIsStartingWorkout(true);
+    const now = Date.now();
+    try {
+      const newSessionId = await createWorkoutSessionLocally(
+        workoutId,
+        new Date(now).toISOString(),
+      );
+      setSessionId(newSessionId);
+      setWorkoutStartedAt(now);
+      setWorkoutElapsedSeconds(0);
+      setActiveExerciseIndex(0);
+      setPlannedReps(exercises[0].reps_target ?? 0);
+      setPlannedWeight(0);
+      setPlanConfirmed(false);
+      setWorkoutStarted(true);
+    } catch (error) {
+      console.error("Failed to start workout session:", error);
+      Alert.alert("Unable to start workout", "Please try again.");
+    } finally {
+      setIsStartingWorkout(false);
+    }
+  }, [exercises, isStartingWorkout, workoutId]);
+
+  useEffect(() => {
+    if (
+      startImmediatelyParam !== "true" ||
+      isLoading ||
+      !workout ||
+      exercises.length === 0 ||
+      autoStartAttempted.current
+    ) {
+      return;
+    }
+
+    autoStartAttempted.current = true;
+    void handleStartWorkout();
+  }, [
+    exercises.length,
+    handleStartWorkout,
+    isLoading,
+    startImmediatelyParam,
+    workout,
+  ]);
+
+  const handleCompleteSet = async () => {
     if (isSavingSet) return;
 
-    const activeExerciseId = targetExerciseId ?? selectedExerciseId;
-
+    const currentExercise = exercises[activeExerciseIndex];
     if (
-      !Number.isFinite(placeholderRep) ||
-      placeholderRep <= 0 ||
-      !Number.isFinite(placeholderRepWeight) ||
-      placeholderRepWeight <= 0
+      !Number.isInteger(plannedReps) ||
+      plannedReps <= 0 ||
+      !Number.isFinite(plannedWeight) ||
+      plannedWeight <= 0
     ) {
       setRepError("Reps and weight must be greater than 0.");
       return;
     }
-
-    if (workoutId === null) {
-      setRepError("Invalid workout ID.");
-      return;
-    }
-
-    if (sessionId === null) {
+    if (sessionId === null || !currentExercise) {
       setRepError("Workout session is not ready.");
       return;
     }
 
-    if (activeExerciseId === null || activeExerciseId === undefined) {
-      setRepError("Invalid exercise ID.");
-      return;
-    }
-
     const setNumber =
-      loggedSets.filter((set) => set.exercise_id === activeExerciseId).length +
-      1;
-    const weightKg = toKg(placeholderRepWeight);
+      loggedSets.filter((set) => set.exercise_id === currentExercise.exercise_id)
+        .length + 1;
+    const weightKg = toKg(plannedWeight);
     const completedAt = new Date().toISOString();
 
     setIsSavingSet(true);
     try {
       const workoutSetId = await insertWorkoutSetLocally(
         sessionId,
-        activeExerciseId,
+        currentExercise.exercise_id,
         setNumber,
-        placeholderRep,
+        plannedReps,
         weightKg,
         null,
         completedAt,
         0,
       );
 
-      const newSet: WorkoutSet = {
-        workout_set_id: workoutSetId,
-        session_id: sessionId,
-        exercise_id: activeExerciseId,
-        set_number: setNumber,
-        reps: placeholderRep,
-        weight_kg: weightKg,
-        completed_at: completedAt,
-      };
-
-      setLoggedSets((previousSets) => [...previousSets, newSet]);
-      setPlaceholderRep(0);
-      setPlaceholderRepWeight(0);
+      setLoggedSets((previousSets) => [
+        ...previousSets,
+        {
+          workout_set_id: workoutSetId,
+          session_id: sessionId,
+          exercise_id: currentExercise.exercise_id,
+          set_number: setNumber,
+          reps: plannedReps,
+          weight_kg: weightKg,
+          completed_at: completedAt,
+        },
+      ]);
       setRepError("");
-      setRepModalVisible(false);
+      setRestStartedAt(Date.now());
+      setRestElapsedSeconds(0);
+      setIsResting(true);
     } catch (error) {
       console.error("Failed to save workout set:", error);
       setRepError("Unable to save set. Please try again.");
     } finally {
       setIsSavingSet(false);
+    }
+  };
+
+  const handleConfirmPlan = () => {
+    if (
+      !Number.isInteger(plannedReps) ||
+      plannedReps <= 0 ||
+      !Number.isFinite(plannedWeight) ||
+      plannedWeight <= 0
+    ) {
+      setRepError("Reps and weight must be greater than 0.");
+      return;
+    }
+
+    setRepError("");
+    setPlanConfirmed(true);
+  };
+
+  const handleEndRest = async () => {
+    if (isFinishingWorkout) return;
+    const currentExercise = exercises[activeExerciseIndex];
+    if (!currentExercise) return;
+
+    const completedSets = loggedSets.filter(
+      (set) => set.exercise_id === currentExercise.exercise_id,
+    ).length;
+    if (completedSets < 3) {
+      setIsResting(false);
+      setRestStartedAt(null);
+      return;
+    }
+
+    const nextExerciseIndex = exercises.findIndex(
+      (exercise, index) =>
+        index > activeExerciseIndex &&
+        loggedSets.filter((set) => set.exercise_id === exercise.exercise_id)
+          .length < 3,
+    );
+    if (nextExerciseIndex !== -1) {
+      setActiveExerciseIndex(nextExerciseIndex);
+      setPlannedReps(exercises[nextExerciseIndex].reps_target ?? 0);
+      setPlannedWeight(0);
+      setPlanConfirmed(false);
+      setRepError("");
+      setIsResting(false);
+      setRestStartedAt(null);
+      return;
+    }
+
+    if (sessionId === null || workoutStartedAt === null) {
+      Alert.alert("Unable to finish workout", "Workout session is not ready.");
+      return;
+    }
+
+    setIsFinishingWorkout(true);
+    const finishedAt = Date.now();
+    const endedAt = new Date(finishedAt).toISOString();
+    try {
+      await finishWorkoutSessionLocally(sessionId, endedAt);
+      setWorkoutElapsedSeconds(
+        Math.floor((finishedAt - workoutStartedAt) / 1000),
+      );
+      setIsResting(false);
+      setRestStartedAt(null);
+      setIsCompleted(true);
+    } catch (error) {
+      console.error("Failed to finish workout session:", error);
+      Alert.alert("Unable to finish workout", "Please try again.");
+    } finally {
+      setIsFinishingWorkout(false);
     }
   };
 
@@ -245,7 +379,6 @@ export default function viewActiveWworkouts() {
 
   // Closes the workout options menu
   const closeMenu = () => setMenuWorkoutId(null);
-  const [menuWorkoutId, setMenuWorkoutId] = useState<number | null>(null);
 
   // navigates user to the workout edit screen
   const handleEditWorkout = () => {
@@ -295,13 +428,6 @@ export default function viewActiveWworkouts() {
     setExpandedExerciseId((prev) => (prev === exerciseId ? null : exerciseId));
   };
 
-  const handleLogExercise = (exerciseId: number) => {
-    console.log(`Log set for exercise ID: ${exerciseId}`);
-    setSelectedExerciseId(exerciseId);
-    setRepModalVisible(true);
-    // Place your set logging or workout execution logic here
-  };
-
   if (isLoading) {
     return (
       <View style={styles.centerContainer}>
@@ -319,6 +445,233 @@ export default function viewActiveWworkouts() {
           <Text style={styles.errorText}>Workout not found.</Text>
         </View>
       </View>
+    );
+  }
+
+  if (workoutStarted) {
+    if (isCompleted) {
+      return (
+        <Pressable
+          style={[
+            styles.screen,
+            { alignItems: "center", justifyContent: "center" },
+          ]}
+          onPress={() => router.replace("/home")}
+        >
+          <Text style={[styles.sectionTitle, { textAlign: "center" }]}>
+            Workout complete!
+          </Text>
+          <Text
+            style={[
+              styles.workoutTitle,
+              { flex: 0, marginBottom: 12, textAlign: "center" },
+            ]}
+          >
+            {formatDuration(workoutElapsedSeconds)}
+          </Text>
+          <Text
+            style={[
+              styles.workoutDescription,
+              { marginBottom: 24, textAlign: "center" },
+            ]}
+          >
+            Total workout time
+          </Text>
+          <Text style={[styles.workoutDescription, { textAlign: "center" }]}>
+            Tap anywhere to return home
+          </Text>
+        </Pressable>
+      );
+    }
+
+    if (isResting) {
+      return (
+        <Pressable
+          style={[
+            styles.screen,
+            { alignItems: "center", justifyContent: "center" },
+          ]}
+          onPress={() => void handleEndRest()}
+          disabled={isFinishingWorkout}
+        >
+          <Text style={[styles.sectionTitle, { textAlign: "center" }]}>
+            Rest
+          </Text>
+          <Text
+            style={[
+              styles.workoutTitle,
+              {
+                flex: 0,
+                fontSize: 64,
+                marginVertical: 24,
+                textAlign: "center",
+                width: "100%",
+              },
+            ]}
+          >
+            {formatDuration(restElapsedSeconds)}
+          </Text>
+          <Text style={[styles.workoutDescription, { textAlign: "center" }]}>
+            {isFinishingWorkout
+              ? "Finishing workout..."
+              : "Tap anywhere when you are ready"}
+          </Text>
+          <Text style={[styles.loggedBadgeText, { marginTop: 32 }]}>
+            Workout time: {formatDuration(workoutElapsedSeconds)}
+          </Text>
+        </Pressable>
+      );
+    }
+
+    const currentExercise = exercises[activeExerciseIndex];
+    if (!currentExercise) {
+      return (
+        <View style={[styles.screen, styles.centerContainer]}>
+          <Text style={styles.errorText}>No exercise is available.</Text>
+        </View>
+      );
+    }
+
+    const currentSetNumber =
+      loggedSets.filter((set) => set.exercise_id === currentExercise.exercise_id)
+        .length + 1;
+
+    if (!planConfirmed) {
+      return (
+        <View style={[styles.screen, { paddingTop: 40 }]}>
+          <View style={styles.headerRow}>
+            <Text style={styles.sectionTitle}>
+              Exercise {activeExerciseIndex + 1} of {exercises.length}
+            </Text>
+          </View>
+          <View
+            style={{
+              flex: 1,
+              justifyContent: "center",
+              alignItems: "center",
+            }}
+          >
+            <Text
+              style={[
+                styles.workoutTitle,
+                {
+                  flex: 0,
+                  marginBottom: 12,
+                  textAlign: "center",
+                  width: "100%",
+                },
+              ]}
+            >
+              {currentExercise.name}
+            </Text>
+            <Text style={[styles.loggedBadgeText, { marginBottom: 28 }]}>
+              Workout time: {formatDuration(workoutElapsedSeconds)}
+            </Text>
+            <Text style={[styles.workoutDescription, { marginBottom: 28 }]}>
+              Set 1 of 3
+              {currentExercise.reps_target
+                ? ` · Target ${currentExercise.reps_target} reps`
+                : ""}
+            </Text>
+            <View style={styles.inputContainer}>
+              <FormInput
+                label="Planned reps"
+                placeholder="Enter reps"
+                value={plannedReps > 0 ? String(plannedReps) : ""}
+                onChangeText={(text) => {
+                  const value = Number.parseInt(text, 10);
+                  setPlannedReps(Number.isNaN(value) ? 0 : value);
+                  if (repError) setRepError("");
+                }}
+                keyboardType="number-pad"
+              />
+            </View>
+            <View style={styles.inputContainer}>
+              <FormInput
+                label={`Planned weight (${unit})`}
+                placeholder="Enter weight"
+                value={plannedWeight > 0 ? String(plannedWeight) : ""}
+                onChangeText={(text) => {
+                  const value = Number.parseFloat(text);
+                  setPlannedWeight(Number.isNaN(value) ? 0 : value);
+                  if (repError) setRepError("");
+                }}
+                keyboardType="decimal-pad"
+              />
+            </View>
+            {repError ? (
+              <Text style={[styles.errorText, { marginBottom: 16 }]}>
+                {repError}
+              </Text>
+            ) : null}
+            <Pressable
+              style={[
+                styles.logButton,
+                {
+                  alignItems: "center",
+                  paddingVertical: 16,
+                  marginLeft: 0,
+                },
+              ]}
+              onPress={handleConfirmPlan}
+            >
+              <Text style={styles.logButtonText}>Begin Set</Text>
+            </Pressable>
+          </View>
+        </View>
+      );
+    }
+
+    return (
+      <Pressable
+        style={[styles.screen, { paddingTop: 40 }]}
+        onPress={() => void handleCompleteSet()}
+        disabled={isSavingSet}
+      >
+        <View style={styles.headerRow}>
+          <Text style={styles.sectionTitle}>
+            Exercise {activeExerciseIndex + 1} of {exercises.length}
+          </Text>
+        </View>
+        <View
+          style={{
+            flex: 1,
+            justifyContent: "center",
+            alignItems: "center",
+          }}
+        >
+          <Text
+            style={[
+              styles.workoutTitle,
+              {
+                flex: 0,
+                marginBottom: 12,
+                textAlign: "center",
+                width: "100%",
+              },
+            ]}
+          >
+            {currentExercise.name}
+          </Text>
+          <Text style={[styles.loggedBadgeText, { marginBottom: 28 }]}>
+            Workout time: {formatDuration(workoutElapsedSeconds)}
+          </Text>
+          <Text style={[styles.workoutDescription, { marginBottom: 28 }]}>
+            Set {currentSetNumber} of 3
+            {currentExercise.reps_target
+              ? ` · Target ${currentExercise.reps_target} reps`
+              : ""}
+          </Text>
+          <Text style={[styles.workoutDescription, { marginBottom: 12 }]}>
+            {plannedWeight} {unit} × {plannedReps} reps
+          </Text>
+          <Text style={[styles.workoutDescription, { textAlign: "center" }]}>
+            {isSavingSet
+              ? "Saving set..."
+              : "Tap anywhere when you finish to start rest"}
+          </Text>
+        </View>
+      </Pressable>
     );
   }
 
@@ -372,64 +725,6 @@ export default function viewActiveWworkouts() {
         </Modal>
       </View>
 
-      {/* modal for logging reps */}
-      <Modal
-        animationType="slide"
-        transparent={true}
-        visible={repModalVisible}
-        onRequestClose={() => setRepModalVisible(false)}
-      >
-        <View style={styles.centeredView}>
-          <View style={styles.modalView}>
-            <Text style={styles.modalTitle}>Log Set</Text>
-
-            <View style={styles.inputContainer}>
-              <FormInput
-                label={`Enter rep`}
-                placeholder="Enter reps"
-                onChangeText={(text) => {
-                  const num = parseFloat(text);
-                  setPlaceholderRep(isNaN(num) ? 0 : num);
-                  if (repError) setRepError(""); // Clear error on typing
-                }}
-                keyboardType="numeric"
-              />
-              {repError ? (
-                <Text style={styles.errorText}>{repError}</Text>
-              ) : null}
-            </View>
-
-                        <View style={styles.inputContainer}>
-              <FormInput
-                label={`Enter weight (${unit})`}
-                placeholder="Enter weight"
-                onChangeText={(text) => {
-                  const num = parseFloat(text);
-                  setPlaceholderRepWeight(isNaN(num) ? 0 : num);
-                  if (repError) setRepError(""); // Clear error on typing
-                }}
-                keyboardType="numeric"
-              />
-              {repError ? (
-                <Text style={styles.errorText}>{repError}</Text>
-              ) : null}
-            </View>
-
-            <View style={styles.modalButtonContainer}>
-              <Pressable
-                style={[styles.modalButton]}
-                disabled={isSavingSet}
-                onPress={() => handleConfirmRep()}
-              >
-                <Text style={styles.textStyle}>
-                  {isSavingSet ? "Saving..." : "Confirm"}
-                </Text>
-              </Pressable>
-            </View>
-          </View>
-        </View>
-      </Modal>
-
       {/* name and desc */}
       <View style={styles.detailsContainer}>
         <View style={styles.headerRow}>
@@ -451,6 +746,29 @@ export default function viewActiveWworkouts() {
             ? `Description: ${workout.description}`
             : "No description"}
         </Text>
+        <Pressable
+          style={[
+            styles.logButton,
+            {
+              alignItems: "center",
+              paddingVertical: 14,
+              marginLeft: 0,
+              marginTop: 8,
+              opacity: exercises.length === 0 || isStartingWorkout ? 0.6 : 1,
+            },
+          ]}
+          onPress={() => void handleStartWorkout()}
+          disabled={exercises.length === 0 || isStartingWorkout}
+        >
+          <Text style={styles.logButtonText}>
+            {isStartingWorkout ? "Starting..." : "Start Workout"}
+          </Text>
+        </Pressable>
+        {exercises.length === 0 ? (
+          <Text style={[styles.errorText, { marginTop: 8 }]}>
+            Add exercises to this workout before starting.
+          </Text>
+        ) : null}
       </View>
 
       {/*  */}
@@ -461,7 +779,7 @@ export default function viewActiveWworkouts() {
         <FlatList<ExerciseItem>
           data={exercises}
           keyExtractor={(item) => `${item.workout_id}-${item.exercise_id}`}
-          scrollEnabled={false}
+          scrollEnabled
           contentContainerStyle={styles.exerciseListContent}
           renderItem={({ item, index }) => {
             const isExpanded = expandedExerciseId === item.exercise_id;
@@ -509,14 +827,6 @@ export default function viewActiveWworkouts() {
                     </View>
                   </View>
 
-                  {/* Log Exercise Button */}
-                  <TouchableOpacity
-                    style={styles.logButton}
-                    onPress={() => handleLogExercise(item.exercise_id)}
-                    activeOpacity={0.7}
-                  >
-                    <Text style={styles.logButtonText}>Log Set</Text>
-                  </TouchableOpacity>
                 </View>
 
                 {/* Instructions Dropdown Toggle */}
