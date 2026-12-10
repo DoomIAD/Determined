@@ -10,13 +10,13 @@ import {
 
 // Theme and styles
 import { useTheme } from "@/components/theme/GetTheme";
-import { useLoginStyles } from "@/components/theme/loginThemes";
+import { useLoginStyles } from "@/components/theme/globalStyles";
 
 // Inputs and components
 import HeightInput from "@/components/unitLocalization/HeightInput";
 import PrimaryButton from "../components/buttons/PrimaryButton";
 import DatePicker from "../components/forms/DatePicker";
-import ModalDropdown from "../components/forms/ModalDropdown";
+import ModalDropdown from "../components/forms/ModalDropdown3";
 
 // Database functions
 import { updateSettingsUnits } from "@/db/settings";
@@ -129,6 +129,11 @@ export default function AssessmentScreen() {
 
                     <ModalDropdown
                         data={["Male", "Female", "Other"]}
+                        value={
+                            gender
+                                ? gender.charAt(0).toUpperCase() + gender.slice(1)
+                                : null
+                        }
                         onSelect={(item) => {
                             setGender(
                                 item.toLowerCase() as

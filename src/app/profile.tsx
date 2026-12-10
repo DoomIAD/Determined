@@ -1,14 +1,14 @@
 ﻿// The import basics
 import BottomNavigation from "@/components/navigation/BottomNavigation";
 import { useTheme } from "@/components/theme/GetTheme";
-import { useProfileStyles } from "@/components/theme/profileThemes";
+import { useProfileStyles } from "@/components/theme/globalStyles";
 import { getSettings, updateSettingsBasic } from "@/db/settings";
 import Ionicons from "@react-native-vector-icons/ionicons/static"; // New button lets Icons be used
 import { Button } from "@rneui/themed";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Alert, ScrollView, Text, View } from "react-native";
-import ModalDropdown from "../components/forms/ModalDropdown2"; // uses a modified dropdown
+import ModalDropdown from "../components/forms/ModalDropdown2";
 // --------------------------------------------------------------------------
 
 // Descriptors for all of the buttons that change to match selection

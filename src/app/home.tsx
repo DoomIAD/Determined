@@ -14,7 +14,7 @@ import {
 // across the entire application.
 
 import BottomNavigation from "@/components/navigation/BottomNavigation";
-import { useHomeStyles } from "@/components/theme/homeThemes";
+import { useHomeStyles } from "@/components/theme/globalStyles";
 import useWeightUnits from "@/components/unitLocalization/useWeightUnits";
 import { getUserId } from "@/db/userAttributes";
 import {

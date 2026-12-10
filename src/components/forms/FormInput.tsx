@@ -5,7 +5,7 @@ import {
     TextInputProps,
     View
 } from "react-native";
-import { useFormStyles } from "../theme/formThemes";
+import { useFormStyles } from "../theme/globalStyles";
 
 
 interface FormInputProps extends TextInputProps {

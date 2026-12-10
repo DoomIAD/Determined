@@ -18,7 +18,7 @@ import {
 } from "react-native";
 import FormInput from "../components/forms/FormInput";
 
-import { useDetailedWorkoutStyles } from "@/components/theme/detailedworkoutThemes";
+import { useDetailedWorkoutStyles } from "@/components/theme/globalStyles";
 import useWeightUnits from "@/components/unitLocalization/useWeightUnits";
 import {
     getExercisesForWorkout,

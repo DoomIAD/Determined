@@ -8,7 +8,7 @@ import {
   type Gender,
 } from "../db/userAttributes";
 // All of the imports
-import { useProfileStyles } from "@/components/theme/profileThemes";
+import { useProfileStyles } from "@/components/theme/globalStyles";
 import CircumferenceInput from "@/components/unitLocalization/CircumferenceInput";
 import HeightInput from "@/components/unitLocalization/HeightInput";
 import { getMostRecentWeight } from "@/db/weight_entries";

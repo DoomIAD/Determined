@@ -4,7 +4,7 @@ import { router } from "expo-router";
 import { disableWeightReminder, enableWeightReminder } from "@/components/notis/weightNotification";
 import { clearWorkoutReminders, syncWorkoutReminders } from "@/components/notis/workoutReminder";
 import { useTheme } from "@/components/theme/GetTheme";
-import { useProfileStyles } from "@/components/theme/profileThemes";
+import { useProfileStyles } from "@/components/theme/globalStyles";
 import { getSettings, updateSettingsNotifications } from "@/db/settings";
 import { faCircleArrowLeft } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";

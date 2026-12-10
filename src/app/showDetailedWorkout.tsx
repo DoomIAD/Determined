@@ -1,4 +1,4 @@
-import { useDetailedWorkoutStyles } from "@/components/theme/detailedworkoutThemes";
+import { useDetailedWorkoutStyles } from "@/components/theme/globalStyles";
 import { useTheme } from "@/components/theme/GetTheme";
 import {
     getWorkoutExerciseDetails,

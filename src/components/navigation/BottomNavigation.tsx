@@ -1,5 +1,5 @@
 import { usePathname, useRouter } from "expo-router";
-import { useHomeStyles } from "@/components/theme/homeThemes";
+import { useHomeStyles } from "@/components/theme/globalStyles";
 import { Image, Pressable, Text, View } from "react-native";
 
 const navigationItems = [

@@ -1,7 +1,7 @@
 import { useTheme } from "@/components/theme/GetTheme";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { Pressable, Text, View } from "react-native";
-import { useWorkoutStyles } from "../theme/workoutThemes";
+import { useWorkoutStyles } from "../theme/globalStyles";
 export type DropdownOption = {
   value: number;
   label: string;

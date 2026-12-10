@@ -1,5 +1,5 @@
 import { useTheme } from "@/components/theme/GetTheme";
-import { useWorkoutStyles } from "@/components/theme/workoutThemes";
+import { useWorkoutStyles } from "@/components/theme/globalStyles";
 import {
   getLocalExercises,
   type ExerciseSelection,

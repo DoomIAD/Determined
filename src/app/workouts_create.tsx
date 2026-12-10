@@ -32,7 +32,7 @@ import {
 } from "../db/workouts_create";
 
 import BottomNavigation from "@/components/navigation/BottomNavigation";
-import { useWorkoutStyles } from "@/components/theme/workoutThemes";
+import { useWorkoutStyles } from "@/components/theme/globalStyles";
 
 // --------------------------------------------------------------------------
 

@@ -17,7 +17,7 @@ import {
 
 // Shared design constants used throughout the app.
 import BottomNavigation from "@/components/navigation/BottomNavigation";
-import { useWorkoutStyles } from "@/components/theme/workoutThemes";
+import { useWorkoutStyles } from "@/components/theme/globalStyles";
 import {
     getAllWorkouts,
     offlineDeleteWorkout,

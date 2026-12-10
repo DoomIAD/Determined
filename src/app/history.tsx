@@ -44,7 +44,7 @@ import FormInput from "../components/forms/FormInput";
 
 import BottomNavigation from "@/components/navigation/BottomNavigation";
 import { markWeightLoggedToday } from "@/components/notis/weightNotification";
-import { useHistoryStyles } from "@/components/theme/historyThemes";
+import { useHistoryStyles } from "@/components/theme/globalStyles";
 import useWeightUnits from "@/components/unitLocalization/useWeightUnits";
 import { getExerciseById, type Exercise } from "@/db/workouts_main";
 import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
