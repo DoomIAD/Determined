@@ -1,4 +1,6 @@
-import { dbPromise } from "./database";
+import { dbPromise } from './database';
+import { exerciseDbPromise } from "./exerciseDatabase";
+
 
 type Flag = 0 | 1;
 
@@ -19,6 +21,29 @@ export type WorkoutRow = {
     synced: number;
     is_deleted: number;
 };
+
+async function validateExerciseIds(exerciseIds: number[]): Promise<void> {
+  const uniqueIds = [...new Set(exerciseIds)];
+
+  if (uniqueIds.length === 0) return;
+
+  const exerciseDb = await exerciseDbPromise;
+  const placeholders = uniqueIds.map(() => "?").join(", ");
+
+  const rows = await exerciseDb.getAllAsync<{ exercise_id: number }>(
+    `SELECT exercise_id
+     FROM exercises
+     WHERE exercise_id IN (${placeholders})`,
+    uniqueIds
+  );
+
+  const existingIds = new Set(rows.map((row) => row.exercise_id));
+  const missingIds = uniqueIds.filter((id) => !existingIds.has(id));
+
+  if (missingIds.length > 0) {
+    throw new Error(`Unknown exercise IDs: ${missingIds.join(", ")}`);
+  }
+}
 
 // Get all active workouts.
 export async function getAllWorkouts() {
@@ -95,49 +120,78 @@ function safeParseJson(value: string | null): string[] {
 
 // Get all active exercises belonging to a workout.
 export async function getExercisesForWorkout(workoutId: number) {
-    const db = await dbPromise;
+  const db = await dbPromise;
+  const exerciseDb = await exerciseDbPromise;
 
-    const result = await db.getAllAsync(
-        `SELECT
-            we.workout_id,
-            we.exercise_id,
-            we.sort_order,
-            we.sets_target,
-            we.reps_target,
-            e.name,
-            e.force,
-            e.level,
-            e.mechanic,
-            e.equipment,
-            e.category,
-            e.met_value,
-            e.primary_muscles,
-            e.secondary_muscles,
-            e.instructions,
-            e.images
-         FROM workout_exercises we
-         INNER JOIN exercises e
-            ON we.exercise_id = e.exercise_id
-         WHERE we.workout_id = ?
-           AND we.is_deleted = 0
-         ORDER BY we.sort_order ASC`,
-        [workoutId]
-    );
+  // Get exercise relationships from fitness.db.
+  const workoutExercises = await db.getAllAsync<{
+    workout_id: number;
+    exercise_id: number;
+    sort_order: number;
+    sets_target: number | null;
+    reps_target: number | null;
+  }>(
+    `SELECT
+       workout_id,
+       exercise_id,
+       sort_order,
+       sets_target,
+       reps_target
+     FROM workout_exercises
+     WHERE workout_id = ?
+       AND is_deleted = 0
+     ORDER BY sort_order ASC`,
+    [workoutId]
+  );
 
-    return result.map((row: any) => ({
-        ...row,
-        instructions: safeParseJson(row.instructions),
-        primary_muscles: safeParseJson(row.primary_muscles),
-        secondary_muscles: safeParseJson(row.secondary_muscles),
-        images: safeParseJson(row.images),
-    }));
+  if (workoutExercises.length === 0) return [];
+
+  const exerciseIds = [
+    ...new Set(workoutExercises.map((row) => row.exercise_id)),
+  ];
+
+  const placeholders = exerciseIds.map(() => "?").join(", ");
+
+  // Get exercise details from exercises.db.
+  const exercises = await exerciseDb.getAllAsync<Exercise>(
+    `SELECT *
+     FROM exercises
+     WHERE exercise_id IN (${placeholders})`,
+    exerciseIds
+  );
+
+  const exerciseMap = new Map(
+    exercises.map((exercise) => [exercise.exercise_id, exercise])
+  );
+
+  // Combine workout relationships with exercise details.
+  return workoutExercises.flatMap((workoutExercise) => {
+    const exercise = exerciseMap.get(workoutExercise.exercise_id);
+
+    // Skip relationships pointing to missing catalog entries.
+    if (!exercise) {
+        console.warn(
+            `Exercise ${workoutExercise.exercise_id} was not found in exercises.db`
+        );
+        return [];
+    }
+
+    return [{
+      ...workoutExercise,
+      ...exercise,
+      instructions: safeParseJson(exercise.instructions),
+      primary_muscles: safeParseJson(exercise.primary_muscles),
+      secondary_muscles: safeParseJson(exercise.secondary_muscles),
+      images: safeParseJson(exercise.images),
+    }];
+  });
 }
 
 // Get an exercise directly from the exercises table.
 export async function getExerciseById(
     exerciseId: number
 ): Promise<Exercise | null> {
-    const db = await dbPromise;
+    const db = await exerciseDbPromise;
 
     const result = await db.getFirstAsync<Exercise>(
         `SELECT
@@ -324,33 +378,18 @@ export async function updateWorkout({
 
     // Validate and normalize exercise IDs.
     const normalizedExerciseIds = [
-        ...new Set(exerciseIds.map(Number))
-    ];
+        ...new Set(exerciseIds.map(Number)),
+        ];
 
-    for (const exerciseId of normalizedExerciseIds) {
+        for (const exerciseId of normalizedExerciseIds) {
         if (!Number.isInteger(exerciseId)) {
             throw new Error(`Invalid exercise ID: ${exerciseId}`);
         }
-
-        const existingExercise = await db.getFirstAsync<{
-            exercise_id: number;
-        }>(
-            `SELECT exercise_id
-             FROM exercises
-             WHERE exercise_id = ?`,
-            [exerciseId]
-        );
-
-        if (!existingExercise) {
-            throw new Error(
-                `Exercise not found in local database: ${exerciseId}`
-            );
         }
-    }
 
-    await db.withTransactionAsync(async () => {
+        await validateExerciseIds(normalizedExerciseIds);
+        await db.withTransactionAsync(async () => {
 
-        // Update workout template.
         await db.runAsync(
             `UPDATE workouts
              SET name = ?,

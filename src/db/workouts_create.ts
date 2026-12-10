@@ -1,4 +1,5 @@
 import { dbPromise } from "./database";
+import { exerciseDbPromise } from "./exerciseDatabase";
 
 type Flag = 0 | 1;
 
@@ -16,6 +17,31 @@ export type ExerciseSelection = {
   instructions: string[];
   images: string[];
 };
+
+async function validateExerciseIds(exerciseIds: number[]): Promise<void> {
+  const uniqueIds = [...new Set(exerciseIds)];
+
+  if (uniqueIds.length === 0) return;
+
+  const exerciseDb = await exerciseDbPromise;
+  const placeholders = uniqueIds.map(() => "?").join(", ");
+
+  const rows = await exerciseDb.getAllAsync<{ exercise_id: number }>(
+    `SELECT exercise_id
+     FROM exercises
+     WHERE exercise_id IN (${placeholders})`,
+    uniqueIds
+  );
+
+  const existingIds = new Set(rows.map((row) => row.exercise_id));
+  const missingIds = uniqueIds.filter((id) => !existingIds.has(id));
+
+  if (missingIds.length > 0) {
+    throw new Error(
+      `Unknown exercise IDs: ${missingIds.join(", ")}`
+    );
+  }
+}
 
 // Creates a workout template and links its exercises in one transaction.
 // Pass workoutId when the workout already has an ID from the server;
@@ -46,6 +72,8 @@ export async function createWorkout({
   const db = await dbPromise;
 
   let finalWorkoutId = 0;
+
+  await validateExerciseIds(exerciseIds);
 
   await db.withTransactionAsync(async () => {
     const result = await db.runAsync(
@@ -102,8 +130,22 @@ type ExerciseRow = {
   images: string | null;
 };
 
+function parseJsonArray(value: string | null): string[] {
+  if (!value) return [];
+
+  try {
+    const parsed: unknown = JSON.parse(value);
+
+    return Array.isArray(parsed)
+      ? parsed.filter((item): item is string => typeof item === "string")
+      : [];
+  } catch {
+    return [];
+  }
+}
+
 export async function getLocalExercises(): Promise<ExerciseSelection[]> {
-  const db = await dbPromise;
+  const db = await exerciseDbPromise;
 
   const result = await db.getAllAsync<ExerciseRow>(
     `SELECT
@@ -123,18 +165,18 @@ export async function getLocalExercises(): Promise<ExerciseSelection[]> {
      ORDER BY name COLLATE NOCASE ASC`
   );
 
-  return result.map((ex) => ({
-    exerciseId: ex.exercise_id,
-    name: ex.name,
-    force: ex.force,
-    level: ex.level,
-    mechanic: ex.mechanic,
-    equipment: ex.equipment,
-    category: ex.category,
-    metValue: ex.met_value,
-    primaryMuscles: JSON.parse(ex.primary_muscles || "[]"),
-    secondaryMuscles: JSON.parse(ex.secondary_muscles || "[]"),
-    instructions: JSON.parse(ex.instructions || "[]"),
-    images: JSON.parse(ex.images || "[]"),
-  }));
+return result.map((ex) => ({
+  exerciseId: ex.exercise_id,
+  name: ex.name,
+  force: ex.force,
+  level: ex.level,
+  mechanic: ex.mechanic,
+  equipment: ex.equipment,
+  category: ex.category,
+  metValue: ex.met_value,
+  primaryMuscles: parseJsonArray(ex.primary_muscles),
+  secondaryMuscles: parseJsonArray(ex.secondary_muscles),
+  instructions: parseJsonArray(ex.instructions),
+  images: parseJsonArray(ex.images),
+}));
 }

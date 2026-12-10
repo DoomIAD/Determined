@@ -14,6 +14,14 @@ const createPageTitleStyle = (Colors: ThemeColors) => ({
   fontWeight: "700" as const,
 });
 
+const createPageSubtitleStyle = (Colors: ThemeColors) => ({
+  color: Colors.secondaryText,
+  fontSize: 19,
+  fontWeight: "400" as const,
+});
+
+const pageHeaderTopPadding = Layout.spacingLg + Layout.spacingXl + 20;
+
 const createDetailedWorkoutStyles = (Colors: ThemeColors) =>
   StyleSheet.create({
 
@@ -486,7 +494,7 @@ const createHistoryStyles = (Colors: ThemeColors) =>
   // Bottom padding keeps the final section above the navigation bar.
   scrollContent: {
     paddingHorizontal: Layout.screenPadding,
-    paddingTop: Layout.spacingXl,
+    paddingTop: pageHeaderTopPadding,
     paddingBottom: 110,
   },
 
@@ -500,8 +508,7 @@ const createHistoryStyles = (Colors: ThemeColors) =>
   },
 
   greeting: {
-    color: Colors.secondaryText,
-    fontSize: 14,
+    ...createPageSubtitleStyle(Colors),
   },
 
   title: createPageTitleStyle(Colors),
@@ -915,7 +922,7 @@ const createHomeStyles = (Colors: ThemeColors) =>
   // Bottom padding keeps the final section above the navigation bar.
   scrollContent: {
     paddingHorizontal: Layout.screenPadding,
-    paddingTop: Layout.spacingXl,
+    paddingTop: pageHeaderTopPadding,
     paddingBottom: 110,
   },
 
@@ -935,9 +942,7 @@ const createHomeStyles = (Colors: ThemeColors) =>
   title: createPageTitleStyle(Colors),
 
   subtitle: {
-    color: Colors.primaryText,
-    fontSize: 15,
-    fontWeight: "700",
+    ...createPageSubtitleStyle(Colors),
   },
 
   // Temporary circular profile button.
@@ -1351,7 +1356,7 @@ const createLoginStyles = (Colors: ThemeColors) =>
     },
 
     secondaryButton: {
-        backgroundColor: Colors.secondaryText,
+        backgroundColor: Colors.primaryContainer,
     },
   })
 
@@ -1373,14 +1378,17 @@ const createProfileStyles = (Colors: ThemeColors) =>
   },
   settingsScrollContent: {
     padding: 20,
+    paddingTop: Layout.spacingLg,
     paddingBottom: 110,
   },
   title: {
-    color: Colors.primaryText,
-    fontSize: 30,
-    fontWeight: "700",
+    ...createPageTitleStyle(Colors),
     marginLeft: 10,
-    paddingTop: 10,
+    marginBottom: Layout.spacingXs,
+  },
+  subtitle: {
+    ...createPageSubtitleStyle(Colors),
+    marginLeft: 10,
   },
   description: {
     color: Colors.secondaryText,
@@ -1426,11 +1434,11 @@ const createProfileStyles = (Colors: ThemeColors) =>
     fontSize: 14,
   },
   titleBar: {
-    marginTop: 5,
+    marginTop: Layout.spacingXl,
+    marginBottom: Layout.spacingXl,
     width: '100%',
-    height: 100,
-    flexDirection: 'row',
-    alignItems: 'center',
+    paddingTop: 20,
+    alignItems: 'flex-start',
   },
 
   // New Styles for the button styling
@@ -1627,9 +1635,7 @@ const createWorkoutStyles = (Colors: ThemeColors) =>
   title: createPageTitleStyle(Colors),
 
   subtitle: {
-    color: Colors.secondaryText,
-    fontSize: 19,
-    fontWeight: "400",
+    ...createPageSubtitleStyle(Colors),
   },
 
   section: {

@@ -1,4 +1,5 @@
 import { dbPromise } from "./database";
+import { exerciseDbPromise } from "./exerciseDatabase";
 
 // All functions for workouts.tsx & showDetailedWorkout.tsx
 
@@ -15,6 +16,21 @@ export type WorkoutSet = {
     weight_kg: number | null;
     completed_at: string | null;
 };
+
+async function validateExerciseId(exerciseId: number): Promise<void> {
+  const exerciseDb = await exerciseDbPromise;
+
+  const exercise = await exerciseDb.getFirstAsync<{ exercise_id: number }>(
+    `SELECT exercise_id
+     FROM exercises
+     WHERE exercise_id = ?`,
+    [exerciseId]
+  );
+
+  if (!exercise) {
+    throw new Error(`Exercise not found: ${exerciseId}`);
+  }
+}
 
 export async function getOrCreateActiveWorkoutSession(
     workoutId: number
@@ -124,7 +140,7 @@ export async function getRecentWorkouts(
             ON w.workout_id = s.workout_id
         LEFT JOIN workout_sets ws
             ON ws.session_id = s.session_id
-        WHERE w.is_deleted = 0
+        WHERE w.is_deleted = 0 AND s.ended_at IS NOT NULL
         GROUP BY
             s.session_id,
             w.workout_id,
@@ -183,29 +199,60 @@ export async function getExerciseProgression(
 
 // Gets exercises that have logged sets, newest first.
 export async function getPastExercises(
-    limit: number = 10
+  limit: number = 10
 ): Promise<PastExercise[]> {
-    const db = await dbPromise;
+  const db = await dbPromise;
+  const exerciseDb = await exerciseDbPromise;
 
-    return await db.getAllAsync<PastExercise>(
-        `
-        SELECT
-            e.exercise_id AS id,
-            e.name AS name,
-            MAX(COALESCE(ws.completed_at, s.started_at)) AS date
-        FROM workout_sets ws
-        INNER JOIN exercises e
-            ON e.exercise_id = ws.exercise_id
-        INNER JOIN workout_sessions s
-            ON s.session_id = ws.session_id
-        GROUP BY
-            e.exercise_id,
-            e.name
-        ORDER BY date DESC
-        LIMIT ?
-        `,
-        [limit]
-    );
+  const history = await db.getAllAsync<{
+    id: number;
+    date: string | null;
+  }>(
+    `SELECT
+       ws.exercise_id AS id,
+       MAX(COALESCE(ws.completed_at, s.started_at)) AS date
+     FROM workout_sets ws
+     INNER JOIN workout_sessions s
+       ON s.session_id = ws.session_id
+     GROUP BY ws.exercise_id
+     ORDER BY date DESC
+     LIMIT ?`,
+    [limit]
+  );
+
+  if (history.length === 0) return [];
+
+  const ids = history.map((row) => row.id);
+  const placeholders = ids.map(() => "?").join(", ");
+
+  const exercises = await exerciseDb.getAllAsync<{
+    exercise_id: number;
+    name: string;
+  }>(
+    `SELECT exercise_id, name
+     FROM exercises
+     WHERE exercise_id IN (${placeholders})`,
+    ids
+  );
+
+  const exerciseMap = new Map(
+    exercises.map((exercise) => [
+      exercise.exercise_id,
+      exercise.name,
+    ])
+  );
+
+  return history.flatMap((row) => {
+    const name = exerciseMap.get(row.id);
+
+    if (!name) return [];
+
+    return [{
+      id: row.id,
+      name,
+      date: row.date,
+    }];
+  });
 }
 
 // --------------------------------------------------
@@ -242,34 +289,76 @@ export async function getExerciseSets(
 
 // Gets exercises and sets from one session belonging to a workout template.
 export async function getWorkoutExerciseDetails(
-    workoutId: number,
-    sessionId: number,
+  workoutId: number,
+  sessionId: number
 ): Promise<WorkoutExerciseDetail[]> {
-    const db = await dbPromise;
+  const db = await dbPromise;
+  const exerciseDb = await exerciseDbPromise;
 
-    return await db.getAllAsync<WorkoutExerciseDetail>(
-        `
-        SELECT
-            e.exercise_id,
-            e.name AS exercise_name,
-            ws.workout_set_id,
-            ws.session_id,
-            ws.set_number,
-            ws.reps,
-            ws.weight_kg,
-            ws.completed_at
-        FROM workout_exercises we
-        INNER JOIN exercises e
-            ON e.exercise_id = we.exercise_id
-        LEFT JOIN workout_sets ws
-            ON ws.exercise_id = we.exercise_id
-            AND ws.session_id = ?
-        WHERE we.workout_id = ?
-          AND we.is_deleted = 0
-        ORDER BY we.sort_order ASC, ws.set_number ASC
-        `,
-        [sessionId, workoutId]
-    );
+  // Retrieve workout exercises and logged sets from fitness.db.
+  const rows = await db.getAllAsync<{
+    exercise_id: number;
+    workout_set_id: number | null;
+    session_id: number | null;
+    set_number: number | null;
+    reps: number | null;
+    weight_kg: number | null;
+    completed_at: string | null;
+  }>(
+    `SELECT
+       we.exercise_id,
+       ws.workout_set_id,
+       ws.session_id,
+       ws.set_number,
+       ws.reps,
+       ws.weight_kg,
+       ws.completed_at
+     FROM workout_exercises we
+     LEFT JOIN workout_sets ws
+       ON ws.exercise_id = we.exercise_id
+       AND ws.session_id = ?
+     WHERE we.workout_id = ?
+       AND we.is_deleted = 0
+     ORDER BY we.sort_order ASC, ws.set_number ASC`,
+    [sessionId, workoutId]
+  );
+
+  if (rows.length === 0) return [];
+
+  const exerciseIds = [
+    ...new Set(rows.map((row) => row.exercise_id)),
+  ];
+
+  const placeholders = exerciseIds.map(() => "?").join(", ");
+
+  // Retrieve exercise names from exercises.db.
+  const exercises = await exerciseDb.getAllAsync<{
+    exercise_id: number;
+    name: string;
+  }>(
+    `SELECT exercise_id, name
+     FROM exercises
+     WHERE exercise_id IN (${placeholders})`,
+    exerciseIds
+  );
+
+  const exerciseMap = new Map(
+    exercises.map((exercise) => [
+      exercise.exercise_id,
+      exercise.name,
+    ])
+  );
+
+  return rows.flatMap((row) => {
+    const exerciseName = exerciseMap.get(row.exercise_id);
+
+    if (!exerciseName) return [];
+
+    return [{
+      ...row,
+      exercise_name: exerciseName,
+    }];
+  });
 }
 
 // --------------------------------------------------
@@ -348,6 +437,7 @@ export async function insertWorkoutSetLocally(
     synced: 0 | 1 = 0
 ): Promise<number> {
     const db = await dbPromise;
+    await validateExerciseId(exerciseId);
 
     const result = await db.runAsync(
         `

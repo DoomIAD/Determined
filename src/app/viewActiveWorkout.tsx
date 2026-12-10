@@ -1,6 +1,4 @@
 import { useTheme } from "@/components/theme/GetTheme";
-import { faCircleArrowLeft } from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
@@ -28,9 +26,9 @@ import {
     type WorkoutRow,
 } from "@/db/workouts_main";
 import {
-  getOrCreateActiveWorkoutSession,
-  insertWorkoutSetLocally,
-  type WorkoutSet,
+    getOrCreateActiveWorkoutSession,
+    insertWorkoutSetLocally,
+    type WorkoutSet,
 } from "@/db/workoutSets";
 
 export interface ExerciseItem {
@@ -316,16 +314,6 @@ export default function viewActiveWworkouts() {
     return (
       <View>
         <View style={styles.backButtonContainer}>
-          <Pressable onPress={handleBacktrack} hitSlop={10}>
-            <View style={styles.backButton}>
-              <FontAwesomeIcon
-                icon={faCircleArrowLeft}
-                style={styles.backIcon}
-                size={30}
-              />
-              <Text style={styles.backText}>Go Back</Text>
-            </View>
-          </Pressable>
         </View>
         <View style={styles.centerContainer}>
           <Text style={styles.errorText}>Workout not found.</Text>
@@ -339,16 +327,6 @@ export default function viewActiveWworkouts() {
       <View style={styles.topComponent}>
         {/* back bar and edit widget */}
         <View style={styles.backButtonContainer}>
-          <Pressable onPress={handleBacktrack} hitSlop={10}>
-            <View style={styles.backButton}>
-              <FontAwesomeIcon
-                icon={faCircleArrowLeft}
-                style={styles.backIcon}
-                size={30}
-              />
-              <Text style={styles.backText}>Go Back</Text>
-            </View>
-          </Pressable>
         </View>
 
         <Pressable

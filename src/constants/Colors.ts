@@ -34,17 +34,17 @@ export type ThemeColors = {
 };
 
 export const lightColors: ThemeColors = {
-  primaryText: "#1F1635",
-  secondaryText: "#6B6478",
-  tertiaryText: "#46366e",
+  primaryText: "#172B1D",
+  secondaryText: "#637568",
+  tertiaryText: "#2D6A3C",
 
-  primary: "#6D28D9",
-  primaryContainer: "#EDE9FE",
+  primary: "#39834A",
+  primaryContainer: "#E2F2E5",
 
 
-  border: "#E5E0EF",
+  border: "#D8E9DB",
   surface: "#FFFFFF",
-  background: "#FAF9FF",
+  background: "#FAFCFA",
 
 
   success: '#22C55E',
@@ -53,29 +53,29 @@ export const lightColors: ThemeColors = {
 
 
   // colors for chat page
-  textInput: "#F3F4F6",
-  userMessage: "#ae8be6",
-  coachMessage: "#725a99",
-  textSubtitle: "#6B6478",
+  textInput: "#F1F5F2",
+  userMessage: "#A8D5B0",
+  coachMessage: "#397448",
+  textSubtitle: "#637568",
 
-  shadow: "#243B59",
-  card: "#d1bef0",
-  switchOn: "#9269d4",
-  switchOff: "#ad9cc9",
+  shadow: "#203B28",
+  card: "#C8E6CE",
+  switchOn: "#39834A",
+  switchOff: "#AFC5B3",
 };
 
 export const darkColors: ThemeColors = {
-  primaryText: "#F7F2FF",
-  secondaryText: "#C4BBD3",
-  tertiaryText: "rgb(182, 170, 201)",
+  primaryText: "#F4FFF6",
+  secondaryText: "#BFD1C2",
+  tertiaryText: "#A8D5B0",
 
-  primary: "#B69CFF",
-  primaryContainer: "#382568",
+  primary: "#77C987",
+  primaryContainer: "#244A2D",
 
 
-  border: "#3A3348",
-  surface: "#201B2B",
-  background: "#12101A",
+  border: "#34483A",
+  surface: "#1B241D",
+  background: "#101510",
 
 
   success: '#22C55E',
@@ -84,15 +84,15 @@ export const darkColors: ThemeColors = {
 
 
   // colors for chat page
-  textInput: "#382568",
-  userMessage: "#ae8be6",
-  coachMessage: "#d2bdf3",
-  textSubtitle: "#C4BBD3",
+  textInput: "#25352A",
+  userMessage: "#397448",
+  coachMessage: "#B7E2BF",
+  textSubtitle: "#BFD1C2",
 
-  shadow: "#201620",
-  card: "#28242e",
-  switchOn: "#7664a7",
-  switchOff: "#2a233b",
+  shadow: "#101A12",
+  card: "#24352A",
+  switchOn: "#77C987",
+  switchOff: "#34483A",
 };
 
 const Colors = lightColors;

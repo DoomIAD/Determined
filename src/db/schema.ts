@@ -10,7 +10,6 @@ async function resetDatabase() {
         DROP TABLE IF EXISTS schedules;
         DROP TABLE IF EXISTS workout_sets;
         DROP TABLE IF EXISTS workout_exercises;
-        DROP TABLE IF EXISTS exercises;
         DROP TABLE IF EXISTS workouts;
         DROP TABLE IF EXISTS settings;
         DROP TABLE IF EXISTS user_attributes;
@@ -19,7 +18,6 @@ async function resetDatabase() {
         PRAGMA foreign_keys = ON;
     `);
 }
-
 // Creates the database
 // dbPromise is assumed to be defined elsewhere in your project, as before.
 
@@ -50,24 +48,6 @@ export async function initializeDatabase() {
             updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
             synced INTEGER NOT NULL DEFAULT 1 CHECK (synced IN (0, 1))
         );
-
-        CREATE TABLE IF NOT EXISTS exercises (
-            exercise_id INTEGER PRIMARY KEY,
-            name TEXT NOT NULL,
-            force TEXT,
-            level TEXT,
-            mechanic TEXT,
-            equipment TEXT,
-            category TEXT,
-            met_value REAL CHECK (met_value IS NULL OR met_value > 0),
-            primary_muscles TEXT CHECK (primary_muscles IS NULL OR json_valid(primary_muscles)),     -- JSON array
-            secondary_muscles TEXT CHECK (secondary_muscles IS NULL OR json_valid(secondary_muscles)), -- JSON array
-            instructions TEXT CHECK (instructions IS NULL OR json_valid(instructions)),               -- JSON array
-            images TEXT CHECK (images IS NULL OR json_valid(images))                                  -- JSON array
-        );
-
-        CREATE INDEX IF NOT EXISTS idx_exercises_name ON exercises(name COLLATE NOCASE);
-        CREATE INDEX IF NOT EXISTS idx_exercises_category ON exercises(category);
 
         -- Single-row table, enforced by the CHECK on id.
         CREATE TABLE IF NOT EXISTS settings (
@@ -128,10 +108,6 @@ export async function initializeDatabase() {
 
             FOREIGN KEY (workout_id)
                 REFERENCES workouts(workout_id)
-                ON DELETE CASCADE,
-
-            FOREIGN KEY (exercise_id)
-                REFERENCES exercises(exercise_id)
                 ON DELETE CASCADE
         );
 
@@ -172,11 +148,7 @@ export async function initializeDatabase() {
 
             FOREIGN KEY (session_id)
                 REFERENCES workout_sessions(session_id)
-                ON DELETE CASCADE,
-
-            FOREIGN KEY (exercise_id)
-                REFERENCES exercises(exercise_id)
-                ON DELETE RESTRICT
+                ON DELETE CASCADE
         );
 
         -- Supports "history / personal record for exercise X" queries.

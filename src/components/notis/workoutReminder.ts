@@ -1,6 +1,6 @@
 import { dbPromise } from '@/db/database';
 import { getSettings } from '@/db/settings';
-import { getActiveSchedule, getWorkoutsForSchedule } from '@/db/workouts_main';
+import { getAllWorkouts } from '@/db/workouts_main';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { cancelNotification, getNotificationRules, scheduleNotification } from './notifications';
 
@@ -8,17 +8,16 @@ import { cancelNotification, getNotificationRules, scheduleNotification } from '
 // Workout Reminder Usage
 /* ---------------------------------------------------------------------------
 
-  Call syncWorkoutReminders() whenever the active schedule or its workouts
-  might have changed, and on app launch:
+  Call syncWorkoutReminders() whenever workouts might have changed, and on app
+  launch:
 
-    - after activating / deactivating / switching a schedule
     - after creating, editing, or deleting a workout (including deleteWorkout)
     - on app launch, next to refreshNotifications()
 
     const result = await syncWorkoutReminders();
     if (!result.ok) Alert.alert(result.message);
 
-  It compares the active schedule's workouts against the reminders already
+  It compares scheduled workouts against the reminders already
   scheduled, and only adds, changes, or removes what is different. Each workout
   gets one weekly reminder (a normal rule from notifications.ts) on its
   day_of_week at its start_time.
@@ -42,7 +41,7 @@ export type SyncResult =
   | { ok: true; count: number } // count = reminders now in place
   | { ok: false; reason: 'invalid_input' | 'permission_denied' | 'error'; message: string };
 
-type Workout = Awaited<ReturnType<typeof getWorkoutsForSchedule>>[number];
+type Workout = Awaited<ReturnType<typeof getAllWorkouts>>[number];
 
 type Mapping = {
   workout_id: number;
@@ -164,8 +163,7 @@ export function syncWorkoutReminders(): Promise<SyncResult> {
         return { ok: true, count: 0 };
       }
 
-      const schedule = await getActiveSchedule();
-      const workouts = schedule ? await getWorkoutsForSchedule(schedule.schedule_id) : [];
+      const workouts = await getAllWorkouts();
       const desired = buildDesired(workouts);
 
       // Rules that still exist (cancelAllNotifications() may have wiped some)

@@ -134,9 +134,12 @@ export default function ProfileScreen() {
         style={styles.settingsScrollView}
         contentContainerStyle={styles.settingsScrollContent}
       >
-        {/* Back button and title */}
+        {/* Profile screen heading */}
         <View style={styles.titleBar}>
           <Text style={styles.title}>Settings</Text>
+          <Text style={styles.subtitle}>
+            Manage your fitness and app preferences
+          </Text>
         </View>
 
         {/* Leads to screen to modify user's attributes (eg. height, birthdate, neck circumferance, waist circumferance) */}

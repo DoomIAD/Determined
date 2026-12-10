@@ -1,19 +1,16 @@
-import { useDetailedWorkoutStyles } from "@/components/theme/globalStyles";
 import { useTheme } from "@/components/theme/GetTheme";
+import { useDetailedWorkoutStyles } from "@/components/theme/globalStyles";
 import {
     getWorkoutExerciseDetails,
     getWorkoutName,
     type WorkoutExerciseDetail,
 } from "@/db/workoutSets";
-import { faCircleArrowLeft } from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-native-fontawesome";
-import { router, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import {
-  Pressable,
-  ScrollView,
-  Text,
-  View,
+    ScrollView,
+    Text,
+    View
 } from "react-native";
 import { LineChart } from "react-native-gifted-charts";
 import {
@@ -223,17 +220,6 @@ export default function ShowDetailedWorkoutScreen() {
       >
         {/* Back button */}
         <View style={styles.backButtonContainer}>
-          <Pressable onPress={() => router.back()}>
-            <View style={styles.backButton}>
-              <FontAwesomeIcon
-                icon={faCircleArrowLeft}
-                style={styles.backIcon}
-                size={30}
-              />
-
-              <Text style={styles.backText}>Go Back</Text>
-            </View>
-          </Pressable>
         </View>
 
         {/* Header */}
